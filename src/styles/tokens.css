@@ -18,8 +18,11 @@
  *
  * So: retheme from layer 1, make an exception in layer 2, resize in layer 3.
  *
- * The board is deliberately dark and high-contrast: it is meant to be read
- * from across a room, often projected.
+ * The whole app is dressed as the set: a warm grey wall, glossy blue plates
+ * for anything the teams read, and a dark blue slab for the points and for
+ * whatever the host is meant to press next. Everything is written in the same
+ * dark blue ink. It is high-contrast on purpose - it is meant to be read from
+ * across a room, often projected.
  */
 
 :root {
@@ -27,51 +30,85 @@
    * 1. PALETTE
    * ======================================================================= */
 
-  /* Surfaces, darkest to lightest. --c-bg is the page; the rest stack on it. */
-  --c-bg: #070c1a;
-  --c-surface: #101a33;
-  --c-surface-2: #182444;
-  --c-surface-3: #223057;
-  --c-border: #2c3b66;
+  /* Surfaces: the wall, then the things that sit on it, lightest last. */ 
+  --c-bg: #c1d0eb; /* the wall itself */
+  --c-surface: #849bc2; /* panels, bars, callouts */
+  --c-surface-2: #6e8abb; /* buttons at rest */
+  --c-surface-3: #1757c4; /* pressed, hovered, dial tracks */
+  --c-surface-hi: #f7f5ee; /* fields, and anything that should read as paper */
+  --c-border: #b3ae9d;
 
-  /* Text */
-  --c-text: #eef2ff;
-  --c-text-dim: #97a3c8;
-  --c-text-faint: #63709a;
+  /* Text - everything on the board is written in the same blue ink. */
+  --c-text: #12385c;
+  --c-text-dim: #436588;
+  --c-text-faint: #5f7999;
 
-  /* Accents */
-  --c-accent: #34d0c8;
-  --c-accent-dark: #1c8f8a;
-  --c-gold: #f5b93b;
-  --c-danger: #ef5b6b;
-  --c-danger-dark: #a4283a;
-  --c-good: #48d78b;
+  /* Accents. All dark enough to read against the wall. */
+  --c-accent: #2f76b0;
+  --c-accent-dark: #14456f;
+  --c-gold: #97690f;
+  --c-danger: #b5352b;
+  --c-danger-dark: #7c1f18;
+  --c-good: #1c7a4c;
 
-  /* Ink for text sitting *on* a bright fill, where dark-on-bright reads best. */
-  --c-on-accent: #05121a;
-  --c-on-gold: #1a1305;
+  /* Ink for text sitting *on* a dark or saturated fill. */
+  --c-on-accent: #f2faff;
+  --c-on-gold: #fff8ea;
   --c-on-wall: #ffffff;
 
+  /* --------------------------------------------------------------------
+   * THE TWO FACES
+   *
+   * The set is built from two materials, and every surface in the app is
+   * one of them: a glossy blue plate for whatever the teams read, and a
+   * dark slab for the points and for the host's next move. Both are lit
+   * from the top edge, with a sheen rising from below.
+   * ------------------------------------------------------------------ */
+  --c-clue-hi: #dcefff;
+  --c-clue-mid: #a9d6f6;
+  --c-clue-deep: #82c0ee;
+  --c-clue-edge: #f2faff;
+
+  --c-plate-top: #2f76b0;
+  --c-plate-mid: #14456f;
+  --c-plate-bottom: #061a31;
+  --c-plate-edge: #a6cfea;
+
+  --c-face-card:
+    radial-gradient(115% 85% at 50% 130%, var(--c-clue-hi) 0%, transparent 62%),
+    linear-gradient(180deg, var(--c-clue-hi) 0%, var(--c-clue-mid) 34%, var(--c-clue-deep) 100%);
+  --c-face-card-lit:
+    radial-gradient(115% 85% at 50% 130%, var(--c-clue-edge) 0%, transparent 66%),
+    linear-gradient(180deg, var(--c-clue-edge) 0%, var(--c-clue-hi) 34%, var(--c-clue-mid) 100%);
+  --c-face-card-deep:
+    radial-gradient(115% 85% at 50% 130%, var(--c-clue-mid) 0%, transparent 62%),
+    linear-gradient(180deg, var(--c-clue-mid) 0%, var(--c-clue-deep) 100%);
+
+  --c-face-plate:
+    linear-gradient(180deg, var(--c-plate-top) 0%, var(--c-plate-mid) 42%, var(--c-plate-bottom) 100%);
+  --c-face-plate-lit:
+    linear-gradient(180deg, var(--c-accent) 0%, var(--c-plate-top) 45%, var(--c-plate-mid) 100%);
+
   /* Team colours */
-  --c-team-a: #4d9dff;
-  --c-team-b: #ff8a4d;
+  --c-team-a: #1f6fbf;
+  --c-team-b: #b8531c;
 
-  /* The four resolved wall rows */
-  --c-wall-1: #2f6fd0;
-  --c-wall-2: #2e9e6b;
-  --c-wall-3: #b4519e;
-  --c-wall-4: #d08a2a;
+  /* The four resolved wall rows. White sits on these, so they stay deep. */
+  --c-wall-1: #2762b8;
+  --c-wall-2: #1f8558;
+  --c-wall-3: #97428a;
+  --c-wall-4: #9a6718;
 
-  /* Shadow and glow ink. Alpha is applied by the role tokens below. */
+  /* Shadow and highlight ink. Alpha is applied by the role tokens below. */
   --c-shadow-ink: #000000;
+  --c-highlight-ink: #ffffff;
 
   /*
    * Faint washes behind callouts. They are mixed from the palette, so
    * recolouring --c-gold recolours every gold-tinted panel with it.
    */
-  --c-tint-gold: color-mix(in srgb, var(--c-gold) 8%, transparent);
-  --c-tint-good: color-mix(in srgb, var(--c-good) 8%, transparent);
-  --c-tint-accent: color-mix(in srgb, var(--c-accent) 6%, transparent);
+  --c-tint-gold: color-mix(in srgb, var(--c-gold) 14%, transparent);
+  --c-tint-good: color-mix(in srgb, var(--c-good) 12%, transparent);
 
   /* ==========================================================================
    * 2. ROLES  -  which colour does what
@@ -80,7 +117,8 @@
   /* Page shell */
   --c-app-bg: var(--c-bg);
   --c-app-text: var(--c-text);
-  --c-board-glow: var(--c-tint-accent); /* halo over the top of the play board */
+  /* Light falls on the top of the board, the way it does on the set. */
+  --c-board-glow: color-mix(in srgb, var(--c-surface-hi) 60%, transparent);
 
   /* Panels and chrome bars */
   --c-panel-bg: var(--c-surface);
@@ -90,16 +128,16 @@
 
   /* Buttons - default */
   --c-btn-bg: var(--c-surface-2);
-  --c-btn-bg-hover: var(--c-surface-3);
+  --c-btn-bg-hover: var(--c-surface-hi);
   --c-btn-border: var(--c-border);
-  --c-btn-border-hover: var(--c-accent-dark);
+  --c-btn-border-hover: var(--c-accent);
   --c-btn-text: var(--c-text);
   --c-btn-disabled-opacity: 0.4;
 
-  /* Buttons - primary (the one the host presses next) */
-  --c-btn-primary-bg: var(--c-accent-dark);
-  --c-btn-primary-bg-hover: var(--c-accent);
-  --c-btn-primary-border: var(--c-accent);
+  /* Buttons - primary. The host's next move wears the points plate. */
+  --c-btn-primary-bg: var(--c-face-plate);
+  --c-btn-primary-bg-hover: var(--c-face-plate-lit);
+  --c-btn-primary-border: var(--c-plate-edge);
   --c-btn-primary-text: var(--c-on-accent);
 
   /* Buttons - tinted variants */
@@ -107,50 +145,60 @@
   --c-btn-danger: var(--c-danger);
 
   /* Keyboard hint chip inside a button label */
-  --c-key-bg: color-mix(in srgb, var(--c-shadow-ink) 30%, transparent);
-  --c-key-border: var(--c-border);
-  --c-key-text: var(--c-text-faint);
+  --c-key-bg: color-mix(in srgb, var(--c-shadow-ink) 8%, transparent);
+  --c-key-border: color-mix(in srgb, currentColor 35%, transparent);
+  --c-key-text: currentColor;
 
   /* Form fields */
-  --c-input-bg: var(--c-bg);
+  --c-input-bg: var(--c-surface-hi);
   --c-input-border: var(--c-border);
   --c-input-border-focus: var(--c-accent);
   --c-input-text: var(--c-text);
   --c-input-placeholder: var(--c-text-faint);
   --c-label: var(--c-text-dim);
 
-  /* Clue cards */
-  --c-card-bg: var(--c-surface);
-  --c-card-bg-lit: var(--c-surface-2); /* gradient top once revealed */
-  --c-card-border: var(--c-border);
-  --c-card-border-shown: var(--c-accent-dark);
-  --c-card-bg-question: var(--c-surface-2);
-  --c-card-border-question: var(--c-gold);
-  --c-card-question-mark: var(--c-gold);
-  --c-card-hidden-opacity: 0.35;
+  /* Clue cards - the glossy blue plates of rounds 1 and 2 */
+  --c-card-face: var(--c-face-card);
+  --c-card-border: var(--c-clue-edge);
+  --c-card-text: var(--c-text);
+  --c-card-question-mark: color-mix(in srgb, var(--c-text) 45%, transparent);
+  /* A clue not yet revealed is an empty slot, not a card. */
+  --c-card-empty-bg: color-mix(in srgb, var(--c-text) 4%, transparent);
+  --c-card-empty-border: color-mix(in srgb, var(--c-text) 20%, transparent);
 
-  /* The per-clue timer bar riding above the newest card */
-  --c-timer-bg: var(--c-surface);
-  --c-timer-border: var(--c-accent-dark);
-  --c-timer-fill-from: var(--c-accent-dark);
-  --c-timer-fill-to: var(--c-accent);
+  /* The points plate riding above the newest card - the clock lives in it */
+  --c-timer-bg: var(--c-face-plate);
+  --c-timer-border: var(--c-plate-edge);
+  --c-timer-fill-from: color-mix(in srgb, var(--c-plate-top) 80%, var(--c-highlight-ink));
+  --c-timer-fill-to: color-mix(in srgb, var(--c-plate-top) 40%, var(--c-highlight-ink));
+  --c-timer-text: var(--c-clue-edge);
+  --c-timer-text-dim: color-mix(in srgb, var(--c-clue-edge) 60%, transparent);
   --c-timer-urgent-from: var(--c-danger-dark);
   --c-timer-urgent-to: var(--c-danger);
 
-  /* Wall tiles */
-  --c-tile-bg: var(--c-surface);
-  --c-tile-bg-hover: var(--c-surface-2);
-  --c-tile-bg-selected: var(--c-surface-3);
-  --c-tile-border: var(--c-border);
-  --c-tile-border-hover: var(--c-accent-dark);
-  --c-tile-border-selected: var(--c-accent);
+  /* Wall tiles - the same blue plate, sixteen of them */
+  --c-tile-bg: var(--c-face-card);
+  --c-tile-bg-hover: var(--c-face-card-lit);
+  --c-tile-bg-selected: var(--c-face-card-deep);
+  --c-tile-text: var(--c-text);
+  --c-tile-border: var(--c-clue-edge);
+  --c-tile-border-hover: var(--c-clue-edge);
+  --c-tile-border-selected: var(--c-accent-dark);
   --c-tile-border-wrong: var(--c-danger);
   --c-tile-solved-text: var(--c-on-wall);
   --c-life-glow: color-mix(in srgb, var(--c-good) 45%, transparent);
 
-  /* Callout panels: answer reveals, bonus notes, results, validation */
+  /*
+   * The revealed answer: the ink colour turned into a plate, so the moment
+   * the answer lands it is the darkest thing on the board.
+   */
+  --c-answer-bg: var(--c-text);
+  --c-answer-text: var(--c-on-wall);
+  --c-answer-text-dim: color-mix(in srgb, var(--c-on-wall) 70%, transparent);
+
+  /* Callout panels: bonus notes, wall results, validation */
   --c-callout-bg: var(--c-surface);
-  --c-callout-border: var(--c-accent-dark);
+  --c-callout-border: color-mix(in srgb, var(--c-text) 25%, transparent);
   --c-note-bg: var(--c-tint-gold);
   --c-note-border: var(--c-gold);
   --c-ok-bg: var(--c-tint-good);
@@ -160,7 +208,7 @@
   --c-nav-bg: var(--c-bg);
   --c-nav-item-text: var(--c-text-dim);
   --c-nav-item-bg-hover: var(--c-surface);
-  --c-nav-item-bg-current: var(--c-surface-2);
+  --c-nav-item-bg-current: var(--c-surface-hi);
   --c-badge-bg: var(--c-gold);
   --c-badge-text: var(--c-on-gold);
 
@@ -170,13 +218,23 @@
   --c-focus-ring: var(--c-accent);
 
   /* Winner halo on the final scoreboard */
-  --c-winner-glow: color-mix(in srgb, var(--c-gold) 18%, transparent);
+  --c-winner-glow: color-mix(in srgb, var(--c-gold) 22%, transparent);
 
-  /* Depth */
-  --c-shadow: color-mix(in srgb, var(--c-shadow-ink) 45%, transparent);
-  --c-shadow-soft: color-mix(in srgb, var(--c-shadow-ink) 50%, transparent);
-  --shadow: 0 10px 30px var(--c-shadow);
-  --shadow-glyph: drop-shadow(0 2px 6px var(--c-shadow-soft));
+  /* Depth. Shadows on a light set are short and soft, never dramatic. */
+  --c-shadow: color-mix(in srgb, var(--c-shadow-ink) 16%, transparent);
+  --c-shadow-soft: color-mix(in srgb, var(--c-shadow-ink) 28%, transparent);
+  --shadow: 0 6px 18px var(--c-shadow);
+  --shadow-glyph: drop-shadow(0 2px 4px var(--c-shadow-soft));
+  /*
+   * Anything cut from the two faces sits *on* the wall rather than in it:
+   * a short drop below, a lit edge along the top.
+   */
+  --shadow-card:
+    0 4px 10px color-mix(in srgb, var(--c-shadow-ink) 22%, transparent),
+    inset 0 1px 0 var(--c-highlight-ink);
+  --shadow-plate:
+    0 3px 8px color-mix(in srgb, var(--c-shadow-ink) 30%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--c-highlight-ink) 35%, transparent);
 
   /* ==========================================================================
    * 3. SIZE, TYPE AND MOTION
@@ -260,11 +318,11 @@ body,
 }
 
 /*
- * Tells the browser to render its own furniture dark: scrollbars, the <audio>
- * player on an audio clue, number-input spinners in the editor.
+ * Tells the browser to render its own furniture to match: scrollbars, the
+ * <audio> player on an audio clue, number-input spinners in the editor.
  */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {

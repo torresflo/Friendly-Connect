@@ -210,7 +210,7 @@
 .vowelPreview {
   padding: 0.3rem 0.5rem;
   border-radius: 4px;
-  background: var(--c-bg);
+  background: var(--c-input-bg);
   color: var(--c-accent);
   font-family: var(--font-mono);
   font-size: 0.9rem;

@@ -62,7 +62,7 @@ describe('play mode', () => {
     click(/correct \(\+3\)/i)
 
     expect(screen.getByText('The first four asteroids to be discovered')).toBeDefined()
-    expect(screen.getByText(/3 points to Team A/i)).toBeDefined()
+    expect(screen.getByLabelText('Team A score').textContent).toBe('3')
   })
 
   it('offers the opposition a bonus after a wrong answer', () => {
@@ -87,11 +87,11 @@ describe('play mode', () => {
     click(/reveal first clue/i)
     const bar = screen.getByRole('progressbar')
     expect(bar.getAttribute('aria-valuenow')).toBe('40')
-    expect(bar.textContent).toMatch(/5 points/)
+    expect(bar.textContent).toMatch(/5 points/i)
 
     // The second clue takes the bar with it, and the value drops.
     click(/next clue/i)
-    expect(screen.getByRole('progressbar').textContent).toMatch(/3 points/)
+    expect(screen.getByRole('progressbar').textContent).toMatch(/3 points/i)
   })
 
   it('keeps the keyboard shortcuts working', () => {

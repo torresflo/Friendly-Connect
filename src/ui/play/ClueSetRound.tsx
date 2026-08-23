@@ -226,14 +226,8 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
 
       {revealAnswer && (
         <div className={styles.answer}>
-          <p className="eyebrow">Answer</p>
           <p className={styles.answerText}>{puzzle.answer}</p>
           {puzzle.notes && <p className={`muted ${styles.notes}`}>{puzzle.notes}</p>}
-          <p className={styles.awarded}>
-            {stage.awardedTo === null
-              ? 'No points'
-              : `${stage.awarded} point${stage.awarded === 1 ? '' : 's'} to ${state.teams[stage.awardedTo].name}`}
-          </p>
         </div>
       )}
     </div>
@@ -270,7 +264,7 @@ function ClueTimer({
     >
       <div className={styles.timerFill} style={{ width: `${fraction * 100}%` }} />
       <span className={styles.timerLabel}>
-        {points} {points === 1 ? 'point' : 'points'}
+        {points} {points === 1 ? 'Point' : 'Points'}
       </span>
     </div>
   )

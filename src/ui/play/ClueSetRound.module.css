@@ -101,14 +101,20 @@
 
 /* ---------------------------------------------------------- question clock */
 
+/*
+ * The points plate: a dark slab over the newest card, saying what the
+ * question is worth right now. The clock drains across it left to right.
+ */
 .timer {
   position: relative;
   display: grid;
   place-items: center;
+  width: 100%;
   height: 100%;
   border: 1px solid var(--c-timer-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--c-timer-bg);
+  box-shadow: var(--shadow-plate);
   overflow: hidden;
   animation: rise var(--t-fast) ease-out both;
 }
@@ -117,7 +123,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: linear-gradient(90deg, var(--c-timer-fill-from) 0%, var(--c-timer-fill-to) 100%);
-  opacity: 0.55;
+  opacity: 0.4;
   /* One tick is one second, so the bar drains rather than steps. */
   transition: width 1s linear;
 }
@@ -137,15 +143,14 @@
 
 .timerLabel {
   position: relative;
-  color: var(--c-text);
-  font-family: var(--font-mono);
-  font-size: clamp(0.85rem, 1.15vw, 1.1rem);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: var(--c-timer-text);
+  font-family: var(--font-display);
+  font-size: clamp(0.9rem, 1.3vw, 1.25rem);
+  letter-spacing: 0.02em;
 }
 
 .timer[data-paused] .timerLabel {
-  color: var(--c-text-dim);
+  color: var(--c-timer-text-dim);
 }
 
 /* Sequences puts its four cells in a row - the order is the point. */
@@ -163,17 +168,25 @@
   text-align: center;
 }
 
+/*
+ * The answer arrives as a dark plate - the ink colour, filled in - so the
+ * room sees it land. The notes under it are a global class written in the
+ * board's ink, so the panel repoints that role rather than overriding it.
+ */
 .answer {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
   padding: clamp(0.75rem, 2vh, 1.25rem);
-  border: 1px solid var(--c-callout-border);
   border-radius: var(--radius);
-  background: var(--c-callout-bg);
+  background: var(--c-answer-bg);
+  box-shadow: var(--shadow-plate);
+  color: var(--c-answer-text);
   text-align: center;
   animation: rise var(--t-med) ease-out both;
+
+  --c-text-dim: var(--c-answer-text-dim);
 }
 
 .answerText {
@@ -186,13 +199,6 @@
 .notes {
   font-size: 0.9rem;
   max-width: 50rem;
-}
-
-.awarded {
-  color: var(--c-gold);
-  font-size: 1rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 @keyframes rise {

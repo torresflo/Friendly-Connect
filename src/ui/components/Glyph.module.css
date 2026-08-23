@@ -1,6 +1,12 @@
+/*
+ * The supplied glyphs are white on their own dark plate, so on the wall they
+ * read as one more plate - rounded off to match everything else. Rounding a
+ * transparent glyph costs nothing, so it is safe for hand-made assets too.
+ */
 .image {
   display: block;
   object-fit: contain;
+  border-radius: var(--radius-sm);
   filter: var(--shadow-glyph);
 }
 

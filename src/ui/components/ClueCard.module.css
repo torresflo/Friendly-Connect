@@ -1,4 +1,7 @@
 /*
+ * A clue card as the set draws it: a glossy blue plate on the light board,
+ * lit from the top edge with a sheen rising from below, dark blue text.
+ *
  * How tall a card gets is --clue-card-h, set in styles/tokens.css. Nothing
  * here decides its own height; the media caps below are derived from it so
  * an image clue can never push the card past that.
@@ -7,29 +10,24 @@
   display: grid;
   place-items: center;
   min-height: var(--clue-card-h);
-  padding: clamp(1rem, 2.5vh, 2rem) clamp(1rem, 2vw, 2rem);
-  border: 1px solid var(--c-card-border);
+  padding: clamp(0.75rem, 2vh, 1.5rem) clamp(0.75rem, 1.6vw, 1.5rem);
+  border: 2px solid var(--c-card-border);
   border-radius: var(--radius);
-  background: var(--c-card-bg);
+  background: var(--c-card-face);
+  box-shadow: var(--shadow-card);
+  color: var(--c-card-text);
   text-align: center;
   overflow: hidden;
 }
 
+/* An unrevealed clue is a slot waiting on the wall, not a card. */
 .card[data-state='hidden'] {
-  background: linear-gradient(160deg, var(--c-card-bg) 0%, var(--c-bg) 100%);
-  border-style: dashed;
-  opacity: var(--c-card-hidden-opacity);
-}
-
-.card[data-state='question'] {
-  border-color: var(--c-card-border-question);
-  background: var(--c-card-bg-question);
+  border: 1px dashed var(--c-card-empty-border);
+  background: var(--c-card-empty-bg);
+  box-shadow: none;
 }
 
 .card[data-state='shown'] {
-  border-color: var(--c-card-border-shown);
-  background: linear-gradient(160deg, var(--c-card-bg-lit) 0%, var(--c-card-bg) 100%);
-  box-shadow: var(--shadow);
   animation: reveal var(--t-med) ease-out both;
 }
 
@@ -47,8 +45,8 @@
 .text {
   font-family: var(--font-display);
   font-size: var(--fs-clue);
-  font-weight: 600;
-  line-height: 1.2;
+  font-weight: 500;
+  line-height: 1.15;
   text-wrap: balance;
 }
 
@@ -64,6 +62,7 @@
   max-width: 100%;
   max-height: var(--clue-media-max-h);
   object-fit: contain;
+  border-radius: var(--radius-sm);
 }
 
 .audio {
@@ -75,8 +74,8 @@
 }
 
 .audioLabel {
-  color: var(--c-text-dim);
   font-size: 0.85rem;
+  opacity: 0.75;
 }
 
 .audio audio {
