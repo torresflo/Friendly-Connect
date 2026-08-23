@@ -29,11 +29,20 @@ export type ClueSetStage =
   /** Active team is choosing a hieroglyph. */
   | { kind: 'picking' }
   /**
-   * Clues are on the board and the clock is running. The host adjudicates
-   * from here - there is no separate waiting state.
+   * Clues are on the board and the clock is running. Nobody can be marked
+   * right yet - the active team has to buzz first.
    */
   | { kind: 'revealing'; glyph: GlyphId; revealed: number }
-  /** Active team failed; the opposition gets one shot at the bonus point. */
+  /**
+   * The active team has buzzed. The clock is stopped and the question's value
+   * is frozen at `revealed` clues: this is the one moment points can be given,
+   * and there is no second buzz if the answer is wrong.
+   */
+  | { kind: 'buzzed'; glyph: GlyphId; revealed: number; team: TeamIndex }
+  /**
+   * Active team missed. Every clue goes up and the opposition gets one shot at
+   * the bonus point, so `revealed` here is always the full board.
+   */
   | { kind: 'bonus'; glyph: GlyphId; revealed: number }
   /** Answer is on screen. `awarded` went to `awardedTo`. */
   | {
@@ -153,6 +162,7 @@ export type MatchAction =
   /* rounds 1 & 2 */
   | { type: 'PICK_GLYPH'; glyph: GlyphId }
   | { type: 'REVEAL_NEXT' }
+  /* BUZZ is shared with round 4; in rounds 1 & 2 only the active team may use it. */
   | { type: 'CORRECT' }
   | { type: 'WRONG' }
   | { type: 'NEXT_QUESTION' }

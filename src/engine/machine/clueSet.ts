@@ -8,11 +8,16 @@ import type { ClueSetState, MatchAction, TeamIndex } from './types'
  * Rounds 1 and 2. Connections and Sequences differ only in how many clues go
  * on the board (4 vs 3) and their point tables, so they run on one machine.
  *
- *   picking -> revealing -> [bonus] -> answer -> picking
+ *   picking -> revealing -> buzzed -> [bonus] -> answer -> picking
  *
  * Six puzzles, three per team, turns alternating. The clock starts on the
- * first clue and its expiry simply ends the team's chance - the host still
- * presses Correct or Wrong.
+ * first clue and its expiry decides nothing on its own - a team that runs out
+ * of time can still buzz until the host passes the question on.
+ *
+ * Points can only be given at the buzz. The active team buzzes once, which
+ * freezes the clock and the question's value at however many clues are up;
+ * there is no second buzz. A wrong answer puts every clue on the board and
+ * hands the opposition its one shot at the bonus point.
  */
 
 export type ClueSetRound = 'connections' | 'sequences'
@@ -100,6 +105,25 @@ export function clueSetReducer(
       }
     }
 
+    case 'BUZZ': {
+      // One shot: only the team whose question this is, only while clues are
+      // on the board, and only before anyone has buzzed.
+      if (stage.kind !== 'revealing' || stage.revealed === 0) return { state }
+      if (action.team !== state.activeTeam) return { state }
+      return {
+        state: {
+          ...state,
+          running: false,
+          stage: {
+            kind: 'buzzed',
+            glyph: stage.glyph,
+            revealed: stage.revealed,
+            team: action.team,
+          },
+        },
+      }
+    }
+
     case 'TICK': {
       if (!state.running || state.secondsLeft <= 0) return { state }
       const secondsLeft = state.secondsLeft - 1
@@ -114,9 +138,9 @@ export function clueSetReducer(
     }
 
     case 'CORRECT': {
-      if (stage.kind === 'revealing') {
-        // Answering before any clue is on the board cannot happen; guard anyway.
-        const points = cluePoints(state.round, Math.max(stage.revealed, 1))
+      if (stage.kind === 'buzzed') {
+        // The value was fixed when they buzzed, not when the host ruled.
+        const points = cluePoints(state.round, stage.revealed)
         return {
           state: {
             ...state,
@@ -126,10 +150,10 @@ export function clueSetReducer(
               glyph: stage.glyph,
               revealed: stage.revealed,
               awarded: points,
-              awardedTo: state.activeTeam,
+              awardedTo: stage.team,
             },
           },
-          award: { team: state.activeTeam, points },
+          award: { team: stage.team, points },
         }
       }
       if (stage.kind === 'bonus') {
@@ -153,13 +177,18 @@ export function clueSetReducer(
     }
 
     case 'WRONG': {
-      if (stage.kind === 'revealing') {
-        // The opposition gets one shot at the bonus point.
+      // Either the buzz was wrong or the active team ran out of time. Both put
+      // the whole board up and give the opposition its one shot at the bonus.
+      if (stage.kind === 'revealing' || stage.kind === 'buzzed') {
         return {
           state: {
             ...state,
             running: false,
-            stage: { kind: 'bonus', glyph: stage.glyph, revealed: stage.revealed },
+            stage: {
+              kind: 'bonus',
+              glyph: stage.glyph,
+              revealed: maxClues(state.round),
+            },
           },
         }
       }

@@ -169,12 +169,12 @@
   /* The points plate riding above the newest card - the clock lives in it */
   --c-timer-bg: var(--c-face-plate);
   --c-timer-border: var(--c-plate-edge);
+  /* The fill runs the other way to the plate it sits on: mixed down towards
+     the deep end of the blue rather than up towards white. */
   --c-timer-fill-from: color-mix(in srgb, var(--c-plate-top) 80%, var(--c-highlight-ink));
   --c-timer-fill-to: color-mix(in srgb, var(--c-plate-top) 40%, var(--c-highlight-ink));
   --c-timer-text: var(--c-clue-edge);
   --c-timer-text-dim: color-mix(in srgb, var(--c-clue-edge) 60%, transparent);
-  --c-timer-urgent-from: var(--c-danger-dark);
-  --c-timer-urgent-to: var(--c-danger);
 
   /* Wall tiles - the same blue plate, sixteen of them */
   --c-tile-bg: var(--c-face-card);

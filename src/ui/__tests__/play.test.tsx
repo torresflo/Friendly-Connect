@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Play } from '../routes/Play'
+import { timerFillFraction } from '../play/ClueSetRound'
 import { parseGameFile } from '@/storage/file'
 import { missingVowelsDisplay } from '@/engine/vowels'
 import type { GameFile } from '@/engine/schema'
@@ -36,6 +37,13 @@ function click(name: RegExp) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
 
+/** The board cell an element sits in: the timer slot's card plus its card. */
+function cellOf(element: HTMLElement): HTMLElement {
+  const cell = element.parentElement?.parentElement
+  if (!cell) throw new Error('that element is not in a board cell')
+  return cell
+}
+
 describe('play mode', () => {
   it('opens on the setup screen', () => {
     render(<Play game={game} onExit={() => {}} />)
@@ -51,29 +59,48 @@ describe('play mode', () => {
     expect(screen.getByText(/choose a hieroglyph/i)).toBeDefined()
     click(/two reeds/i)
 
-    // First clue, worth five.
+    // First clue, worth five. Nobody can be marked right until they buzz.
     click(/reveal first clue/i)
     expect(screen.getByText('Ceres')).toBeDefined()
-    expect(screen.getByRole('button', { name: /correct \(\+5\)/i })).toBeDefined()
+    expect(screen.queryByRole('button', { name: /correct/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /buzz \(\+5\)/i })).toBeDefined()
 
-    // A second clue drops it to three.
+    // A second clue drops it to three, and the buzz freezes it there.
     click(/next clue/i)
     expect(screen.getByText('Pallas')).toBeDefined()
+    click(/buzz \(\+3\)/i)
+    expect(screen.queryByRole('button', { name: /next clue/i })).toBeNull()
     click(/correct \(\+3\)/i)
 
     expect(screen.getByText('The first four asteroids to be discovered')).toBeDefined()
     expect(screen.getByLabelText('Team A score').textContent).toBe('3')
   })
 
-  it('offers the opposition a bonus after a wrong answer', () => {
+  it('shows every clue to the opposition after a wrong buzz', () => {
     render(<Play game={game} onExit={() => {}} />)
     click(/start the match/i)
     click(/two reeds/i)
     click(/reveal first clue/i)
-    click(/wrong \/ out of time/i)
+    click(/buzz \(\+5\)/i)
+    click(/wrong$/i)
 
-    expect(screen.getByText(/one bonus point/i)).toBeDefined()
+    // The whole board goes up, and the answer is still under wraps.
+    for (const clue of ['Ceres', 'Pallas', 'Juno', 'Vesta']) {
+      expect(screen.getByText(clue)).toBeDefined()
+    }
+    expect(screen.queryByText('The first four asteroids to be discovered')).toBeNull()
     expect(screen.getByRole('button', { name: /bonus correct/i })).toBeDefined()
+  })
+
+  it('keeps the clock in the header, and off the picker', () => {
+    render(<Play game={game} onExit={() => {}} />)
+    click(/start the match/i)
+
+    // No question up yet, so no clock.
+    expect(screen.queryByText('0:40')).toBeNull()
+
+    click(/two reeds/i)
+    expect(screen.getByText('0:40').closest('header')).not.toBeNull()
   })
 
   it('shows the clock and the value of the question on the newest clue', () => {
@@ -92,6 +119,41 @@ describe('play mode', () => {
     // The second clue takes the bar with it, and the value drops.
     click(/next clue/i)
     expect(screen.getByRole('progressbar').textContent).toMatch(/3 points/i)
+
+    // The buzz holds it at three; the bonus reads one; the answer clears it.
+    click(/buzz \(\+3\)/i)
+    expect(screen.getByRole('progressbar').textContent).toMatch(/3 points/i)
+    click(/wrong$/i)
+    expect(screen.getByRole('progressbar').textContent).toMatch(/1 point/i)
+    click(/no bonus/i)
+    expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
+  it('moves the points plate onto the "?" for a Sequences bonus', () => {
+    render(<Play game={game} onExit={() => {}} />)
+    click(/start the match/i)
+
+    // Play Connections out so Sequences opens.
+    for (let question = 0; question < 6; question++) {
+      fireEvent.keyDown(window, { key: String(question + 1) })
+      fireEvent.keyDown(window, { key: ' ' }) // reveal
+      fireEvent.keyDown(window, { key: 'x' }) // out of time
+      fireEvent.keyDown(window, { key: 'x' }) // no bonus
+      fireEvent.keyDown(window, { key: ' ' }) // next question
+    }
+
+    fireEvent.keyDown(window, { key: '1' })
+    fireEvent.keyDown(window, { key: ' ' }) // reveal the first clue
+
+    // While the clues are coming out the plate rides the newest one.
+    expect(cellOf(screen.getByRole('progressbar')).textContent).not.toMatch(/^\?/)
+
+    fireEvent.keyDown(window, { key: 'x' }) // passed to the other team
+
+    // The bonus is a naming job, so the plate sits over the "?" instead.
+    const bar = screen.getByRole('progressbar')
+    expect(bar.textContent).toMatch(/1 point/i)
+    expect(cellOf(bar).textContent).toMatch(/\?$/)
   })
 
   it('keeps the keyboard shortcuts working', () => {
@@ -103,9 +165,44 @@ describe('play mode', () => {
     fireEvent.keyDown(window, { key: ' ' })
     expect(screen.getByText('Ceres')).toBeDefined()
 
-    // C marks it correct.
+    // B buzzes, then C marks it correct.
+    fireEvent.keyDown(window, { key: 'b' })
     fireEvent.keyDown(window, { key: 'c' })
     expect(screen.getByText('The first four asteroids to be discovered')).toBeDefined()
+  })
+})
+
+describe('the points plate fill', () => {
+  const TOTAL = 40
+
+  it('is empty as the question opens and full as the clock reads zero', () => {
+    expect(timerFillFraction(TOTAL, TOTAL, false)).toBe(0)
+    expect(timerFillFraction(0, TOTAL, false)).toBe(1)
+  })
+
+  /*
+   * The transition is what animates the bar, and it only runs once the width
+   * changes - so a running clock has to aim at the end of the second now under
+   * way. Aiming at the start of it is what left the bar a second behind.
+   */
+  it('aims a second ahead while the clock is running', () => {
+    expect(timerFillFraction(TOTAL, TOTAL, true)).toBe(1 / TOTAL)
+    expect(timerFillFraction(30, TOTAL, true)).toBe(11 / TOTAL)
+  })
+
+  it('lands on full for the last second, not after it', () => {
+    expect(timerFillFraction(1, TOTAL, true)).toBe(1)
+    expect(timerFillFraction(0, TOTAL, true)).toBe(1)
+  })
+
+  it('holds the honest position when the clock is not moving', () => {
+    expect(timerFillFraction(30, TOTAL, false)).toBe(10 / TOTAL)
+  })
+
+  it('never leaves the plate, whatever it is handed', () => {
+    expect(timerFillFraction(-5, TOTAL, true)).toBe(1)
+    expect(timerFillFraction(99, TOTAL, true)).toBe(1 / TOTAL)
+    expect(timerFillFraction(10, 0, true)).toBe(0)
   })
 })
 

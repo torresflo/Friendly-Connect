@@ -12,7 +12,7 @@ import { ClueSetRound } from '../play/ClueSetRound'
 import { FinalScores } from '../play/FinalScores'
 import { HostBar, type HostControl } from '../play/HostBar'
 import { MissingVowelsRound } from '../play/MissingVowelsRound'
-import { Scoreboard } from '../play/Scoreboard'
+import { Countdown, Scoreboard } from '../play/Scoreboard'
 import { Setup } from '../play/Setup'
 import { WallRound } from '../play/WallRound'
 import styles from './Play.module.css'
@@ -102,6 +102,15 @@ export function Play({ game, onExit }: { game: GameFile; onExit: () => void }) {
         <p className="eyebrow">{title}</p>
         <div className="spacer" />
         {muted && <span className={styles.flag}>Muted</span>}
+        {/* Rounds 1 and 2 hang their clock here rather than over the clues, so
+            the board itself is nothing but cards. The picker has no clock. */}
+        {state.clueSet && state.clueSet.stage.kind !== 'picking' && (
+          <Countdown
+            seconds={state.clueSet.secondsLeft}
+            running={state.clueSet.running}
+            total={state.settings.clueSetSeconds}
+          />
+        )}
       </header>
 
       <main className={styles.stage}>

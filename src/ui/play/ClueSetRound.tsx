@@ -1,13 +1,12 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ROUND_THEME } from '@/assets/manifest'
-import { GLYPH_IDS, glyphLabel } from '@/engine/glyphs'
+import { GLYPH_IDS } from '@/engine/glyphs'
 import { puzzleFor } from '@/engine/machine/clueSet'
-import { cluePoints, maxClues } from '@/engine/scoring'
+import { BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
 import type { Clue, SequencePuzzle } from '@/engine/schema'
 import { ClueCard } from '../components/ClueCard'
-import { Glyph, GlyphButton } from '../components/Glyph'
+import { GlyphButton } from '../components/Glyph'
 import { useHostControls, type HostControl } from './HostBar'
-import { Countdown } from './Scoreboard'
 import type { RoundProps } from '../routes/Play'
 import styles from './ClueSetRound.module.css'
 
@@ -25,8 +24,12 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
    * so pausing the clock pauses the music too.
    */
   const round = clueSet?.round
-  const glyph = stage?.kind === 'revealing' ? stage.glyph : undefined
-  const clockStarted = stage?.kind === 'revealing' && stage.revealed > 0
+  const glyph =
+    stage?.kind === 'revealing' || stage?.kind === 'buzzed' ? stage.glyph : undefined
+  // A buzz stops the clock but not the question, so the theme pauses there
+  // rather than cutting out; it stops when the question is handed on.
+  const clockStarted =
+    (stage?.kind === 'revealing' && stage.revealed > 0) || stage?.kind === 'buzzed'
   const running = clueSet?.running ?? false
 
   useEffect(() => {
@@ -57,7 +60,7 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
 
       case 'revealing': {
         const limit = maxClues(clueSet.round)
-        const next = cluePoints(clueSet.round, Math.max(stage.revealed, 1))
+        const worth = cluePoints(clueSet.round, Math.max(stage.revealed, 1))
         return [
           {
             id: 'reveal',
@@ -68,16 +71,16 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
             onPress: () => dispatch({ type: 'REVEAL_NEXT' }),
           },
           {
-            id: 'correct',
-            label: `Correct (+${next})`,
-            hotkey: 'c',
+            id: 'buzz',
+            label: `Buzz (+${worth})`,
+            hotkey: 'b',
             tone: 'good',
             disabled: stage.revealed === 0,
-            onPress: () => dispatch({ type: 'CORRECT' }),
+            onPress: () => dispatch({ type: 'BUZZ', team: clueSet.activeTeam }),
           },
           {
             id: 'wrong',
-            label: 'Wrong / out of time',
+            label: 'Out of time / pass',
             hotkey: 'x',
             tone: 'danger',
             disabled: stage.revealed === 0,
@@ -88,6 +91,27 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
             label: clueSet.running ? 'Pause clock' : 'Start clock',
             hotkey: 't',
             onPress: () => dispatch({ type: 'TOGGLE_TIMER' }),
+          },
+        ]
+      }
+
+      case 'buzzed': {
+        // One shot: the only stage that can hand out the question's points.
+        const worth = cluePoints(clueSet.round, stage.revealed)
+        return [
+          {
+            id: 'correct',
+            label: `Correct (+${worth})`,
+            hotkey: 'c',
+            tone: 'good',
+            onPress: () => dispatch({ type: 'CORRECT' }),
+          },
+          {
+            id: 'wrong',
+            label: 'Wrong',
+            hotkey: 'x',
+            tone: 'danger',
+            onPress: () => dispatch({ type: 'WRONG' }),
           },
         ]
       }
@@ -127,16 +151,11 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
 
   if (!clueSet || !stage) return null
 
-  const activeName =
-    stage.kind === 'bonus'
-      ? state.teams[clueSet.activeTeam === 0 ? 1 : 0].name
-      : state.teams[clueSet.activeTeam].name
-
   if (stage.kind === 'picking') {
     return (
       <div className={styles.picker}>
         <p className={styles.prompt}>
-          <strong>{activeName}</strong>, choose a hieroglyph
+          <strong>{state.teams[clueSet.activeTeam].name}</strong>, choose a hieroglyph
         </p>
         <div className={styles.glyphGrid}>
           {GLYPH_IDS.map((glyph, index) => (
@@ -162,8 +181,25 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
   const showing = stage.kind === 'answer' ? maxClues(clueSet.round) : stage.revealed
   const revealAnswer = stage.kind === 'answer'
 
-  // The clock rides on the newest clue, where the team is looking.
-  const timerIndex = stage.kind === 'revealing' && showing > 0 ? showing - 1 : -1
+  /*
+   * The points plate rides on the newest clue, where the team is looking, and
+   * stays there for the whole question - through the buzz, where its value is
+   * now frozen, and through the bonus, where the board is full and only the
+   * bonus point is left. It goes away when the answer does.
+   *
+   * The Sequences bonus is the exception: the board is already full and what
+   * the opposition has to produce is the "?", so the plate sits on that cell -
+   * index maxClues, one past the clue cards.
+   */
+  const bonusNamesTheFourth = isSequence && stage.kind === 'bonus'
+  const timerIndex =
+    revealAnswer || showing === 0
+      ? -1
+      : bonusNamesTheFourth
+        ? maxClues(clueSet.round)
+        : showing - 1
+  const timerPoints =
+    stage.kind === 'bonus' ? BONUS_POINTS : cluePoints(clueSet.round, showing)
 
   // Sequences always shows four cells: three clues and the "?" to be named.
   const cells: { clue?: Clue; state: 'hidden' | 'shown' | 'question' }[] = []
@@ -183,60 +219,51 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
 
   return (
     <div className={styles.question}>
-      <div className={styles.questionTop}>
-        <div className={styles.glyphTag}>
-          <Glyph id={stage.glyph} size="sm" />
-          <span>{glyphLabel(stage.glyph)}</span>
-        </div>
-        <p className={styles.turn}>
-          {stage.kind === 'bonus' ? 'Bonus for ' : ''}
-          <strong>{activeName}</strong>
-        </p>
-        <Countdown
-          seconds={clueSet.secondsLeft}
-          running={clueSet.running}
-          total={state.settings.clueSetSeconds}
-        />
-      </div>
-
-      <div className={styles.cards} data-count={cells.length}>
-        {cells.map((cell, index) => (
-          <div key={index} className={styles.cell}>
-            {/* The slot is always there so every card hangs from the same line. */}
-            <div className={styles.timerSlot}>
-              {index === timerIndex && (
-                <ClueTimer
-                  seconds={clueSet.secondsLeft}
-                  total={state.settings.clueSetSeconds}
-                  running={clueSet.running}
-                  points={cluePoints(clueSet.round, showing)}
-                />
-              )}
+      {/* Cards and answer travel as one block so the answer lands directly
+          under the clues rather than at the foot of the screen. */}
+      <div className={styles.board}>
+        <div className={styles.cards} data-count={cells.length}>
+          {cells.map((cell, index) => (
+            <div key={index} className={styles.cell}>
+              {/* The slot is always there so every card hangs from the same line. */}
+              <div className={styles.timerSlot}>
+                {index === timerIndex && (
+                  <ClueTimer
+                    seconds={clueSet.secondsLeft}
+                    total={state.settings.clueSetSeconds}
+                    running={clueSet.running}
+                    points={timerPoints}
+                  />
+                )}
+              </div>
+              <ClueCard clue={cell.clue} state={cell.state} index={index} />
             </div>
-            <ClueCard clue={cell.clue} state={cell.state} index={index} />
-          </div>
-        ))}
-      </div>
-
-      {stage.kind === 'bonus' && (
-        <p className={styles.bonusNote}>
-          Over to <strong>{activeName}</strong> for one bonus point.
-        </p>
-      )}
-
-      {revealAnswer && (
-        <div className={styles.answer}>
-          <p className={styles.answerText}>{puzzle.answer}</p>
-          {puzzle.notes && <p className={`muted ${styles.notes}`}>{puzzle.notes}</p>}
+          ))}
         </div>
-      )}
+
+        {revealAnswer && (
+          <div className={styles.answer}>
+            <p className={styles.answerText}>{puzzle.answer}</p>
+            {puzzle.notes && <p className={`muted ${styles.notes}`}>{puzzle.notes}</p>}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
 
 /**
- * The clock as it appears on the newest clue: a bar draining left to right,
- * labelled with what the question is worth if the team answers right now.
+ * The clock as it appears on the newest clue: a bar filling the plate left to
+ * right, labelled with what the question is worth if the team answers right
+ * now. It keeps its colours the whole way down - the number on the plate is
+ * what the host is reading, not the shade behind it.
+ *
+ * The bar is driven by a 1s linear CSS transition, which only starts once the
+ * width changes - so aiming it at the *current* second leaves it a second
+ * behind the clock all the way down, stalled for the first second and still
+ * short of the end when the clock reads zero. Aiming it at where the clock
+ * will be a second from now instead makes the transition itself the animation,
+ * and the bar and the number arrive together.
  */
 function ClueTimer({
   seconds,
@@ -249,13 +276,24 @@ function ClueTimer({
   running: boolean
   points: number
 }) {
-  const fraction = total > 0 ? Math.max(0, Math.min(1, seconds / total)) : 0
+  /*
+   * A transition needs a value to move *from*, so the first paint has to be
+   * the bar's real position and the target can only land a frame later. This
+   * also re-anchors the bar to the truth whenever the plate hops to a new
+   * clue, since that remounts it mid-question.
+   */
+  const [primed, setPrimed] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setPrimed(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  const fraction = timerFillFraction(seconds, total, running && primed)
 
   return (
     <div
       className={styles.timer}
       data-paused={!running || undefined}
-      data-urgent={(seconds <= 10 && seconds > 0) || undefined}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={total}
@@ -268,4 +306,24 @@ function ClueTimer({
       </span>
     </div>
   )
+}
+
+/**
+ * How much of the plate the bar covers: the share of the clock already spent,
+ * so it is empty as the question opens and full as the clock reads zero.
+ *
+ * `ahead` aims it at the end of the second now under way rather than at the
+ * start of it, which is what lets the 1s transition track real time instead of
+ * trailing a second behind it. It is off whenever the clock is not moving, so
+ * a paused or finished bar sits on the honest position.
+ */
+export function timerFillFraction(seconds: number, total: number, ahead: boolean): number {
+  if (total <= 0) return 0
+  const spent = clamp(total - seconds, 0, total)
+  const target = ahead ? Math.min(total, spent + 1) : spent
+  return target / total
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value))
 }

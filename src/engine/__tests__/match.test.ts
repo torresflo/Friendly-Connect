@@ -35,6 +35,7 @@ describe('clue-set scoring', () => {
     const state = run(start(), [
       { type: 'PICK_GLYPH', glyph: 'lion' },
       { type: 'REVEAL_NEXT' },
+      { type: 'BUZZ', team: 0 },
       { type: 'CORRECT' },
     ])
     expect(state.teams[0].score).toBe(5)
@@ -48,6 +49,7 @@ describe('clue-set scoring', () => {
       { type: 'REVEAL_NEXT' },
       { type: 'REVEAL_NEXT' },
       { type: 'REVEAL_NEXT' },
+      { type: 'BUZZ', team: 0 },
       { type: 'CORRECT' },
     ])
     expect(state.teams[0].score).toBe(1)
@@ -58,6 +60,7 @@ describe('clue-set scoring', () => {
       { type: 'PICK_GLYPH', glyph: 'lion' },
       { type: 'REVEAL_NEXT' },
       { type: 'REVEAL_NEXT' },
+      { type: 'BUZZ', team: 0 },
       { type: 'WRONG' },
       { type: 'CORRECT' },
     ])
@@ -80,6 +83,7 @@ describe('clue-set scoring', () => {
     const state = run(start(), [
       { type: 'PICK_GLYPH', glyph: 'lion' },
       { type: 'REVEAL_NEXT' },
+      { type: 'BUZZ', team: 0 },
       { type: 'CORRECT' },
       { type: 'NEXT_QUESTION' },
     ])
@@ -90,12 +94,83 @@ describe('clue-set scoring', () => {
     const state = run(start(), [
       { type: 'PICK_GLYPH', glyph: 'lion' },
       { type: 'REVEAL_NEXT' },
+      { type: 'BUZZ', team: 0 },
       { type: 'CORRECT' },
       { type: 'NEXT_QUESTION' },
       { type: 'PICK_GLYPH', glyph: 'lion' },
     ])
     expect(state.clueSet?.stage.kind).toBe('picking')
     expect(state.clueSet?.taken).toEqual(['lion'])
+  })
+})
+
+describe('the clue-set buzz', () => {
+  function buzzedOnTwo(): MatchState {
+    return run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'BUZZ', team: 0 },
+    ])
+  }
+
+  it('stops the clock and holds the question at the clues that were up', () => {
+    const state = buzzedOnTwo()
+    expect(state.clueSet?.stage).toMatchObject({ kind: 'buzzed', revealed: 2, team: 0 })
+    expect(state.clueSet?.running).toBe(false)
+  })
+
+  it('gives no points until someone has buzzed', () => {
+    const state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'CORRECT' },
+    ])
+    expect(state.teams.map((team) => team.score)).toEqual([0, 0])
+    expect(state.clueSet?.stage.kind).toBe('revealing')
+  })
+
+  it('ignores a buzz from the team whose question it is not', () => {
+    const state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'BUZZ', team: 1 },
+    ])
+    expect(state.clueSet?.stage.kind).toBe('revealing')
+  })
+
+  it('ignores a buzz before any clue is on the board', () => {
+    const state = run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }, { type: 'BUZZ', team: 0 }])
+    expect(state.clueSet?.stage).toMatchObject({ kind: 'revealing', revealed: 0 })
+  })
+
+  it('will not let more clues be revealed once the buzz has landed', () => {
+    const state = matchReducer(buzzedOnTwo(), { type: 'REVEAL_NEXT' })
+    expect(state.clueSet?.stage).toMatchObject({ kind: 'buzzed', revealed: 2 })
+  })
+
+  it('pays the value frozen at the buzz, not the full board', () => {
+    const state = matchReducer(buzzedOnTwo(), { type: 'CORRECT' })
+    expect(state.teams[0].score).toBe(3)
+  })
+
+  it('puts every clue up for the opposition when the buzz is wrong', () => {
+    const state = matchReducer(buzzedOnTwo(), { type: 'WRONG' })
+    expect(state.clueSet?.stage).toMatchObject({ kind: 'bonus', revealed: 4 })
+  })
+
+  it('gives the active team no second buzz after a wrong one', () => {
+    const state = run(buzzedOnTwo(), [{ type: 'WRONG' }, { type: 'BUZZ', team: 0 }])
+    expect(state.clueSet?.stage.kind).toBe('bonus')
+  })
+
+  it('puts every clue up when the active team passes without buzzing', () => {
+    const state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'WRONG' },
+    ])
+    expect(state.clueSet?.stage).toMatchObject({ kind: 'bonus', revealed: 4 })
   })
 })
 
@@ -119,7 +194,7 @@ describe('the clue-set clock', () => {
     expect(state.clueSet?.running).toBe(false)
   })
 
-  it('still lets the host award points after time runs out', () => {
+  it('still lets the team buzz after time runs out', () => {
     // The clock ending the team's chance is the host's call, not the engine's.
     let state = run(start(), [
       { type: 'PICK_GLYPH', glyph: 'lion' },
@@ -127,8 +202,8 @@ describe('the clue-set clock', () => {
       { type: 'REVEAL_NEXT' },
     ])
     for (let i = 0; i < CLUE_SET_SECONDS; i++) state = matchReducer(state, { type: 'TICK' })
-    state = matchReducer(state, { type: 'WRONG' })
-    expect(state.clueSet?.stage.kind).toBe('bonus')
+    state = run(state, [{ type: 'BUZZ', team: 0 }, { type: 'CORRECT' }])
+    expect(state.teams[0].score).toBe(3)
   })
 })
 
@@ -263,7 +338,7 @@ describe('a full match', () => {
       const activeTeamIsZero = index % 2 === 0
       state = run(state, [{ type: 'PICK_GLYPH', glyph }, { type: 'REVEAL_NEXT' }])
       state = activeTeamIsZero
-        ? matchReducer(state, { type: 'CORRECT' })
+        ? run(state, [{ type: 'BUZZ', team: 0 }, { type: 'CORRECT' }])
         : run(state, [{ type: 'WRONG' }, { type: 'CORRECT' }])
       state = matchReducer(state, { type: 'NEXT_QUESTION' })
     }
@@ -281,7 +356,7 @@ describe('a full match', () => {
         { type: 'REVEAL_NEXT' },
       ])
       state = activeTeamIsOne
-        ? matchReducer(state, { type: 'CORRECT' })
+        ? run(state, [{ type: 'BUZZ', team: 1 }, { type: 'CORRECT' }])
         : run(state, [{ type: 'WRONG' }, { type: 'WRONG' }])
       state = matchReducer(state, { type: 'NEXT_QUESTION' })
     }
