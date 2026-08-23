@@ -67,15 +67,19 @@
 }
 
 /*
- * Rows stretch, so cards take whatever height the board has spare - but never
- * less than --clue-card-h, which is the dial the host actually turns.
+ * The cards keep the height --clue-card-h gives them and sit in the middle of
+ * whatever room the board has left, rather than hanging from the top of it -
+ * so the block stays centred as the window, the host bar or the answer panel
+ * change how much space there is. `safe` centring means that when the space
+ * runs out they overflow off the bottom instead of off the top, where the
+ * clock and the points plate are.
  */
 .cards {
   display: grid;
   gap: clamp(0.5rem, 1.5vw, 1rem);
   flex: 1;
   min-height: 0;
-  align-content: stretch;
+  align-content: safe center;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 

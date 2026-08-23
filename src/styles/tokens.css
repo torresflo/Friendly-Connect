@@ -262,7 +262,7 @@
    * viewport height, so one setting suits a laptop and a projector. Raise
    * the 48vh for taller cards, lower it for shorter.
    * ------------------------------------------------------------------ */
-  --clue-card-h: clamp(13rem, 48vh, 34rem);
+  --clue-card-h: clamp(13rem, 25vh, 34rem);
 
   /* Height of the points/countdown bar that sits above the newest card. */
   --clue-timer-h: 2.6rem;

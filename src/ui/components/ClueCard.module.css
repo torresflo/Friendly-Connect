@@ -10,6 +10,7 @@
   display: grid;
   place-items: center;
   min-height: var(--clue-card-h);
+  max-height: var(--clue-card-h);
   padding: clamp(0.75rem, 2vh, 1.5rem) clamp(0.75rem, 1.6vw, 1.5rem);
   border: 2px solid var(--c-card-border);
   border-radius: var(--radius);
