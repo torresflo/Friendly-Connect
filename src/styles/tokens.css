@@ -225,6 +225,8 @@
   --c-shadow-soft: color-mix(in srgb, var(--c-shadow-ink) 28%, transparent);
   --shadow: 0 6px 18px var(--c-shadow);
   --shadow-glyph: drop-shadow(0 2px 4px var(--c-shadow-soft));
+  /* Hovering a hieroglyph lights it up rather than tinting it a new colour. */
+  --glyph-hover-light: brightness(1.5) saturate(1.5);
   /*
    * Anything cut from the two faces sits *on* the wall rather than in it:
    * a short drop below, a lit edge along the top.
@@ -269,6 +271,12 @@
 
   /* Image and audio clues stay inside the card rather than stretching it. */
   --clue-media-max-h: calc(var(--clue-card-h) - 3.5rem);
+
+  /*
+   * Hieroglyph picker button, rounds 1 and 2. The glyph fills the button edge
+   * to edge, so this one value is the whole size of the pickable target.
+   */
+  --glyph-pick-h: clamp(5.8rem, calc(8vw + 4vh), 10.5rem);
 
   /* Wall tile height, round 3. */
   --wall-tile-h: clamp(3rem, 11vh, 6.5rem);

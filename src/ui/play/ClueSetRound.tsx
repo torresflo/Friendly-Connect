@@ -158,11 +158,10 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
           <strong>{state.teams[clueSet.activeTeam].name}</strong>, choose a hieroglyph
         </p>
         <div className={styles.glyphGrid}>
-          {GLYPH_IDS.map((glyph, index) => (
+          {GLYPH_IDS.map((glyph) => (
             <GlyphButton
               key={glyph}
               id={glyph}
-              index={index}
               taken={clueSet.taken.includes(glyph)}
               disabled={false}
               onPick={() => dispatch({ type: 'PICK_GLYPH', glyph })}

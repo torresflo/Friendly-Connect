@@ -8,6 +8,7 @@
   object-fit: contain;
   border-radius: var(--radius-sm);
   filter: var(--shadow-glyph);
+  transition: filter var(--t-fast);
 }
 
 /* Shown when the asset file is missing, so the picker still works. */
@@ -18,6 +19,7 @@
   border: 1px dashed var(--c-border);
   border-radius: var(--radius-sm);
   color: var(--c-text-dim);
+  transition: color var(--t-fast), border-color var(--t-fast);
   font-size: 0.7em;
   line-height: 1.1;
   text-align: center;
@@ -38,27 +40,57 @@
   height: clamp(4rem, 8vw, 7.5rem);
 }
 
+/*
+ * Fills whatever it is dropped into - the picker button, edge to edge. The
+ * min-* zeroes matter: without them the intrinsic size of the source image
+ * wins over the 100%, and a large glyph file spills out of its box.
+ */
+.fill {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
 /* ------------------------------------------------------- picker button */
 
-/* Laid out along the row - a wide target, readable from the back of the room. */
+/*
+ * Nothing but the glyph: no name, no number. The hotkeys still work - they are
+ * bound in Play.tsx - so the button is purely the picture, blown up to fill the
+ * target. Its height is a token so the six of them stay a matched set.
+ */
 .button {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: clamp(0.75rem, 2vw, 1.5rem);
-  padding: clamp(0.9rem, 2vh, 1.5rem) clamp(1.1rem, 2.5vw, 2rem);
+  display: grid;
+  /* minmax(0, 1fr), not auto: the track must obey the button, not the image. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: var(--glyph-pick-h);
+  overflow: hidden;
+  padding: 0.35rem;
   border: 1px solid var(--c-btn-border);
   border-radius: var(--radius);
   background: var(--c-btn-bg);
-  text-align: left;
   cursor: pointer;
   transition: transform var(--t-fast), border-color var(--t-fast), background var(--t-fast);
 }
 
-.button:hover:not(:disabled) {
+.button:hover:not(:disabled),
+.button:focus-visible:not(:disabled) {
   transform: translateY(-3px);
   border-color: var(--c-btn-primary-border);
   background: var(--c-btn-bg-hover);
+}
+
+/* The glyph itself lights up, so the focus reads from the back of the room. */
+.button:hover:not(:disabled) .image,
+.button:focus-visible:not(:disabled) .image {
+  filter: var(--shadow-glyph) var(--glyph-hover-light);
+}
+
+.button:hover:not(:disabled) .fallback,
+.button:focus-visible:not(:disabled) .fallback {
+  border-color: var(--c-btn-primary-border);
+  color: var(--c-text);
 }
 
 .button:disabled {
@@ -68,30 +100,4 @@
 .button[data-taken] {
   opacity: 0.22;
   filter: grayscale(1);
-}
-
-.number {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2em;
-  height: 2em;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-sm);
-  color: var(--c-text-faint);
-  font-family: var(--font-mono);
-  font-size: clamp(0.85rem, 1.4vw, 1.15rem);
-}
-
-.name {
-  flex: 1;
-  min-width: 0;
-  color: var(--c-text-dim);
-  font-size: clamp(0.9rem, 1.8vw, 1.4rem);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.button:hover:not(:disabled) .name {
-  color: var(--c-text);
 }

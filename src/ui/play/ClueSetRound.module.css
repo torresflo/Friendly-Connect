@@ -22,11 +22,7 @@
   width: min(68rem, 100%);
 }
 
-@media (width < 34rem) {
-  .glyphGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+/* Glyph-only buttons stay legible three-up even on a phone. */
 
 /* -------------------------------------------------------------- question */
 

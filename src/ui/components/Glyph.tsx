@@ -8,7 +8,13 @@ import styles from './Glyph.module.css'
  * until those files exist (or if one fails to load) it falls back to the
  * hieroglyph's name, so the picker is always usable.
  */
-export function Glyph({ id, size = 'md' }: { id: GlyphId; size?: 'sm' | 'md' | 'lg' }) {
+export function Glyph({
+  id,
+  size = 'md',
+}: {
+  id: GlyphId
+  size?: 'sm' | 'md' | 'lg' | 'fill'
+}) {
   const [failed, setFailed] = useState(false)
 
   if (failed) {
@@ -33,13 +39,11 @@ export function Glyph({ id, size = 'md' }: { id: GlyphId; size?: 'sm' | 'md' | '
 /** The pickable button in rounds 1 and 2. */
 export function GlyphButton({
   id,
-  index,
   taken,
   disabled,
   onPick,
 }: {
   id: GlyphId
-  index: number
   taken: boolean
   disabled: boolean
   onPick: () => void
@@ -52,10 +56,9 @@ export function GlyphButton({
       disabled={taken || disabled}
       onClick={onPick}
       title={glyphLabel(id)}
+      aria-label={glyphLabel(id)}
     >
-      <span className={styles.number}>{index + 1}</span>
-      <Glyph id={id} size="lg" />
-      <span className={styles.name}>{glyphLabel(id)}</span>
+      <Glyph id={id} size="fill" />
     </button>
   )
 }
