@@ -51,6 +51,7 @@ export function initMatch(game: GameFile, settings: Partial<MatchSettings> = {})
     clueSet: null,
     wall: null,
     vowels: null,
+    testMode: false,
   }
 }
 
@@ -75,12 +76,15 @@ export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamInd
         vowels: null,
       }
     case 'wall': {
-      const wall = state.game.rounds.walls[0]
+      // Each team has its own wall, and `firstTeam` says whose is up. A real
+      // match always starts at team 0; test mode uses this to open the second
+      // wall without playing the first.
+      const wall = state.game.rounds.walls[firstTeam]
       return {
         ...state,
         phase: 'wall',
         clueSet: null,
-        wall: initWall(wall, 0, state.settings.wallSeconds),
+        wall: initWall(wall, firstTeam, state.settings.wallSeconds),
         vowels: null,
       }
     }
@@ -118,6 +122,17 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
 
     case 'ADJUST_SCORE':
       return addScore(state, action.team, action.delta)
+
+    case 'SET_TEST_MODE':
+      return { ...state, testMode: action.enabled }
+
+    case 'GO_TO_ROUND': {
+      // Out-of-order navigation is the one thing test mode unlocks in the
+      // engine, so the guard lives here rather than in whichever screen
+      // happens to offer the button.
+      if (!state.testMode) return state
+      return enterRound(state, action.round, action.firstTeam ?? 0)
+    }
 
     case 'NEXT_ROUND': {
       const next = nextRoundAfter(state.phase)

@@ -14,6 +14,7 @@ import { HostBar, type HostControl } from '../play/HostBar'
 import { MissingVowelsRound } from '../play/MissingVowelsRound'
 import { Countdown, Scoreboard } from '../play/Scoreboard'
 import { Setup } from '../play/Setup'
+import { TestModeBar } from '../play/TestMode'
 import { WallRound } from '../play/WallRound'
 import styles from './Play.module.css'
 
@@ -31,6 +32,8 @@ export function Play({ game, onExit }: { game: GameFile; onExit: () => void }) {
   const [muted, setMuted] = useState(false)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const sound = useSound(muted)
+
+  const testMode = state.testMode
 
   /* The engine owns the countdown; this only decides when a second passes. */
   const running =
@@ -72,6 +75,7 @@ export function Play({ game, onExit }: { game: GameFile; onExit: () => void }) {
       f: toggleFullscreen,
       h: () => setHostBarHidden((hidden) => !hidden),
       m: () => setMuted((value) => !value),
+      d: () => dispatch({ type: 'SET_TEST_MODE', enabled: !testMode }),
       escape: onExit,
     }
     for (const control of controls) {
@@ -85,7 +89,7 @@ export function Play({ game, onExit }: { game: GameFile; onExit: () => void }) {
       })
     }
     return map
-  }, [controls, onExit, state.clueSet?.stage.kind, toggleFullscreen])
+  }, [controls, onExit, state.clueSet?.stage.kind, testMode, toggleFullscreen])
 
   useHotkeys(hotkeys)
 
@@ -125,6 +129,10 @@ export function Play({ game, onExit }: { game: GameFile; onExit: () => void }) {
 
       {state.phase !== 'setup' && state.phase !== 'final' && (
         <Scoreboard state={state} dispatch={dispatch} />
+      )}
+
+      {testMode && state.phase !== 'setup' && !hostBarHidden && (
+        <TestModeBar state={state} dispatch={dispatch} />
       )}
 
       {!hostBarHidden && (

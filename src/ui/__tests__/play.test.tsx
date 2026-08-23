@@ -317,3 +317,48 @@ describe('missing vowels', () => {
     expect(screen.getByLabelText('Team A score').textContent).toBe('10')
   })
 })
+
+describe('test mode', () => {
+  /** Turns the switch on at setup and opens a round from the panel. */
+  function launch(round: RegExp) {
+    render(<Play game={game} onExit={() => {}} />)
+    fireEvent.click(screen.getByLabelText(/test mode/i))
+    click(round)
+  }
+
+  it('opens the wall without playing rounds 1 and 2', () => {
+    launch(/connecting wall/i)
+    expect(screen.getByText('Revolver')).toBeDefined()
+    expect(screen.getByLabelText('Team A score').textContent).toBe('0')
+  })
+
+  it('opens Missing Vowels without playing the wall', () => {
+    launch(/missing vowels/i)
+    expect(screen.getByText('Board games')).toBeDefined()
+  })
+
+  it('shows every connection on the wall while it is still being solved', () => {
+    launch(/connecting wall/i)
+    for (const connection of ['Beatles albums', 'Shades of blue', 'Types of knot', '___ Sea']) {
+      expect(screen.getAllByText(connection)).toHaveLength(4)
+    }
+  })
+
+  it('changes no rule: a wrong four still fails to lock', () => {
+    launch(/connecting wall/i)
+    for (const clue of ['Revolver', 'Navy', 'Bowline', 'Baltic']) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${clue}`) }))
+    }
+    // All four are still loose, so all four are still buttons.
+    expect(screen.getByRole('button', { name: /^Revolver/ })).toBeDefined()
+  })
+
+  it('jumps between rounds mid-match, and the bar can be switched off', () => {
+    launch(/connecting wall/i)
+    click(/^Sequences$/)
+    expect(screen.getByText(/choose a hieroglyph/i)).toBeDefined()
+
+    click(/leave test mode/i)
+    expect(screen.queryByRole('button', { name: /^Sequences$/ })).toBeNull()
+  })
+})

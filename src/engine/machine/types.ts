@@ -147,6 +147,14 @@ export type MatchState = {
   clueSet: ClueSetState | null
   wall: WallRoundState | null
   vowels: VowelsState | null
+  /**
+   * Rehearsal mode. Off for a real match. It unlocks `GO_TO_ROUND` so any
+   * round can be opened without playing the ones before it, and tells the
+   * wall to show every group's connection while it is still being solved.
+   * It changes no rule and no point value - only what the host may reach and
+   * what is on screen.
+   */
+  testMode: boolean
 }
 
 /* ------------------------------------------------------------- actions */
@@ -179,3 +187,7 @@ export type MatchAction =
   /* navigation */
   | { type: 'NEXT_ROUND' }
   | { type: 'ADJUST_SCORE'; team: TeamIndex; delta: number }
+  /* test mode */
+  | { type: 'SET_TEST_MODE'; enabled: boolean }
+  /** Opens a round out of order. Ignored unless test mode is on. */
+  | { type: 'GO_TO_ROUND'; round: RoundId; firstTeam?: TeamIndex }

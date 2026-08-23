@@ -420,3 +420,51 @@ describe('a full match', () => {
     expect(matchResult(state)).toEqual({ winner: null, tie: true })
   })
 })
+
+describe('test mode', () => {
+  it('is off to begin with, and GO_TO_ROUND does nothing while it is', () => {
+    const state = initMatch(game)
+    expect(state.testMode).toBe(false)
+    expect(matchReducer(state, { type: 'GO_TO_ROUND', round: 'wall' }).phase).toBe('setup')
+  })
+
+  it('opens any round straight from setup', () => {
+    const state = matchReducer(initMatch(game), { type: 'SET_TEST_MODE', enabled: true })
+
+    const vowels = matchReducer(state, { type: 'GO_TO_ROUND', round: 'missingVowels' })
+    expect(vowels.phase).toBe('missingVowels')
+    expect(vowels.vowels?.groupIndex).toBe(0)
+
+    const wall = matchReducer(state, { type: 'GO_TO_ROUND', round: 'wall' })
+    expect(wall.phase).toBe('wall')
+    expect(wall.wall?.team).toBe(0)
+
+    const sequences = matchReducer(state, { type: 'GO_TO_ROUND', round: 'sequences', firstTeam: 1 })
+    expect(sequences.phase).toBe('sequences')
+    expect(sequences.clueSet?.activeTeam).toBe(1)
+  })
+
+  it('opens the second wall directly, and finishing it moves on', () => {
+    let state = matchReducer(initMatch(game), { type: 'SET_TEST_MODE', enabled: true })
+    state = matchReducer(state, { type: 'GO_TO_ROUND', round: 'wall', firstTeam: 1 })
+    expect(state.wall?.team).toBe(1)
+
+    state = matchReducer(state, { type: 'NEXT_WALL' })
+    expect(state.phase).toBe('missingVowels')
+  })
+
+  it('leaves scores and the rules alone', () => {
+    let state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'BUZZ', team: 0 },
+      { type: 'CORRECT' },
+    ])
+    const scored = state.teams[0].score
+
+    state = matchReducer(state, { type: 'SET_TEST_MODE', enabled: true })
+    state = matchReducer(state, { type: 'GO_TO_ROUND', round: 'wall' })
+    expect(state.teams[0].score).toBe(scored)
+    expect(state.settings.wallSeconds).toBe(state.wall?.secondsLeft)
+  })
+})

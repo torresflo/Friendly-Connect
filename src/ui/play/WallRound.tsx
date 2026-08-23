@@ -10,6 +10,10 @@ import styles from './WallRound.module.css'
 /**
  * Round 3. The grid reflows as groups are resolved: solved rows lock to the
  * top in their own colour, the rest stay loose below.
+ *
+ * In test mode every tile carries its group's connection from the start, so a
+ * wall can be checked without solving it. It is a label only - the rules, the
+ * lives and the clock are exactly the same.
  */
 export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
   const wall = state.wall
@@ -93,6 +97,7 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
 
   const lives = livesLeft(wall)
   const loose = looseTiles(wall)
+  const showConnections = state.testMode
 
   return (
     <div className={styles.round}>
@@ -125,7 +130,7 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
             return (
               <div key={tileId} className={styles.tile} data-solved={row + 1}>
                 <span>{tile?.text}</span>
-                {entry && wall.stage !== 'solving' && (
+                {entry && (wall.stage !== 'solving' || showConnections) && (
                   <span className={styles.connection}>{entry.group.connection}</span>
                 )}
               </div>
@@ -144,6 +149,11 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
             onClick={() => dispatch({ type: 'SELECT_TILE', tileId: tile.id })}
           >
             <span>{tile.text}</span>
+            {showConnections && (
+              <span className={`${styles.connection} ${styles.spoiler}`}>
+                {groupsById.get(tile.groupId)?.group.connection}
+              </span>
+            )}
           </button>
         ))}
       </div>

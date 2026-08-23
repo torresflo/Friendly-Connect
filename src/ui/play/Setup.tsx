@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { TeamIndex } from '@/engine/machine/types'
 import type { RoundProps } from '../routes/Play'
+import { TestModePanel } from './TestMode'
 import styles from './Setup.module.css'
 
 /** Team names, clock lengths and who picks first. */
@@ -68,6 +69,8 @@ export function Setup({ state, dispatch }: RoundProps) {
         </div>
       </details>
 
+      <TestModePanel state={state} dispatch={dispatch} firstPick={first} />
+
       <button
         type="button"
         className="btn btn--primary btn--lg"
@@ -80,7 +83,8 @@ export function Setup({ state, dispatch }: RoundProps) {
         During play: <span className="key">Space</span> reveal ·{' '}
         <span className="key">C</span> correct · <span className="key">X</span> wrong ·{' '}
         <span className="key">A</span>/<span className="key">L</span> buzzers ·{' '}
-        <span className="key">F</span> full screen · <span className="key">H</span> hide this bar
+        <span className="key">F</span> full screen · <span className="key">H</span> hide this bar ·{' '}
+        <span className="key">D</span> test mode
       </p>
     </div>
   )
