@@ -1,0 +1,171 @@
+import type { GameFile } from '../schema'
+import type { GlyphId } from '../glyphs'
+
+export type TeamIndex = 0 | 1
+
+export type Team = {
+  name: string
+  score: number
+}
+
+export type MatchSettings = {
+  clueSetSeconds: number
+  wallSeconds: number
+  missingVowelsSeconds: number
+}
+
+export type RoundId = 'connections' | 'sequences' | 'wall' | 'missingVowels'
+
+/** Which screen the match is on. `setup` is before kickoff, `final` is after. */
+export type MatchPhase = 'setup' | RoundId | 'final'
+
+/* ------------------------------------------------ rounds 1 & 2 (shared) */
+
+/**
+ * Connections and Sequences are the same machine with different clue counts
+ * and point tables, so they share one state shape and one reducer.
+ */
+export type ClueSetStage =
+  /** Active team is choosing a hieroglyph. */
+  | { kind: 'picking' }
+  /**
+   * Clues are on the board and the clock is running. The host adjudicates
+   * from here - there is no separate waiting state.
+   */
+  | { kind: 'revealing'; glyph: GlyphId; revealed: number }
+  /** Active team failed; the opposition gets one shot at the bonus point. */
+  | { kind: 'bonus'; glyph: GlyphId; revealed: number }
+  /** Answer is on screen. `awarded` went to `awardedTo`. */
+  | {
+      kind: 'answer'
+      glyph: GlyphId
+      revealed: number
+      awarded: number
+      awardedTo: TeamIndex | null
+    }
+
+export type ClueSetState = {
+  round: 'connections' | 'sequences'
+  activeTeam: TeamIndex
+  /** Hieroglyphs already played this round. */
+  taken: GlyphId[]
+  secondsLeft: number
+  running: boolean
+  stage: ClueSetStage
+}
+
+/* ------------------------------------------------------ round 3: the wall */
+
+export type WallTile = {
+  id: string
+  text: string
+  /** Which of the four groups this tile really belongs to. */
+  groupId: string
+}
+
+export type SolvedGroup = {
+  groupId: string
+  tileIds: string[]
+}
+
+export type WallStage = 'solving' | 'naming' | 'done'
+
+export type WallRoundState = {
+  /** Whose wall this is. Team 0 plays first, then team 1. */
+  team: TeamIndex
+  tiles: WallTile[]
+  selected: string[]
+  /** In the order the team resolved them. */
+  solved: SolvedGroup[]
+  /** Wrong attempts made while lives were active. */
+  strikes: number
+  secondsLeft: number
+  running: boolean
+  /**
+   * Incremented on every wrong attempt. A counter rather than a flag so two
+   * wrong attempts in a row still register as two distinct animations.
+   */
+  shakeToken: number
+  /** True once the clock ran out or the lives were spent. */
+  frozen: boolean
+  stage: WallStage
+  /**
+   * Naming order: groups the team resolved first, then whatever was left.
+   * `namingResults[i]` is the host's verdict on that group's connection.
+   */
+  namingOrder: string[]
+  namingIndex: number
+  namingResults: boolean[]
+  /** Points this wall was worth, filled in when `stage` becomes 'done'. */
+  awarded: number | null
+}
+
+/* --------------------------------------------- round 4: missing vowels */
+
+export type VowelsStage =
+  /** Announcing the category before its four clues. */
+  | 'category'
+  /** Clue on the board, clock running, waiting for a buzz. */
+  | 'playing'
+  /** Someone buzzed; the clock is paused for adjudication. */
+  | 'buzzed'
+  /** The answer is on screen. */
+  | 'revealed'
+  /** Round over - all clues played, or the clock ran out. */
+  | 'done'
+
+export type VowelsState = {
+  groupIndex: number
+  itemIndex: number
+  secondsLeft: number
+  running: boolean
+  stage: VowelsStage
+  buzzed: TeamIndex | null
+  /** Teams that already answered this clue wrongly and may not buzz again. */
+  lockedOut: TeamIndex[]
+  /** True when the round ended because the clock expired. */
+  timedOut: boolean
+}
+
+/* ------------------------------------------------------------ the match */
+
+export type MatchState = {
+  game: GameFile
+  settings: MatchSettings
+  teams: [Team, Team]
+  phase: MatchPhase
+  /** Live only while `phase` is 'connections' or 'sequences'. */
+  clueSet: ClueSetState | null
+  wall: WallRoundState | null
+  vowels: VowelsState | null
+}
+
+/* ------------------------------------------------------------- actions */
+
+export type MatchAction =
+  /* setup */
+  | { type: 'SET_TEAM_NAME'; team: TeamIndex; name: string }
+  | { type: 'SET_SETTINGS'; settings: Partial<MatchSettings> }
+  | { type: 'START_MATCH'; firstTeam: TeamIndex }
+  /* clocks - the UI ticks, the engine owns the consequences */
+  | { type: 'TICK' }
+  | { type: 'TOGGLE_TIMER' }
+  /* rounds 1 & 2 */
+  | { type: 'PICK_GLYPH'; glyph: GlyphId }
+  | { type: 'REVEAL_NEXT' }
+  | { type: 'CORRECT' }
+  | { type: 'WRONG' }
+  | { type: 'NEXT_QUESTION' }
+  /* round 3 */
+  | { type: 'SELECT_TILE'; tileId: string }
+  | { type: 'CLEAR_SELECTION' }
+  | { type: 'NAME_VERDICT'; correct: boolean }
+  | { type: 'NEXT_WALL' }
+  /* round 4 */
+  | { type: 'START_CATEGORY' }
+  | { type: 'BUZZ'; team: TeamIndex }
+  | { type: 'VOWELS_VERDICT'; correct: boolean }
+  | { type: 'NEXT_CLUE' }
+  /* navigation */
+  | { type: 'NEXT_ROUND' }
+  | { type: 'ADJUST_SCORE'; team: TeamIndex; delta: number }

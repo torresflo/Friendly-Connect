@@ -1,0 +1,312 @@
+/*
+ * ============================================================================
+ *  THEME  -  every colour and size knob in the app lives in this file.
+ * ============================================================================
+ *
+ * Nothing else in the codebase hard-codes a hex, an rgb() or a card height.
+ * Change a value here and it changes everywhere it is used.
+ *
+ * The file is in three layers, top to bottom:
+ *
+ *   1. PALETTE   the raw colours. Retheme the whole app by editing these
+ *                twenty-odd values and nothing else.
+ *   2. ROLES     what each colour is *for* (button background, card border,
+ *                input placeholder...). Each one points at a palette entry.
+ *                Edit a role to move one part of the UI off the palette.
+ *   3. SIZE      type scale, spacing, and the component dimensions worth
+ *                tuning by hand - clue card height above all.
+ *
+ * So: retheme from layer 1, make an exception in layer 2, resize in layer 3.
+ *
+ * The board is deliberately dark and high-contrast: it is meant to be read
+ * from across a room, often projected.
+ */
+
+:root {
+  /* ==========================================================================
+   * 1. PALETTE
+   * ======================================================================= */
+
+  /* Surfaces, darkest to lightest. --c-bg is the page; the rest stack on it. */
+  --c-bg: #070c1a;
+  --c-surface: #101a33;
+  --c-surface-2: #182444;
+  --c-surface-3: #223057;
+  --c-border: #2c3b66;
+
+  /* Text */
+  --c-text: #eef2ff;
+  --c-text-dim: #97a3c8;
+  --c-text-faint: #63709a;
+
+  /* Accents */
+  --c-accent: #34d0c8;
+  --c-accent-dark: #1c8f8a;
+  --c-gold: #f5b93b;
+  --c-danger: #ef5b6b;
+  --c-danger-dark: #a4283a;
+  --c-good: #48d78b;
+
+  /* Ink for text sitting *on* a bright fill, where dark-on-bright reads best. */
+  --c-on-accent: #05121a;
+  --c-on-gold: #1a1305;
+  --c-on-wall: #ffffff;
+
+  /* Team colours */
+  --c-team-a: #4d9dff;
+  --c-team-b: #ff8a4d;
+
+  /* The four resolved wall rows */
+  --c-wall-1: #2f6fd0;
+  --c-wall-2: #2e9e6b;
+  --c-wall-3: #b4519e;
+  --c-wall-4: #d08a2a;
+
+  /* Shadow and glow ink. Alpha is applied by the role tokens below. */
+  --c-shadow-ink: #000000;
+
+  /*
+   * Faint washes behind callouts. They are mixed from the palette, so
+   * recolouring --c-gold recolours every gold-tinted panel with it.
+   */
+  --c-tint-gold: color-mix(in srgb, var(--c-gold) 8%, transparent);
+  --c-tint-good: color-mix(in srgb, var(--c-good) 8%, transparent);
+  --c-tint-accent: color-mix(in srgb, var(--c-accent) 6%, transparent);
+
+  /* ==========================================================================
+   * 2. ROLES  -  which colour does what
+   * ======================================================================= */
+
+  /* Page shell */
+  --c-app-bg: var(--c-bg);
+  --c-app-text: var(--c-text);
+  --c-board-glow: var(--c-tint-accent); /* halo over the top of the play board */
+
+  /* Panels and chrome bars */
+  --c-panel-bg: var(--c-surface);
+  --c-panel-border: var(--c-border);
+  --c-bar-bg: var(--c-surface); /* host bar, editor header */
+  --c-rule: var(--c-border); /* hairlines between sections */
+
+  /* Buttons - default */
+  --c-btn-bg: var(--c-surface-2);
+  --c-btn-bg-hover: var(--c-surface-3);
+  --c-btn-border: var(--c-border);
+  --c-btn-border-hover: var(--c-accent-dark);
+  --c-btn-text: var(--c-text);
+  --c-btn-disabled-opacity: 0.4;
+
+  /* Buttons - primary (the one the host presses next) */
+  --c-btn-primary-bg: var(--c-accent-dark);
+  --c-btn-primary-bg-hover: var(--c-accent);
+  --c-btn-primary-border: var(--c-accent);
+  --c-btn-primary-text: var(--c-on-accent);
+
+  /* Buttons - tinted variants */
+  --c-btn-good: var(--c-good);
+  --c-btn-danger: var(--c-danger);
+
+  /* Keyboard hint chip inside a button label */
+  --c-key-bg: color-mix(in srgb, var(--c-shadow-ink) 30%, transparent);
+  --c-key-border: var(--c-border);
+  --c-key-text: var(--c-text-faint);
+
+  /* Form fields */
+  --c-input-bg: var(--c-bg);
+  --c-input-border: var(--c-border);
+  --c-input-border-focus: var(--c-accent);
+  --c-input-text: var(--c-text);
+  --c-input-placeholder: var(--c-text-faint);
+  --c-label: var(--c-text-dim);
+
+  /* Clue cards */
+  --c-card-bg: var(--c-surface);
+  --c-card-bg-lit: var(--c-surface-2); /* gradient top once revealed */
+  --c-card-border: var(--c-border);
+  --c-card-border-shown: var(--c-accent-dark);
+  --c-card-bg-question: var(--c-surface-2);
+  --c-card-border-question: var(--c-gold);
+  --c-card-question-mark: var(--c-gold);
+  --c-card-hidden-opacity: 0.35;
+
+  /* The per-clue timer bar riding above the newest card */
+  --c-timer-bg: var(--c-surface);
+  --c-timer-border: var(--c-accent-dark);
+  --c-timer-fill-from: var(--c-accent-dark);
+  --c-timer-fill-to: var(--c-accent);
+  --c-timer-urgent-from: var(--c-danger-dark);
+  --c-timer-urgent-to: var(--c-danger);
+
+  /* Wall tiles */
+  --c-tile-bg: var(--c-surface);
+  --c-tile-bg-hover: var(--c-surface-2);
+  --c-tile-bg-selected: var(--c-surface-3);
+  --c-tile-border: var(--c-border);
+  --c-tile-border-hover: var(--c-accent-dark);
+  --c-tile-border-selected: var(--c-accent);
+  --c-tile-border-wrong: var(--c-danger);
+  --c-tile-solved-text: var(--c-on-wall);
+  --c-life-glow: color-mix(in srgb, var(--c-good) 45%, transparent);
+
+  /* Callout panels: answer reveals, bonus notes, results, validation */
+  --c-callout-bg: var(--c-surface);
+  --c-callout-border: var(--c-accent-dark);
+  --c-note-bg: var(--c-tint-gold);
+  --c-note-border: var(--c-gold);
+  --c-ok-bg: var(--c-tint-good);
+  --c-ok-border: var(--c-good);
+
+  /* Editor navigation */
+  --c-nav-bg: var(--c-bg);
+  --c-nav-item-text: var(--c-text-dim);
+  --c-nav-item-bg-hover: var(--c-surface);
+  --c-nav-item-bg-current: var(--c-surface-2);
+  --c-badge-bg: var(--c-gold);
+  --c-badge-text: var(--c-on-gold);
+
+  /* Status words */
+  --c-ready: var(--c-good);
+  --c-draft: var(--c-gold);
+  --c-focus-ring: var(--c-accent);
+
+  /* Winner halo on the final scoreboard */
+  --c-winner-glow: color-mix(in srgb, var(--c-gold) 18%, transparent);
+
+  /* Depth */
+  --c-shadow: color-mix(in srgb, var(--c-shadow-ink) 45%, transparent);
+  --c-shadow-soft: color-mix(in srgb, var(--c-shadow-ink) 50%, transparent);
+  --shadow: 0 10px 30px var(--c-shadow);
+  --shadow-glyph: drop-shadow(0 2px 6px var(--c-shadow-soft));
+
+  /* ==========================================================================
+   * 3. SIZE, TYPE AND MOTION
+   * ======================================================================= */
+
+  /* Type */
+  --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Segoe UI Semibold', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+
+  /* Fluid sizes: the board scales with the screen it is projected on */
+  --fs-clue: clamp(1.35rem, 2.9vw, 2.9rem);
+  --fs-tile: clamp(0.75rem, 1.15vw, 1.15rem);
+  --fs-vowels: clamp(2rem, 7vw, 6rem);
+  --fs-score: clamp(1.8rem, 4vw, 3.5rem);
+  --fs-title: clamp(1rem, 1.6vw, 1.4rem);
+
+  /* --------------------------------------------------------------------
+   * CLUE CARD HEIGHT  <-  the dial to turn if the cards look wrong on your
+   * screen. It is the single source for how tall a clue card gets in rounds
+   * 1 and 2; the grid cell and the maximum size of an image or audio clue
+   * are both derived from it.
+   *
+   * clamp(floor, preferred, ceiling): the middle value is a share of the
+   * viewport height, so one setting suits a laptop and a projector. Raise
+   * the 48vh for taller cards, lower it for shorter.
+   * ------------------------------------------------------------------ */
+  --clue-card-h: clamp(13rem, 48vh, 34rem);
+
+  /* Height of the points/countdown bar that sits above the newest card. */
+  --clue-timer-h: 2.6rem;
+
+  /* Image and audio clues stay inside the card rather than stretching it. */
+  --clue-media-max-h: calc(var(--clue-card-h) - 3.5rem);
+
+  /* Wall tile height, round 3. */
+  --wall-tile-h: clamp(3rem, 11vh, 6.5rem);
+
+  /* Spacing and shape */
+  --gap: 0.75rem;
+  --radius: 10px;
+  --radius-sm: 6px;
+
+  --t-fast: 120ms;
+  --t-med: 260ms;
+}
+
+/*
+ * Below ~55rem the four clue cards wrap onto two rows, so a card that filled
+ * half the screen on its own would push the second row off the board.
+ */
+@media (width < 55rem) {
+  :root {
+    --clue-card-h: clamp(7rem, 21vh, 13rem);
+    --clue-timer-h: 2.2rem;
+  }
+}
+
+/* On a short screen the answer panel needs the room more than the cards do. */
+@media (height < 50rem) {
+  :root {
+    --clue-card-h: clamp(7rem, 38vh, 20rem);
+  }
+}
+
+/* ==========================================================================
+ * RESET
+ * ======================================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/*
+ * Tells the browser to render its own furniture dark: scrollbars, the <audio>
+ * player on an audio clue, number-input spinners in the editor.
+ */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--c-app-bg);
+  color: var(--c-app-text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* Focus is essential here - the whole app is driveable from the keyboard. */
+:focus-visible {
+  outline: 2px solid var(--c-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

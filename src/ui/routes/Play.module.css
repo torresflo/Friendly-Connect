@@ -1,0 +1,29 @@
+.board {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--c-board-glow) 0%, transparent 60%),
+    var(--c-app-bg);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem clamp(0.75rem, 3vw, 2rem) 0;
+}
+
+.flag {
+  color: var(--c-text-faint);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

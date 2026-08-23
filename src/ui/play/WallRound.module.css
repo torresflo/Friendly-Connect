@@ -1,0 +1,190 @@
+.round {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 1.5vh, 1rem);
+  height: 100%;
+  padding: clamp(0.75rem, 2vw, 2rem);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.who {
+  flex: 1;
+  font-size: clamp(0.95rem, 1.8vw, 1.3rem);
+}
+
+/* ---------------------------------------------------------------- lives */
+
+.lives {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.life {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: var(--c-good);
+  box-shadow: 0 0 10px var(--c-life-glow);
+  transition: background var(--t-med), box-shadow var(--t-med);
+}
+
+.life[data-spent] {
+  background: var(--c-surface-3);
+  box-shadow: none;
+}
+
+/* ----------------------------------------------------------------- grid */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.3rem, 0.8vw, 0.7rem);
+  flex: 1;
+  align-content: center;
+  width: min(75rem, 100%);
+  margin-inline: auto;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: var(--wall-tile-h);
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--c-tile-border);
+  border-radius: var(--radius-sm);
+  background: var(--c-tile-bg);
+  color: var(--c-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-tile);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+}
+
+button.tile:hover:not(:disabled) {
+  background: var(--c-tile-bg-hover);
+  border-color: var(--c-tile-border-hover);
+}
+
+button.tile:disabled {
+  cursor: default;
+}
+
+.tile[data-selected] {
+  border-color: var(--c-tile-border-selected);
+  background: var(--c-tile-bg-selected);
+  transform: scale(0.97);
+  box-shadow: inset 0 0 0 1px var(--c-tile-border-selected);
+}
+
+.tile[data-shake] {
+  animation: shake 400ms ease-in-out;
+  border-color: var(--c-tile-border-wrong);
+}
+
+/* Resolved rows lock into place, each in its own colour. */
+.tile[data-solved] {
+  cursor: default;
+  color: var(--c-tile-solved-text);
+  border-color: transparent;
+  animation: lock var(--t-med) ease-out both;
+}
+
+.tile[data-solved='1'] {
+  background: var(--c-wall-1);
+}
+
+.tile[data-solved='2'] {
+  background: var(--c-wall-2);
+}
+
+.tile[data-solved='3'] {
+  background: var(--c-wall-3);
+}
+
+.tile[data-solved='4'] {
+  background: var(--c-wall-4);
+}
+
+.connection {
+  font-size: 0.7em;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-6px); }
+  40%, 60% { transform: translateX(6px); }
+}
+
+@keyframes lock {
+  from {
+    transform: scale(1.06);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------- naming */
+
+.naming {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: clamp(0.6rem, 2vh, 1.1rem);
+  border: 1px solid var(--c-callout-border);
+  border-radius: var(--radius);
+  background: var(--c-callout-bg);
+  text-align: center;
+}
+
+.namingClues {
+  color: var(--c-text-dim);
+  font-size: clamp(0.8rem, 1.4vw, 1rem);
+}
+
+.namingAnswer {
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 2.6vw, 1.9rem);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+/* --------------------------------------------------------------- result */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: clamp(0.6rem, 2vh, 1.1rem);
+  border: 1px solid var(--c-note-border);
+  border-radius: var(--radius);
+  background: var(--c-note-bg);
+  text-align: center;
+}
+
+.resultScore {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  font-weight: 700;
+  color: var(--c-gold);
+}

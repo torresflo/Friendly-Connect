@@ -1,0 +1,21 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem clamp(0.75rem, 3vw, 2rem);
+  border-top: 1px solid var(--c-rule);
+  background: var(--c-bar-bg);
+  flex-wrap: wrap;
+}
+
+.controls,
+.system {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.system {
+  color: var(--c-text-dim);
+}

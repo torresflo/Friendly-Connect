@@ -1,0 +1,207 @@
+/* ------------------------------------------------------- hieroglyph picker */
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  height: 100%;
+  padding: 1rem;
+}
+
+.prompt {
+  font-size: clamp(1.1rem, 2.5vw, 1.8rem);
+}
+
+/* Two columns, three rows: six wide buttons rather than a thin strip. */
+.glyphGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.6rem, 1.5vw, 1.25rem);
+  width: min(68rem, 100%);
+}
+
+@media (width < 34rem) {
+  .glyphGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* -------------------------------------------------------------- question */
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.75rem, 2vh, 1.5rem);
+  height: 100%;
+  padding: clamp(0.75rem, 2vw, 2rem);
+}
+
+.questionTop {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.glyphTag {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--c-text-dim);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.turn {
+  flex: 1;
+  text-align: center;
+  font-size: clamp(0.95rem, 1.8vw, 1.3rem);
+  color: var(--c-text-dim);
+}
+
+.turn strong {
+  color: var(--c-text);
+}
+
+/*
+ * Rows stretch, so cards take whatever height the board has spare - but never
+ * less than --clue-card-h, which is the dial the host actually turns.
+ */
+.cards {
+  display: grid;
+  gap: clamp(0.5rem, 1.5vw, 1rem);
+  flex: 1;
+  min-height: 0;
+  align-content: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Card plus the timer slot above it. Height comes from --clue-card-h. */
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: calc(var(--clue-card-h) + var(--clue-timer-h) + 0.35rem);
+}
+
+.cell > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Reserved whether or not this card is the one carrying the clock. */
+.timerSlot {
+  height: var(--clue-timer-h);
+  flex: none;
+}
+
+/* ---------------------------------------------------------- question clock */
+
+.timer {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border: 1px solid var(--c-timer-border);
+  border-radius: var(--radius);
+  background: var(--c-timer-bg);
+  overflow: hidden;
+  animation: rise var(--t-fast) ease-out both;
+}
+
+.timerFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--c-timer-fill-from) 0%, var(--c-timer-fill-to) 100%);
+  opacity: 0.55;
+  /* One tick is one second, so the bar drains rather than steps. */
+  transition: width 1s linear;
+}
+
+.timer[data-urgent] {
+  border-color: var(--c-timer-urgent-to);
+}
+
+.timer[data-urgent] .timerFill {
+  background: linear-gradient(90deg, var(--c-timer-urgent-from) 0%, var(--c-timer-urgent-to) 100%);
+}
+
+.timer[data-paused] .timerFill {
+  opacity: 0.25;
+  transition: none;
+}
+
+.timerLabel {
+  position: relative;
+  color: var(--c-text);
+  font-family: var(--font-mono);
+  font-size: clamp(0.85rem, 1.15vw, 1.1rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.timer[data-paused] .timerLabel {
+  color: var(--c-text-dim);
+}
+
+/* Sequences puts its four cells in a row - the order is the point. */
+@media (width > 55rem) {
+  .cards[data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.bonusNote {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--c-note-border);
+  border-radius: var(--radius);
+  background: var(--c-note-bg);
+  text-align: center;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: clamp(0.75rem, 2vh, 1.25rem);
+  border: 1px solid var(--c-callout-border);
+  border-radius: var(--radius);
+  background: var(--c-callout-bg);
+  text-align: center;
+  animation: rise var(--t-med) ease-out both;
+}
+
+.answerText {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3vw, 2.2rem);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.notes {
+  font-size: 0.9rem;
+  max-width: 50rem;
+}
+
+.awarded {
+  color: var(--c-gold);
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

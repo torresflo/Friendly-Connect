@@ -1,0 +1,177 @@
+.board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--c-rule);
+  border-top: 1px solid var(--c-rule);
+}
+
+.team {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem clamp(0.75rem, 3vw, 2rem);
+  background: var(--c-app-bg);
+  transition: background var(--t-med);
+}
+
+.team[data-side='b'] {
+  flex-direction: row-reverse;
+}
+
+.team[data-active] {
+  background: var(--c-panel-bg);
+}
+
+/* A coloured edge marks whose turn it is without shouting. */
+.team::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 4px;
+  opacity: 0;
+  transition: opacity var(--t-med);
+}
+
+.team[data-side='a']::before {
+  left: 0;
+  background: var(--c-team-a);
+}
+
+.team[data-side='b']::before {
+  right: 0;
+  background: var(--c-team-b);
+}
+
+.team[data-active]::before {
+  opacity: 1;
+}
+
+.name {
+  flex: 1;
+  color: var(--c-text-dim);
+  font-size: clamp(0.85rem, 1.5vw, 1.15rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team[data-side='b'] .name {
+  text-align: right;
+}
+
+.team[data-active] .name {
+  color: var(--c-text);
+}
+
+.score {
+  font-family: var(--font-display);
+  font-size: var(--fs-score);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.team[data-side='a'] .score {
+  color: var(--c-team-a);
+}
+
+.team[data-side='b'] .score {
+  color: var(--c-team-b);
+}
+
+.adjust {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--t-fast);
+}
+
+.team:hover .adjust,
+.adjust:focus-within {
+  opacity: 1;
+}
+
+.step {
+  width: 1.5rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 1px solid var(--c-btn-border);
+  border-radius: 4px;
+  background: var(--c-btn-bg);
+  color: var(--c-text-dim);
+  font-size: 0.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.step:hover {
+  border-color: var(--c-btn-primary-border);
+  background: var(--c-btn-bg-hover);
+  color: var(--c-text);
+}
+
+/* ---------------------------------------------------------------- clock */
+
+.clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--c-text);
+}
+
+.dial {
+  width: 2.2rem;
+  height: 2.2rem;
+  transform: rotate(-90deg);
+}
+
+.dialTrack {
+  fill: none;
+  stroke: var(--c-surface-3);
+  stroke-width: 4;
+}
+
+.dialFill {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dasharray 1s linear, stroke var(--t-med);
+}
+
+.clock[data-urgent] .dialFill {
+  stroke: var(--c-danger);
+}
+
+.clock[data-paused] .dialFill {
+  stroke: var(--c-text-faint);
+}
+
+.time {
+  font-family: var(--font-mono);
+  font-size: clamp(1.2rem, 2.5vw, 2rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock[data-urgent] .time {
+  color: var(--c-danger);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.paused {
+  color: var(--c-text-faint);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}

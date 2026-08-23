@@ -1,0 +1,100 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100%;
+  padding: 2.5rem clamp(1rem, 6vw, 5rem);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--c-note-border);
+  border-radius: var(--radius);
+  background: var(--c-note-bg);
+}
+
+.noticeText {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+  padding-right: 0.5rem;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 3rem;
+  text-align: center;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.1rem 1.35rem;
+  flex-wrap: wrap;
+  transition: border-color var(--t-fast);
+}
+
+.card:hover {
+  border-color: var(--c-surface-3);
+}
+
+.cardMain {
+  min-width: 14rem;
+  flex: 1;
+}
+
+.cardTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.cardMeta {
+  font-size: 0.85rem;
+}
+
+.ready {
+  color: var(--c-ready);
+}
+
+.draft {
+  color: var(--c-draft);
+}
+
+.cardActions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}

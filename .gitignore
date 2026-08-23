@@ -1,0 +1,11 @@
+node_modules/
+dist/
+public/assets/
+
+*.local
+.DS_Store
+.vite/
+
+# MD files
+*.md
+!README.md

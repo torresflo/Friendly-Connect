@@ -1,0 +1,63 @@
+.final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  height: 100%;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(1rem, 5vw, 4rem);
+  width: min(50rem, 100%);
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem 1rem;
+  border: 1px solid var(--c-panel-border);
+  border-radius: var(--radius);
+  background: var(--c-panel-bg);
+  transition: border-color var(--t-med);
+}
+
+.team[data-winner] {
+  border-color: var(--c-note-border);
+  box-shadow: 0 0 40px var(--c-winner-glow);
+}
+
+.name {
+  color: var(--c-text-dim);
+  font-size: clamp(0.9rem, 1.8vw, 1.2rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.score {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 12vw, 8rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.team[data-side='a'] .score {
+  color: var(--c-team-a);
+}
+
+.team[data-side='b'] .score {
+  color: var(--c-team-b);
+}
+
+.verdict {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 4vw, 2.6rem);
+  font-weight: 700;
+  text-wrap: balance;
+}

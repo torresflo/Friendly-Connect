@@ -1,0 +1,85 @@
+/*
+ * How tall a card gets is --clue-card-h, set in styles/tokens.css. Nothing
+ * here decides its own height; the media caps below are derived from it so
+ * an image clue can never push the card past that.
+ */
+.card {
+  display: grid;
+  place-items: center;
+  min-height: var(--clue-card-h);
+  padding: clamp(1rem, 2.5vh, 2rem) clamp(1rem, 2vw, 2rem);
+  border: 1px solid var(--c-card-border);
+  border-radius: var(--radius);
+  background: var(--c-card-bg);
+  text-align: center;
+  overflow: hidden;
+}
+
+.card[data-state='hidden'] {
+  background: linear-gradient(160deg, var(--c-card-bg) 0%, var(--c-bg) 100%);
+  border-style: dashed;
+  opacity: var(--c-card-hidden-opacity);
+}
+
+.card[data-state='question'] {
+  border-color: var(--c-card-border-question);
+  background: var(--c-card-bg-question);
+}
+
+.card[data-state='shown'] {
+  border-color: var(--c-card-border-shown);
+  background: linear-gradient(160deg, var(--c-card-bg-lit) 0%, var(--c-card-bg) 100%);
+  box-shadow: var(--shadow);
+  animation: reveal var(--t-med) ease-out both;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.text {
+  font-family: var(--font-display);
+  font-size: var(--fs-clue);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.placeholder {
+  color: var(--c-card-question-mark);
+  /* The "?" gets the whole card, so it reads as a slot waiting to be filled. */
+  font-size: calc(var(--fs-clue) * 2);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.image {
+  max-width: 100%;
+  max-height: var(--clue-media-max-h);
+  object-fit: contain;
+}
+
+.audio {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+}
+
+.audioLabel {
+  color: var(--c-text-dim);
+  font-size: 0.85rem;
+}
+
+.audio audio {
+  width: 100%;
+  max-width: 22rem;
+}

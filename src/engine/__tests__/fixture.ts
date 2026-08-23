@@ -1,0 +1,84 @@
+import { GLYPH_IDS } from '../glyphs'
+import type { GameFile, Wall } from '../schema'
+
+/**
+ * A minimal but schema-valid game, built programmatically so tests state only
+ * what they care about. Clue text is deliberately boring - the rules are what
+ * is under test, not the questions.
+ */
+
+function textClues(prefix: string, count: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    kind: 'text' as const,
+    text: `${prefix} ${i + 1}`,
+  }))
+}
+
+function makeWall(id: string): Wall {
+  return {
+    id,
+    groups: [
+      {
+        id: `${id}-g0`,
+        connection: 'Group zero',
+        clues: [`${id}-A1`, `${id}-A2`, `${id}-A3`, `${id}-A4`],
+      },
+      {
+        id: `${id}-g1`,
+        connection: 'Group one',
+        clues: [`${id}-B1`, `${id}-B2`, `${id}-B3`, `${id}-B4`],
+      },
+      {
+        id: `${id}-g2`,
+        connection: 'Group two',
+        clues: [`${id}-C1`, `${id}-C2`, `${id}-C3`, `${id}-C4`],
+      },
+      {
+        id: `${id}-g3`,
+        connection: 'Group three',
+        clues: [`${id}-D1`, `${id}-D2`, `${id}-D3`, `${id}-D4`],
+      },
+    ],
+    layoutSeed: 1234,
+  }
+}
+
+export function makeGame(): GameFile {
+  return {
+    schemaVersion: 1,
+    id: 'test-game',
+    title: 'Test Game',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    rounds: {
+      connections: GLYPH_IDS.map((glyph, index) => ({
+        id: `conn-${index}`,
+        glyph,
+        clues: textClues(`C${index}`, 4) as GameFile['rounds']['connections'][0]['clues'],
+        answer: `Connection ${index}`,
+      })),
+      sequences: GLYPH_IDS.map((glyph, index) => ({
+        id: `seq-${index}`,
+        glyph,
+        clues: textClues(`S${index}`, 3) as GameFile['rounds']['sequences'][0]['clues'],
+        fourth: { kind: 'text', text: `S${index} 4` },
+        answer: `Sequence ${index}`,
+      })),
+      walls: [makeWall('wall0'), makeWall('wall1')],
+      missingVowels: Array.from({ length: 4 }, (_, g) => ({
+        id: `mv-${g}`,
+        category: `Category ${g}`,
+        items: Array.from({ length: 4 }, (_, i) => ({
+          id: `mv-${g}-${i}`,
+          answer: `ANSWER ${g}${i}`,
+        })) as GameFile['rounds']['missingVowels'][0]['items'],
+      })),
+    },
+  }
+}
+
+/** Tile ids of one group of the given wall, as the wall machine names them. */
+export function groupTileIds(game: GameFile, wallIndex: 0 | 1, groupIndex: number): string[] {
+  const group = game.rounds.walls[wallIndex].groups[groupIndex]
+  if (!group) throw new Error(`No group ${groupIndex} in wall ${wallIndex}`)
+  return group.clues.map((_, i) => `${group.id}:${i}`)
+}

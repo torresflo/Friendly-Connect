@@ -1,0 +1,347 @@
+import { describe, expect, it } from 'vitest'
+import { initMatch, matchReducer, matchResult } from '../machine/match'
+import type { MatchAction, MatchState } from '../machine/types'
+import { GLYPH_IDS } from '../glyphs'
+import { CLUE_SET_SECONDS } from '../scoring'
+import { groupTileIds, makeGame } from './fixture'
+
+const game = makeGame()
+
+function run(state: MatchState, actions: MatchAction[]): MatchState {
+  return actions.reduce(matchReducer, state)
+}
+
+function start(): MatchState {
+  return matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 0 })
+}
+
+describe('match setup', () => {
+  it('starts in setup with both teams on zero', () => {
+    const state = initMatch(game)
+    expect(state.phase).toBe('setup')
+    expect(state.teams.map((team) => team.score)).toEqual([0, 0])
+  })
+
+  it('opens on Connections with the chosen team picking', () => {
+    const state = matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 1 })
+    expect(state.phase).toBe('connections')
+    expect(state.clueSet?.activeTeam).toBe(1)
+    expect(state.clueSet?.stage.kind).toBe('picking')
+  })
+})
+
+describe('clue-set scoring', () => {
+  it('awards 5 points for an answer after one clue', () => {
+    const state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'CORRECT' },
+    ])
+    expect(state.teams[0].score).toBe(5)
+    expect(state.teams[1].score).toBe(0)
+  })
+
+  it('awards 1 point for an answer after all four clues', () => {
+    const state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'CORRECT' },
+    ])
+    expect(state.teams[0].score).toBe(1)
+  })
+
+  it('gives the opposition a bonus point when the active team fails', () => {
+    const state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'WRONG' },
+      { type: 'CORRECT' },
+    ])
+    expect(state.teams[0].score).toBe(0)
+    expect(state.teams[1].score).toBe(1)
+  })
+
+  it('scores nothing when both teams miss', () => {
+    const state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'WRONG' },
+      { type: 'WRONG' },
+    ])
+    expect(state.teams.map((team) => team.score)).toEqual([0, 0])
+    expect(state.clueSet?.stage.kind).toBe('answer')
+  })
+
+  it('alternates the picking team between questions', () => {
+    const state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'CORRECT' },
+      { type: 'NEXT_QUESTION' },
+    ])
+    expect(state.clueSet?.activeTeam).toBe(1)
+  })
+
+  it('will not let a hieroglyph be picked twice', () => {
+    const state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'CORRECT' },
+      { type: 'NEXT_QUESTION' },
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+    ])
+    expect(state.clueSet?.stage.kind).toBe('picking')
+    expect(state.clueSet?.taken).toEqual(['lion'])
+  })
+})
+
+describe('the clue-set clock', () => {
+  it('does not run until the first clue is revealed', () => {
+    let state = run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }])
+    expect(state.clueSet?.running).toBe(false)
+    state = matchReducer(state, { type: 'TICK' })
+    expect(state.clueSet?.secondsLeft).toBe(CLUE_SET_SECONDS)
+  })
+
+  it('runs down and stops at zero', () => {
+    let state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+    ])
+    for (let i = 0; i < CLUE_SET_SECONDS + 5; i++) {
+      state = matchReducer(state, { type: 'TICK' })
+    }
+    expect(state.clueSet?.secondsLeft).toBe(0)
+    expect(state.clueSet?.running).toBe(false)
+  })
+
+  it('still lets the host award points after time runs out', () => {
+    // The clock ending the team's chance is the host's call, not the engine's.
+    let state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'REVEAL_NEXT' },
+    ])
+    for (let i = 0; i < CLUE_SET_SECONDS; i++) state = matchReducer(state, { type: 'TICK' })
+    state = matchReducer(state, { type: 'WRONG' })
+    expect(state.clueSet?.stage.kind).toBe('bonus')
+  })
+})
+
+describe('round transitions', () => {
+  /** Plays all six puzzles of the current clue-set round, all answered wrong. */
+  function playOutClueSet(state: MatchState): MatchState {
+    for (const glyph of GLYPH_IDS) {
+      state = run(state, [
+        { type: 'PICK_GLYPH', glyph },
+        { type: 'REVEAL_NEXT' },
+        { type: 'WRONG' },
+        { type: 'WRONG' },
+        { type: 'NEXT_QUESTION' },
+      ])
+    }
+    return state
+  }
+
+  it('moves to Sequences once all six Connections are played', () => {
+    const state = playOutClueSet(start())
+    expect(state.phase).toBe('sequences')
+    expect(state.clueSet?.round).toBe('sequences')
+    expect(state.clueSet?.taken).toEqual([])
+  })
+
+  it('hands the first Sequences pick to the other team', () => {
+    const state = playOutClueSet(start())
+    expect(state.clueSet?.activeTeam).toBe(1)
+  })
+
+  it('moves on to the wall after Sequences', () => {
+    const state = playOutClueSet(playOutClueSet(start()))
+    expect(state.phase).toBe('wall')
+    expect(state.wall?.team).toBe(0)
+  })
+
+  it('plays the second wall before moving to Missing Vowels', () => {
+    let state = playOutClueSet(playOutClueSet(start()))
+    state = matchReducer(state, { type: 'NEXT_WALL' })
+    expect(state.phase).toBe('wall')
+    expect(state.wall?.team).toBe(1)
+
+    state = matchReducer(state, { type: 'NEXT_WALL' })
+    expect(state.phase).toBe('missingVowels')
+    expect(state.vowels?.stage).toBe('category')
+  })
+})
+
+describe('missing vowels', () => {
+  function atVowels(): MatchState {
+    let state = start()
+    // Skip ahead rather than replaying three rounds.
+    state = { ...state, phase: 'wall', clueSet: null }
+    state = matchReducer(state, { type: 'NEXT_ROUND' })
+    return state
+  }
+
+  it('holds on the category card until the host starts it', () => {
+    const state = atVowels()
+    expect(state.vowels?.stage).toBe('category')
+    expect(state.vowels?.running).toBe(false)
+    const started = matchReducer(state, { type: 'START_CATEGORY' })
+    expect(started.vowels?.stage).toBe('playing')
+    expect(started.vowels?.running).toBe(true)
+  })
+
+  it('scores a point for a correct buzz and pauses the clock to adjudicate', () => {
+    let state = run(atVowels(), [{ type: 'START_CATEGORY' }, { type: 'BUZZ', team: 1 }])
+    expect(state.vowels?.running).toBe(false)
+    expect(state.vowels?.buzzed).toBe(1)
+
+    state = matchReducer(state, { type: 'VOWELS_VERDICT', correct: true })
+    expect(state.teams[1].score).toBe(1)
+    expect(state.vowels?.stage).toBe('revealed')
+  })
+
+  it('deducts a point for a wrong buzz and lets the other team in', () => {
+    let state = run(atVowels(), [
+      { type: 'START_CATEGORY' },
+      { type: 'BUZZ', team: 0 },
+      { type: 'VOWELS_VERDICT', correct: false },
+    ])
+    expect(state.teams[0].score).toBe(-1)
+    expect(state.vowels?.stage).toBe('playing')
+    expect(state.vowels?.running).toBe(true)
+    expect(state.vowels?.lockedOut).toEqual([0])
+
+    state = matchReducer(state, { type: 'BUZZ', team: 0 })
+    expect(state.vowels?.stage).toBe('playing') // locked out, buzz ignored
+
+    state = matchReducer(state, { type: 'BUZZ', team: 1 })
+    expect(state.vowels?.buzzed).toBe(1)
+  })
+
+  it('reveals the answer once both teams have missed', () => {
+    const state = run(atVowels(), [
+      { type: 'START_CATEGORY' },
+      { type: 'BUZZ', team: 0 },
+      { type: 'VOWELS_VERDICT', correct: false },
+      { type: 'BUZZ', team: 1 },
+      { type: 'VOWELS_VERDICT', correct: false },
+    ])
+    expect(state.vowels?.stage).toBe('revealed')
+    expect(state.teams.map((team) => team.score)).toEqual([-1, -1])
+  })
+
+  it('pauses on each new category', () => {
+    let state = run(atVowels(), [{ type: 'START_CATEGORY' }])
+    for (let i = 0; i < 4; i++) state = matchReducer(state, { type: 'NEXT_CLUE' })
+    expect(state.vowels?.groupIndex).toBe(1)
+    expect(state.vowels?.itemIndex).toBe(0)
+    expect(state.vowels?.stage).toBe('category')
+  })
+
+  it('ends the round when the clock expires', () => {
+    let state = run(atVowels(), [{ type: 'START_CATEGORY' }])
+    for (let i = 0; i < state.settings.missingVowelsSeconds; i++) {
+      state = matchReducer(state, { type: 'TICK' })
+    }
+    expect(state.vowels?.stage).toBe('done')
+    expect(state.vowels?.timedOut).toBe(true)
+  })
+})
+
+describe('a full match', () => {
+  it('runs from kickoff to the final screen with the right scores', () => {
+    let state = start()
+
+    // Connections: team 0 nails every question it picks on the first clue,
+    // team 1 always fails and hands team 0 the bonus. 3 x 5 + 3 x 1 = 18.
+    for (const [index, glyph] of GLYPH_IDS.entries()) {
+      const activeTeamIsZero = index % 2 === 0
+      state = run(state, [{ type: 'PICK_GLYPH', glyph }, { type: 'REVEAL_NEXT' }])
+      state = activeTeamIsZero
+        ? matchReducer(state, { type: 'CORRECT' })
+        : run(state, [{ type: 'WRONG' }, { type: 'CORRECT' }])
+      state = matchReducer(state, { type: 'NEXT_QUESTION' })
+    }
+    expect(state.phase).toBe('sequences')
+    expect(state.teams[0].score).toBe(18)
+    expect(state.teams[1].score).toBe(0)
+
+    // Sequences: team 1 picks first and gets everything after two clues (3),
+    // team 0 gets nothing. 3 x 3 = 9.
+    for (const [index, glyph] of GLYPH_IDS.entries()) {
+      const activeTeamIsOne = index % 2 === 0
+      state = run(state, [
+        { type: 'PICK_GLYPH', glyph },
+        { type: 'REVEAL_NEXT' },
+        { type: 'REVEAL_NEXT' },
+      ])
+      state = activeTeamIsOne
+        ? matchReducer(state, { type: 'CORRECT' })
+        : run(state, [{ type: 'WRONG' }, { type: 'WRONG' }])
+      state = matchReducer(state, { type: 'NEXT_QUESTION' })
+    }
+    expect(state.phase).toBe('wall')
+    expect(state.teams[1].score).toBe(9)
+
+    // Wall: team 0 solves it perfectly (10), team 1 solves nothing but names
+    // every connection (4).
+    for (let group = 0; group < 3; group++) {
+      for (const tileId of groupTileIds(game, 0, group)) {
+        state = matchReducer(state, { type: 'SELECT_TILE', tileId })
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      state = matchReducer(state, { type: 'NAME_VERDICT', correct: true })
+    }
+    expect(state.wall?.awarded).toBe(10)
+    expect(state.teams[0].score).toBe(28)
+
+    state = matchReducer(state, { type: 'NEXT_WALL' })
+    // Nobody touches this wall, so the host starts the clock and lets it run out.
+    state = matchReducer(state, { type: 'TOGGLE_TIMER' })
+    for (let i = 0; i < state.settings.wallSeconds; i++) {
+      state = matchReducer(state, { type: 'TICK' })
+    }
+    for (let i = 0; i < 4; i++) {
+      state = matchReducer(state, { type: 'NAME_VERDICT', correct: true })
+    }
+    expect(state.wall?.awarded).toBe(4)
+    expect(state.teams[1].score).toBe(13)
+
+    state = matchReducer(state, { type: 'NEXT_WALL' })
+    expect(state.phase).toBe('missingVowels')
+
+    // Missing Vowels: team 1 takes all sixteen. 28 - 13+16 = 29.
+    state = matchReducer(state, { type: 'START_CATEGORY' })
+    for (let i = 0; i < 16; i++) {
+      state = run(state, [
+        { type: 'BUZZ', team: 1 },
+        { type: 'VOWELS_VERDICT', correct: true },
+        { type: 'NEXT_CLUE' },
+      ])
+      if (state.vowels?.stage === 'category') {
+        state = matchReducer(state, { type: 'START_CATEGORY' })
+      }
+    }
+    expect(state.vowels?.stage).toBe('done')
+    expect(state.teams[0].score).toBe(28)
+    expect(state.teams[1].score).toBe(29)
+
+    state = matchReducer(state, { type: 'NEXT_ROUND' })
+    expect(state.phase).toBe('final')
+    expect(matchResult(state)).toEqual({ winner: 1, tie: false })
+  })
+
+  it('reports a tie when the scores are level', () => {
+    const state = run(initMatch(game), [
+      { type: 'ADJUST_SCORE', team: 0, delta: 7 },
+      { type: 'ADJUST_SCORE', team: 1, delta: 7 },
+    ])
+    expect(matchResult(state)).toEqual({ winner: null, tie: true })
+  })
+})

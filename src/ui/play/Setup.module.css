@@ -1,0 +1,77 @@
+.setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  width: min(60rem, 100%);
+  margin: auto;
+  padding: 2rem 1rem;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border-top: 3px solid var(--c-border);
+}
+
+.team[data-side='a'] {
+  border-top-color: var(--c-team-a);
+}
+
+.team[data-side='b'] {
+  border-top-color: var(--c-team-b);
+}
+
+.firstPick {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--c-text-dim);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.settings {
+  width: 100%;
+  padding: 1rem 1.25rem;
+}
+
+.settings summary {
+  color: var(--c-text-dim);
+  cursor: pointer;
+  user-select: none;
+}
+
+.settingsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.settingsGrid input[type='number'] {
+  max-width: 6rem;
+}
+
+.hint {
+  font-size: 0.85rem;
+  text-align: center;
+  text-wrap: balance;
+}

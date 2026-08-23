@@ -1,0 +1,102 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem clamp(0.75rem, 2vw, 1.5rem);
+  border-bottom: 1px solid var(--c-rule);
+  background: var(--c-bar-bg);
+}
+
+.title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saveState {
+  color: var(--c-draft);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.saveState[data-saved] {
+  color: var(--c-text-faint);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(13rem, 17rem) 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ------------------------------------------------------------------ nav */
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1rem 0.75rem;
+  border-right: 1px solid var(--c-rule);
+  background: var(--c-nav-bg);
+  overflow: hidden;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--c-nav-item-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+
+.navItem:hover {
+  background: var(--c-nav-item-bg-hover);
+  color: var(--c-text);
+}
+
+.navItem[data-current] {
+  background: var(--c-nav-item-bg-current);
+  border-color: var(--c-border);
+  color: var(--c-text);
+}
+
+.badge {
+  min-width: 1.5rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: var(--c-badge-bg);
+  color: var(--c-badge-text);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.badge[data-ok] {
+  background: transparent;
+  color: var(--c-ready);
+}
+
+/* ----------------------------------------------------------------- pane */
+
+.pane {
+  padding: clamp(1rem, 2.5vw, 2rem);
+  min-height: 0;
+}
