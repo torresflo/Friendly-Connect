@@ -390,6 +390,54 @@ describe('missing vowels', () => {
     expect(screen.getByLabelText('Team B score').textContent).toBe('11')
     expect(screen.getByLabelText('Team A score').textContent).toBe('10')
   })
+
+  /*
+   * The rest of the round is quicker to reach through test mode, which
+   * unlocks the round without changing a single rule inside it.
+   */
+  function openVowels() {
+    render(<Play game={game} onExit={() => {}} />)
+    fireEvent.click(screen.getByLabelText(/test mode/i))
+    click(/missing vowels/i)
+  }
+
+  it('counts nothing on screen, and hangs its clock in the header', () => {
+    openVowels()
+    // The clock is up from the moment the round opens - it runs through the
+    // category card, so the card has to show it.
+    expect(screen.getByText('Board games')).toBeDefined()
+    expect(screen.getByText('1:30')).toBeDefined()
+    expect(screen.queryByText(/category\s*\d/i)).toBeNull()
+
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(screen.queryByText(/category\s*\d/i)).toBeNull()
+    // No "3 of 16" either: nothing on this board is numbered.
+    expect(screen.queryByText(/\d+\s+of\s+\d+/i)).toBeNull()
+  })
+
+  it('hands a missed clue straight to the other team, with no second buzz', () => {
+    openVowels()
+    fireEvent.keyDown(window, { key: ' ' }) // start the category
+    fireEvent.keyDown(window, { key: 'a' }) // Team A buzzes
+    fireEvent.keyDown(window, { key: 'x' }) // and misses
+
+    expect(screen.getByText(/over to team b/i)).toBeDefined()
+    fireEvent.keyDown(window, { key: 'c' }) // Team B answers on the spot
+    expect(screen.getByLabelText('Team A score').textContent).toBe('-1')
+    expect(screen.getByLabelText('Team B score').textContent).toBe('1')
+  })
+
+  it('shows the answer before moving on from a skipped clue', () => {
+    openVowels()
+    fireEvent.keyDown(window, { key: ' ' }) // start the category
+    const items = game.rounds.missingVowels[0]!.items
+
+    fireEvent.keyDown(window, { key: ' ' }) // nobody has it
+    expect(screen.getByText(items[0]!.answer)).toBeDefined()
+
+    fireEvent.keyDown(window, { key: ' ' }) // and on to the next one
+    expect(screen.getByText(missingVowelsDisplay(items[1]!))).toBeDefined()
+  })
 })
 
 describe('test mode', () => {

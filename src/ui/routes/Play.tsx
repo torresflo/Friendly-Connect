@@ -146,6 +146,15 @@ export function Play({
             total={state.settings.wallSeconds}
           />
         )}
+        {/* Round 4 runs one clock for the whole round, category cards
+            included, so it is up here from the moment the round opens. */}
+        {state.vowels && (
+          <Countdown
+            seconds={state.vowels.secondsLeft}
+            running={state.vowels.running}
+            total={state.settings.missingVowelsSeconds}
+          />
+        )}
       </header>
 
       <main className={styles.stage} data-scroll={state.phase === 'setup' || undefined}>

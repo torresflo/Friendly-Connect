@@ -189,7 +189,7 @@ describe('the buzzer', () => {
     expect(deviceView(buzzed, 1).buzzer).toMatchObject({ armed: false, buzzedBy: 0, reason: 'They buzzed in' })
   })
 
-  it('opens round 4 to both teams and shuts out whoever missed', () => {
+  it('opens round 4 to both teams, and passes the clue on a miss', () => {
     const playing = run(started(), [
       { type: 'GO_TO_ROUND', round: 'missingVowels' },
       { type: 'START_CATEGORY' },
@@ -197,9 +197,20 @@ describe('the buzzer', () => {
     expect(deviceView(playing, 0).buzzer?.armed).toBe(true)
     expect(deviceView(playing, 1).buzzer?.armed).toBe(true)
 
+    // Nobody buzzes for a pass, so neither phone is armed - but the team now
+    // on the hook is told the clue is theirs to answer.
     const missed = run(playing, [{ type: 'BUZZ', team: 0 }, { type: 'VOWELS_VERDICT', correct: false }])
-    expect(deviceView(missed, 0).buzzer).toMatchObject({ armed: false, lockedOut: true, reason: "You're out on this one" })
-    expect(deviceView(missed, 1).buzzer?.armed).toBe(true)
+    expect(deviceView(missed, 0).buzzer).toMatchObject({
+      armed: false,
+      lockedOut: true,
+      reason: 'Passed to them',
+    })
+    expect(deviceView(missed, 1).buzzer).toMatchObject({
+      armed: false,
+      buzzedBy: 1,
+      reason: 'Over to you - answer now',
+    })
+    expect(deviceView(missed, 1).yourTurn).toBe(true)
   })
 })
 

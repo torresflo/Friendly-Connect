@@ -150,7 +150,17 @@ function vowelsBuzzer(vowels: VowelsState, slot: Slot, total: number): DeviceBuz
   }
 
   if (vowels.stage === 'buzzed') {
-    return { ...base, armed: false, reason: vowels.buzzed === slot ? 'You buzzed in' : 'They buzzed in' }
+    // Nobody buzzed for a pass - the other team simply missed it.
+    const passed = vowels.lockedOut.length > 0
+    const yours = vowels.buzzed === slot
+    const reason = passed
+      ? yours
+        ? 'Over to you - answer now'
+        : 'Passed to them'
+      : yours
+        ? 'You buzzed in'
+        : 'They buzzed in'
+    return { ...base, armed: false, reason }
   }
   if (vowels.stage !== 'playing') {
     return { ...base, armed: false, reason: null }

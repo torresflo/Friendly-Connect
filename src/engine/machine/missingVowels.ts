@@ -8,10 +8,14 @@ import type { MatchAction, TeamIndex, VowelsState } from './types'
  *
  *   category -> playing -> buzzed -> revealed -> playing ... -> done
  *
- * A correct answer scores a point; a wrong one loses a point and hands the
- * clue to the other team. If both teams have missed it, the answer is shown
- * and play moves on. When the clock expires the round is over, whatever is
- * left unplayed.
+ * The clock is the round. Once the host starts it, it never stops again - not
+ * for a buzz, not for a category card, not while an answer is on screen. The
+ * only thing that ends it is running out or playing every clue.
+ *
+ * A correct answer scores a point. A wrong one loses a point and hands the
+ * clue straight to the other team, who answer on the spot without buzzing.
+ * Once both teams have missed it - or the host skips it - the answer goes up,
+ * and a second press moves play on.
  */
 
 export function initVowels(seconds: number): VowelsState {
@@ -35,19 +39,6 @@ export function currentItem(game: GameFile, state: VowelsState): MissingVowelsIt
   return currentGroup(game, state)?.items[state.itemIndex]
 }
 
-/** How many clues have been played, for a "3 of 16" style readout. */
-export function clueNumber(game: GameFile, state: VowelsState): number {
-  let n = 0
-  for (let g = 0; g < state.groupIndex; g++) {
-    n += game.rounds.missingVowels[g]?.items.length ?? 0
-  }
-  return n + state.itemIndex + 1
-}
-
-export function totalClues(game: GameFile): number {
-  return game.rounds.missingVowels.reduce((sum, group) => sum + group.items.length, 0)
-}
-
 export type VowelsResult = {
   state: VowelsState
   award?: { team: TeamIndex; points: number }
@@ -64,7 +55,6 @@ function advance(game: GameFile, state: VowelsState): VowelsState {
       ...state,
       itemIndex: state.itemIndex + 1,
       stage: 'playing',
-      running: true,
       buzzed: null,
       lockedOut: [],
     }
@@ -79,9 +69,9 @@ function advance(game: GameFile, state: VowelsState): VowelsState {
     ...state,
     groupIndex: nextGroupIndex,
     itemIndex: 0,
-    // Pause on the category card so the host can read it out.
+    // A card so the host can read the category out - but the round clock
+    // carries straight on through it.
     stage: 'category',
-    running: false,
     buzzed: null,
     lockedOut: [],
   }
@@ -111,8 +101,7 @@ export function vowelsReducer(
     case 'BUZZ': {
       if (state.stage !== 'playing') return { state }
       if (state.lockedOut.includes(action.team)) return { state }
-      // The clock stops while the host adjudicates.
-      return { state: { ...state, stage: 'buzzed', running: false, buzzed: action.team } }
+      return { state: { ...state, stage: 'buzzed', buzzed: action.team } }
     }
 
     case 'VOWELS_VERDICT': {
@@ -121,20 +110,22 @@ export function vowelsReducer(
 
       if (action.correct) {
         return {
-          state: { ...state, stage: 'revealed', running: false, buzzed: null },
+          state: { ...state, stage: 'revealed', buzzed: null },
           award: { team, points: MISSING_VOWELS_CORRECT },
         }
       }
 
       const lockedOut = [...state.lockedOut, team]
-      const bothOut = lockedOut.length >= 2
+      const other = (team === 0 ? 1 : 0) as TeamIndex
+      const bothOut = lockedOut.includes(other)
       return {
         state: {
           ...state,
-          // If the other team is also out, nobody gets it - show the answer.
-          stage: bothOut ? 'revealed' : 'playing',
-          running: !bothOut,
-          buzzed: null,
+          // The clue passes straight to the other team, who answer on the
+          // spot - there is no second buzz. If they are out too, nobody gets
+          // it and the answer goes up.
+          stage: bothOut ? 'revealed' : 'buzzed',
+          buzzed: bothOut ? null : other,
           lockedOut,
         },
         award: { team, points: MISSING_VOWELS_INCORRECT },
@@ -142,8 +133,12 @@ export function vowelsReducer(
     }
 
     case 'NEXT_CLUE': {
-      // Also lets the host skip a clue nobody buzzed on.
-      if (state.stage !== 'revealed' && state.stage !== 'playing') return { state }
+      // From 'playing' this is the host skipping a clue nobody has. The
+      // answer still goes up first; a second press moves play on.
+      if (state.stage === 'playing') {
+        return { state: { ...state, stage: 'revealed', buzzed: null } }
+      }
+      if (state.stage !== 'revealed') return { state }
       const next = advance(game, state)
       return { state: next, roundComplete: next.stage === 'done' }
     }

@@ -1,31 +1,33 @@
 import { useEffect, useMemo } from 'react'
-import {
-  clueNumber,
-  currentGroup,
-  currentItem,
-  totalClues,
-} from '@/engine/machine/missingVowels'
+import { currentGroup, currentItem } from '@/engine/machine/missingVowels'
 import { missingVowelsDisplay } from '@/engine/vowels'
 import type { TeamIndex } from '@/engine/machine/types'
 import { useHostControls, type HostControl } from './HostBar'
-import { Countdown } from './Scoreboard'
 import type { RoundProps } from '../routes/Play'
 import styles from './MissingVowelsRound.module.css'
 
 /**
- * Round 4. A buzzer round: A buzzes for team A, L for team B. The clock stops
- * the moment someone buzzes so the host can adjudicate without losing time.
+ * Round 4. A buzzer round: A buzzes for team A, L for team B. One clock runs
+ * the whole round and never stops; like rounds 1 to 3, it hangs in the page
+ * header rather than over the board.
  */
 export function MissingVowelsRound({ state, dispatch, sound, setControls }: RoundProps) {
   const vowels = state.vowels
   const group = vowels ? currentGroup(state.game, vowels) : undefined
   const item = vowels ? currentItem(state.game, vowels) : undefined
 
-  /* The buzzer is the one sound the round really needs. */
+  /*
+   * The team on the hook got there by buzzing, unless the other team has
+   * already missed - then the clue was passed to them and they answer with no
+   * buzz of their own.
+   */
+  const passed = (vowels?.lockedOut.length ?? 0) > 0
+
+  /* The buzzer is the one sound the round really needs - a pass is not one. */
   const buzzed = vowels?.buzzed ?? null
   useEffect(() => {
-    if (buzzed !== null) sound.play('buzzer')
-  }, [buzzed, sound])
+    if (buzzed !== null && !passed) sound.play('buzzer')
+  }, [buzzed, passed, sound])
 
   const controls = useMemo<HostControl[]>(() => {
     if (!vowels) return []
@@ -60,7 +62,7 @@ export function MissingVowelsRound({ state, dispatch, sound, setControls }: Roun
           },
           {
             id: 'skip',
-            label: 'Nobody has it',
+            label: 'Nobody has it - show answer',
             hotkey: ' ',
             onPress: () => dispatch({ type: 'NEXT_CLUE' }),
           },
@@ -126,7 +128,7 @@ export function MissingVowelsRound({ state, dispatch, sound, setControls }: Roun
   if (vowels.stage === 'category') {
     return (
       <div className={styles.centered}>
-        <p className="eyebrow">Category {vowels.groupIndex + 1} of 4</p>
+        <p className="eyebrow">Missing Vowels</p>
         <h2 className={styles.category}>{group?.category}</h2>
       </div>
     )
@@ -137,18 +139,7 @@ export function MissingVowelsRound({ state, dispatch, sound, setControls }: Roun
 
   return (
     <div className={styles.round}>
-      <div className={styles.top}>
-        <p className={styles.category2}>{group?.category}</p>
-        <p className="faint">
-          {clueNumber(state.game, vowels)} of {totalClues(state.game)}
-        </p>
-        <div className="spacer" />
-        <Countdown
-          seconds={vowels.secondsLeft}
-          running={vowels.running}
-          total={state.settings.missingVowelsSeconds}
-        />
-      </div>
+      <p className={styles.category2}>{group?.category}</p>
 
       <div className={styles.stage}>
         <p className={styles.clue} data-revealed={revealed || undefined}>
@@ -157,7 +148,9 @@ export function MissingVowelsRound({ state, dispatch, sound, setControls }: Roun
 
         {vowels.stage === 'buzzed' && vowels.buzzed !== null && (
           <p className={styles.buzz} data-side={vowels.buzzed === 0 ? 'a' : 'b'}>
-            {state.teams[vowels.buzzed].name} buzzed in
+            {passed
+              ? `Over to ${state.teams[vowels.buzzed].name}`
+              : `${state.teams[vowels.buzzed].name} buzzed in`}
           </p>
         )}
 

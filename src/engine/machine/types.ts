@@ -130,11 +130,11 @@ export type WallRoundState = {
 /* --------------------------------------------- round 4: missing vowels */
 
 export type VowelsStage =
-  /** Announcing the category before its four clues. */
+  /** Announcing the category before its clues. */
   | 'category'
-  /** Clue on the board, clock running, waiting for a buzz. */
+  /** Clue on the board, waiting for a buzz. */
   | 'playing'
-  /** Someone buzzed; the clock is paused for adjudication. */
+  /** A team is on the hook: they buzzed, or the clue was passed to them. */
   | 'buzzed'
   /** The answer is on screen. */
   | 'revealed'
@@ -145,10 +145,17 @@ export type VowelsState = {
   groupIndex: number
   itemIndex: number
   secondsLeft: number
+  /**
+   * One clock for the whole round. It starts with the first category and
+   * does not stop again - buzzes, verdicts and category cards all run on it.
+   */
   running: boolean
   stage: VowelsStage
   buzzed: TeamIndex | null
-  /** Teams that already answered this clue wrongly and may not buzz again. */
+  /**
+   * Teams that already answered this clue wrongly. The first one to miss
+   * hands the clue to the other; once both are here, nobody has it.
+   */
   lockedOut: TeamIndex[]
   /** True when the round ended because the clock expired. */
   timedOut: boolean

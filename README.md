@@ -23,7 +23,7 @@ server and no network — everything runs in the browser.
 | **Connections** | Pick a hieroglyph, up to four clues, name the link. 5 / 3 / 2 / 1 points by how many clues you needed; a miss hands the opposition a bonus point. 40s. |
 | **Sequences** | Three clues, name the fourth. 5 / 3 / 2 points. 40s. |
 | **Connecting Wall** | Resolve sixteen clues into four groups, then name each connection. Wrong attempts are free until two groups are down, then you have three lives. A point per group, a point per connection, and two more for a perfect wall — 10 max. 2:30. |
-| **Missing Vowels** | Vowels removed, letters regrouped. Buzz in: +1 correct, −1 wrong, and the other team gets a look. 90s for the round. |
+| **Missing Vowels** | Vowels removed, letters regrouped. Buzz in: +1 correct, −1 wrong — and the clue passes straight to the other team, who answer with no buzz of their own. 90s for the round, on one clock that never stops. |
 
 Clock lengths are adjustable on the setup screen.
 

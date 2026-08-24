@@ -287,32 +287,33 @@ describe('missing vowels', () => {
     expect(started.vowels?.running).toBe(true)
   })
 
-  it('scores a point for a correct buzz and pauses the clock to adjudicate', () => {
+  it('scores a point for a correct buzz without stopping the clock', () => {
     let state = run(atVowels(), [{ type: 'START_CATEGORY' }, { type: 'BUZZ', team: 1 }])
-    expect(state.vowels?.running).toBe(false)
+    expect(state.vowels?.running).toBe(true)
     expect(state.vowels?.buzzed).toBe(1)
 
     state = matchReducer(state, { type: 'VOWELS_VERDICT', correct: true })
     expect(state.teams[1].score).toBe(1)
     expect(state.vowels?.stage).toBe('revealed')
+    expect(state.vowels?.running).toBe(true)
   })
 
-  it('deducts a point for a wrong buzz and lets the other team in', () => {
+  it('deducts a point for a wrong buzz and hands the clue straight over', () => {
     let state = run(atVowels(), [
       { type: 'START_CATEGORY' },
       { type: 'BUZZ', team: 0 },
       { type: 'VOWELS_VERDICT', correct: false },
     ])
     expect(state.teams[0].score).toBe(-1)
-    expect(state.vowels?.stage).toBe('playing')
-    expect(state.vowels?.running).toBe(true)
     expect(state.vowels?.lockedOut).toEqual([0])
-
-    state = matchReducer(state, { type: 'BUZZ', team: 0 })
-    expect(state.vowels?.stage).toBe('playing') // locked out, buzz ignored
-
-    state = matchReducer(state, { type: 'BUZZ', team: 1 })
+    // No second buzz: team B is already on the hook.
+    expect(state.vowels?.stage).toBe('buzzed')
     expect(state.vowels?.buzzed).toBe(1)
+    expect(state.vowels?.running).toBe(true)
+
+    state = matchReducer(state, { type: 'VOWELS_VERDICT', correct: true })
+    expect(state.teams[1].score).toBe(1)
+    expect(state.vowels?.stage).toBe('revealed')
   })
 
   it('reveals the answer once both teams have missed', () => {
@@ -320,19 +321,53 @@ describe('missing vowels', () => {
       { type: 'START_CATEGORY' },
       { type: 'BUZZ', team: 0 },
       { type: 'VOWELS_VERDICT', correct: false },
-      { type: 'BUZZ', team: 1 },
       { type: 'VOWELS_VERDICT', correct: false },
     ])
     expect(state.vowels?.stage).toBe('revealed')
+    expect(state.vowels?.buzzed).toBe(null)
     expect(state.teams.map((team) => team.score)).toEqual([-1, -1])
   })
 
-  it('pauses on each new category', () => {
+  it('shows the answer before moving on from a skipped clue', () => {
+    let state = run(atVowels(), [{ type: 'START_CATEGORY' }, { type: 'NEXT_CLUE' }])
+    expect(state.vowels?.stage).toBe('revealed')
+    expect(state.vowels?.itemIndex).toBe(0)
+
+    state = matchReducer(state, { type: 'NEXT_CLUE' })
+    expect(state.vowels?.stage).toBe('playing')
+    expect(state.vowels?.itemIndex).toBe(1)
+  })
+
+  it('keeps the clock running across a new category card', () => {
     let state = run(atVowels(), [{ type: 'START_CATEGORY' }])
-    for (let i = 0; i < 4; i++) state = matchReducer(state, { type: 'NEXT_CLUE' })
+    // Each clue takes two presses now: reveal the answer, then move on.
+    for (let i = 0; i < 8; i++) state = matchReducer(state, { type: 'NEXT_CLUE' })
     expect(state.vowels?.groupIndex).toBe(1)
     expect(state.vowels?.itemIndex).toBe(0)
     expect(state.vowels?.stage).toBe('category')
+    expect(state.vowels?.running).toBe(true)
+
+    const before = state.vowels!.secondsLeft
+    state = matchReducer(state, { type: 'TICK' })
+    expect(state.vowels?.secondsLeft).toBe(before - 1)
+  })
+
+  it('never stops the clock, whatever the host does', () => {
+    let state = run(atVowels(), [{ type: 'START_CATEGORY' }])
+    const total = state.settings.missingVowelsSeconds
+
+    // A buzz, a miss, a pass, a verdict and a reveal - one second each.
+    const beats: MatchAction[] = [
+      { type: 'BUZZ', team: 0 },
+      { type: 'VOWELS_VERDICT', correct: false },
+      { type: 'VOWELS_VERDICT', correct: false },
+      { type: 'NEXT_CLUE' },
+    ]
+    for (const beat of beats) {
+      state = run(state, [beat, { type: 'TICK' }])
+      expect(state.vowels?.running).toBe(true)
+    }
+    expect(state.vowels?.secondsLeft).toBe(total - beats.length)
   })
 
   it('ends the round when the clock expires', () => {

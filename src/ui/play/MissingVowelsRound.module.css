@@ -29,13 +29,7 @@
   color: var(--c-text-dim);
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
+/* The category, kept on screen while its clues are played. */
 .category2 {
   color: var(--c-accent);
   font-size: var(--fs-title);

@@ -69,16 +69,20 @@ describe('buzzing', () => {
     })
   })
 
-  it('lets either team buzz in round 4, and locks out whoever missed', () => {
+  it('lets either team buzz in round 4, until a miss hands the clue over', () => {
     const playing = vowelsPlaying()
     expect(resolveIntent(playing, 0, { t: 'buzz', nonce: 1 }).kind).toBe('dispatch')
     expect(resolveIntent(playing, 1, { t: 'buzz', nonce: 1 }).kind).toBe('dispatch')
 
+    // A miss passes the clue straight to the other team, so there is nothing
+    // left to buzz for - not for the team that missed, nor for the one on it.
     const missed = run(playing, [{ type: 'BUZZ', team: 0 }, { type: 'VOWELS_VERDICT', correct: false }])
-    expect(resolveIntent(missed, 0, { t: 'buzz', nonce: 1 })).toEqual({
-      kind: 'reject',
-      reason: 'locked-out',
-    })
+    for (const slot of [0, 1] as const) {
+      expect(resolveIntent(missed, slot, { t: 'buzz', nonce: 1 })).toEqual({
+        kind: 'reject',
+        reason: 'someone-buzzed',
+      })
+    }
   })
 
   it('refuses a buzz during the wall, where there is nothing to buzz for', () => {
