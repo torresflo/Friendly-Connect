@@ -190,8 +190,13 @@ export type MatchAction =
   | { type: 'NEXT_QUESTION' }
   /* round 3 */
   | { type: 'PICK_WALL'; glyph: GlyphId }
-  | { type: 'SELECT_TILE'; tileId: string }
-  | { type: 'CLEAR_SELECTION' }
+  /*
+   * `team` says whose hands these are. A companion device fills it in so the
+   * wall can refuse the team whose wall it is not; the host omits it and is
+   * always allowed, which is why every existing caller is unaffected.
+   */
+  | { type: 'SELECT_TILE'; tileId: string; team?: TeamIndex }
+  | { type: 'CLEAR_SELECTION'; team?: TeamIndex }
   | { type: 'REVEAL_CONNECTION' }
   | { type: 'NAME_VERDICT'; correct: boolean }
   | { type: 'NEXT_WALL' }

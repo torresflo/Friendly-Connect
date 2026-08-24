@@ -186,6 +186,9 @@ export function wallReducer(
 
     case 'SELECT_TILE': {
       if (state.stage !== 'solving' || state.frozen) return { state }
+      // Only the team whose wall this is may touch it - the same kind of rule
+      // as "only the active team may buzz", and kept in the same place.
+      if (action.team !== undefined && action.team !== state.team) return { state }
       const locked = new Set(state.solved.flatMap((group) => group.tileIds))
       if (locked.has(action.tileId)) return { state }
 
@@ -206,6 +209,7 @@ export function wallReducer(
     }
 
     case 'CLEAR_SELECTION':
+      if (action.team !== undefined && action.team !== state.team) return { state }
       return { state: { ...state, selected: [] } }
 
     case 'TICK': {

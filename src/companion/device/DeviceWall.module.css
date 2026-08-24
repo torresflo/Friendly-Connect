@@ -1,0 +1,96 @@
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.lives {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  flex: none;
+}
+
+.life {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--c-danger);
+}
+
+.life[data-spent='true'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--c-text-faint);
+}
+
+.grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  align-content: start;
+}
+
+.grid[data-shaking] {
+  animation: shake 450ms ease-in-out;
+}
+
+@keyframes shake {
+  0%, 100%      { transform: translateX(0); }
+  20%, 60%      { transform: translateX(-7px); }
+  40%, 80%      { transform: translateX(7px); }
+}
+
+.tile {
+  min-height: var(--device-tile-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.2rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--c-tile-bg);
+  color: var(--c-tile-text);
+  font-family: var(--font-body);
+  font-size: var(--device-tile-fs);
+  line-height: 1.15;
+  overflow: hidden;
+  word-break: break-word;
+  transition: background var(--t-fast), transform var(--t-fast);
+}
+
+.tile[data-selected] {
+  background: var(--c-tile-bg-selected);
+  box-shadow: inset 0 0 0 2px var(--c-tile-border-selected);
+  transform: scale(0.96);
+}
+
+/* Tapped, but the host has not confirmed it yet. */
+.tile[data-pending]:not([data-selected]) {
+  background: var(--c-tile-pending);
+}
+
+.tile:disabled {
+  opacity: 0.85;
+}
+
+/* A resolved row: no longer a button, and never showing its connection. */
+.tile[data-row] { color: var(--c-tile-solved-text); box-shadow: none; }
+.tile[data-row='1'] { background: var(--c-wall-1); }
+.tile[data-row='2'] { background: var(--c-wall-2); }
+.tile[data-row='3'] { background: var(--c-wall-3); }
+.tile[data-row='4'] { background: var(--c-wall-4); }
+
+.clear {
+  flex: none;
+  min-height: var(--device-tap-min);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid[data-shaking] { animation: none; }
+  .tile[data-selected] { transform: none; }
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      viewport-fit=cover so the board reaches into a notched phone's corners.
+      Deliberately no user-scalable=no: pinch-zoom stays available, and the
+      double-tap delay is killed with touch-action in CSS instead.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#c1d0eb" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>Only Connect - Team Device</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/companion/device/main.tsx"></script>
+  </body>
+</html>

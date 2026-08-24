@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:phones": "vite --mode phones",
+    "preview:phones": "vite preview --mode phones",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -13,6 +15,7 @@
   },
   "dependencies": {
     "idb-keyval": "^6.2.1",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "zod": "^3.24.1"
@@ -27,7 +30,9 @@
     "jsdom": "^30.0.1",
     "typescript": "^5.7.3",
     "vite": "^6.0.11",
-    "vitest": "^3.0.5"
+    "vite-plugin-mkcert": "^2.1.0",
+    "vitest": "^3.0.5",
+    "ws": "^8.21.3"
   },
   "allowScripts": {
     "esbuild@0.25.12": true

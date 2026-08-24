@@ -289,3 +289,56 @@ describe('naming and scoring', () => {
     expect(result.award?.team).toBe(1)
   })
 })
+
+/**
+ * A companion device says whose hands a tap came from. The host omits it and
+ * is always allowed, which is why nothing else in the app had to change.
+ */
+describe('whose wall it is', () => {
+  it('ignores a tile tapped by the team whose wall this is not', () => {
+    const state = freshWall() // team 0
+    const tileId = state.tiles[0]!.id
+    const next = wallReducer(state, { type: 'SELECT_TILE', tileId, team: 1 }, game).state
+
+    expect(next.selected).toEqual([])
+    // The real teeth: a refused tap must not start the clock either, or the
+    // other team could burn a wall down without ever selecting anything.
+    expect(next.running).toBe(false)
+    expect(next.secondsLeft).toBe(WALL_SECONDS)
+  })
+
+  it('treats a tap from the right team exactly like one with no team at all', () => {
+    const state = freshWall()
+    const tileId = state.tiles[0]!.id
+    const withTeam = wallReducer(state, { type: 'SELECT_TILE', tileId, team: 0 }, game).state
+    const without = wallReducer(state, { type: 'SELECT_TILE', tileId }, game).state
+    expect(withTeam).toEqual(without)
+  })
+
+  it('still lets the host select with no team named', () => {
+    const state = freshWall()
+    const tileId = state.tiles[0]!.id
+    const next = wallReducer(state, { type: 'SELECT_TILE', tileId }, game).state
+    expect(next.selected).toEqual([tileId])
+    expect(next.running).toBe(true)
+  })
+
+  it('lets the second team play their own wall', () => {
+    const state = apply(initWall(1, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'water' }])
+    const tileId = state.tiles[0]!.id
+    const next = wallReducer(state, { type: 'SELECT_TILE', tileId, team: 1 }, game).state
+    expect(next.selected).toEqual([tileId])
+  })
+
+  it('refuses to let the other team clear a selection', () => {
+    let state = freshWall()
+    state = wallReducer(state, { type: 'SELECT_TILE', tileId: state.tiles[0]!.id }, game).state
+    expect(state.selected).toHaveLength(1)
+
+    const meddled = wallReducer(state, { type: 'CLEAR_SELECTION', team: 1 }, game).state
+    expect(meddled.selected).toHaveLength(1)
+
+    const cleared = wallReducer(state, { type: 'CLEAR_SELECTION', team: 0 }, game).state
+    expect(cleared.selected).toEqual([])
+  })
+})

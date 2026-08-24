@@ -104,6 +104,14 @@
   --c-highlight-ink: #ffffff;
 
   /*
+   * QR ink. A QR reader needs a hard light/dark contrast, so these are the two
+   * ends of the scale rather than palette blues - but they are still named
+   * here so no stylesheet has to write a hex of its own.
+   */
+  --c-qr-ink: #10233d;
+  --c-qr-paper: #ffffff;
+
+  /*
    * Faint washes behind callouts. They are mixed from the palette, so
    * recolouring --c-gold recolours every gold-tinted panel with it.
    */
@@ -220,6 +228,24 @@
   /* Winner halo on the final scoreboard */
   --c-winner-glow: color-mix(in srgb, var(--c-gold) 22%, transparent);
 
+  /*
+   * Companion devices. A phone shows one thing at a time and is held at arm's
+   * length in a dim room, so its states are carried by saturation - a live
+   * buzzer is the team's full colour, a dead one is washed most of the way out.
+   */
+  --c-device-bg: var(--c-bg);
+  --c-buzzer-live-a: var(--c-team-a);
+  --c-buzzer-live-b: var(--c-team-b);
+  --c-buzzer-dead: color-mix(in srgb, var(--c-surface-3) 88%, var(--c-text-faint));
+  --c-buzzer-dead-text: var(--c-text-dim);
+  --c-buzzer-text: var(--c-on-accent);
+  --c-buzzer-held: var(--c-good);
+  --c-buzzer-rejected: var(--c-danger);
+  /* A tap the host has not confirmed yet: acknowledged, not committed. */
+  --c-tile-pending: color-mix(in srgb, var(--c-gold) 35%, var(--c-tile-bg));
+  --c-presence-on: var(--c-good);
+  --c-presence-off: var(--c-text-faint);
+
   /* Depth. Shadows on a light set are short and soft, never dramatic. */
   --c-shadow: color-mix(in srgb, var(--c-shadow-ink) 16%, transparent);
   --c-shadow-soft: color-mix(in srgb, var(--c-shadow-ink) 28%, transparent);
@@ -280,6 +306,28 @@
 
   /* Wall tile height, round 3. */
   --wall-tile-h: clamp(3rem, 11vh, 6.5rem);
+
+  /* --------------------------------------------------------------------
+   * COMPANION DEVICES  -  the phone in a player's hand, not the board on
+   * the wall. Everything here is sized for a thumb rather than a room:
+   * targets are large, absolute, and do not scale with the viewport the
+   * way the projected board does.
+   * ------------------------------------------------------------------ */
+
+  /* The buzzer fills what is left after the header, so it is a floor. */
+  --device-buzzer-min-h: 12rem;
+  /* Wall tiles on a phone: four columns must fit a narrow screen. */
+  --device-tile-h: clamp(3.2rem, 9vh, 5rem);
+  --device-tile-fs: clamp(0.7rem, 3vw, 1rem);
+  /* Nothing tappable is ever smaller than this. */
+  --device-tap-min: 2.75rem;
+  --device-pad: 0.85rem;
+  --fs-device-title: clamp(1.1rem, 5vw, 1.6rem);
+  --fs-device-buzz: clamp(2rem, 11vw, 3.5rem);
+  --fs-room-code: clamp(1.6rem, 6vw, 2.4rem);
+
+  /* The QR square on the host's setup screen. */
+  --qr-size: clamp(9rem, 22vh, 14rem);
 
   /* Spacing and shape */
   --gap: 0.75rem;

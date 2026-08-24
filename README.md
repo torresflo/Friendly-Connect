@@ -61,13 +61,48 @@ Drop your own files into `public/assets/` — see the READMEs in
 exact filenames. Both are optional: without them the app runs silently and
 shows hieroglyph names instead of images.
 
+## Playing with phones
+
+Optional. Each team can buzz in from their own phone, and play the Connecting
+Wall on it directly. Nothing about hosting changes if you skip this — with no
+phones connected the app makes no network calls at all.
+
+```bash
+npm run dev:phones     # serves on your LAN over https
+```
+
+On the setup screen, press **Connect team devices**. Each team gets its own QR
+code; scanning it claims that team, and re-scanning from a different phone
+moves the team over. The room code is shown underneath for anyone whose camera
+will not cooperate.
+
+During a match a phone shows a buzzer, except on the wall, where the team whose
+wall it is gets the tiles and the other team gets a spectator screen. The host
+screen keeps working exactly as before — the phones are an extra way in, never
+the only one, and the host still marks every answer.
+
+**The first run installs a certificate.** `dev:phones` uses https because the
+browser API that stops a phone dimming mid-question only works on a secure
+page. Setting that up creates a local certificate authority, which on Windows
+raises a UAC prompt the first time — accept it once and it is done. Phones may
+still show a "not private" warning on first connect; tap through it.
+
+Two things worth knowing:
+
+- Both the host and the phones must be on the **same network**. If the QR
+  points somewhere unreachable — a VPN or a virtual adapter — use the
+  *Different network?* picker under the codes.
+- Wake Lock needs iOS 16.4+ and is refused in Low Power Mode. The buzzer still
+  works; the screen just dims as usual.
+
 ## Development
 
 ```bash
-npm test         # 91 tests: the rules engine, plus UI smoke tests
+npm test         # the rules engine, the companion protocol, plus UI smoke tests
 npm run typecheck
 npm run build    # static output in dist/
 npm run preview
+npm run dev:phones   # LAN + https, for team devices
 ```
 
 `node scripts/build-sample.mjs` regenerates the bundled sample game.

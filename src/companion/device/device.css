@@ -1,0 +1,26 @@
+/*
+ * The device shell. A phone in a hand, not a board on a wall.
+ *
+ * `tokens.css` supplies the reset and the palette; this only sets what is
+ * different about being held: no rubber-band scroll (a pull-to-refresh in the
+ * middle of a wall would reload the page and lose the round), no text
+ * selection from a long press, and no 300ms double-tap delay.
+ */
+
+html,
+body {
+  height: 100%;
+  background: var(--c-device-bg);
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  /* dvh, not vh: the mobile browser's chrome slides away and takes vh with it. */
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}

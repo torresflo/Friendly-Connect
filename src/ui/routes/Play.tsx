@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { ROUND_THEME } from '@/assets/manifest'
+import { useCompanions } from '@/companion/useCompanions'
 import { GLYPH_IDS, WALL_GLYPHS } from '@/engine/glyphs'
 import { initMatch, matchReducer, ROUND_TITLES } from '@/engine/machine/match'
 import type { MatchAction, MatchState, RoundId } from '@/engine/machine/types'
@@ -26,12 +27,28 @@ import styles from './Play.module.css'
  * controls it wants in the bottom bar, so the bar and the hotkeys stay in one
  * place instead of being reinvented per round.
  */
-export function Play({ game, onExit }: { game: GameFile; onExit: () => void }) {
+export function Play({
+  game,
+  onExit,
+  makeTransport,
+}: {
+  game: GameFile
+  onExit: () => void
+  /**
+   * How to reach the companion relay. Left out in the app, which means a real
+   * WebSocket; supplied by tests so the host and a device can be wired
+   * together without a socket. The same seam `DeviceApp` takes.
+   */
+  makeTransport?: Parameters<typeof useCompanions>[2]
+}) {
   const [state, dispatch] = useReducer(matchReducer, game, (g) => initMatch(g))
   const [hostBarHidden, setHostBarHidden] = useState(false)
   const [muted, setMuted] = useState(false)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   const sound = useSound(muted)
+  /* Opens no socket until the host asks for phones, so a match without them
+     touches the network exactly as much as it did before: not at all. */
+  const companions = useCompanions(state, dispatch, makeTransport)
 
   const testMode = state.testMode
 
@@ -124,7 +141,7 @@ export function Play({ game, onExit }: { game: GameFile; onExit: () => void }) {
       </header>
 
       <main className={styles.stage}>
-        {state.phase === 'setup' && <Setup {...roundProps} />}
+        {state.phase === 'setup' && <Setup {...roundProps} companions={companions} />}
         {(state.phase === 'connections' || state.phase === 'sequences') && (
           <ClueSetRound {...roundProps} />
         )}

@@ -1,0 +1,64 @@
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--device-pad);
+}
+
+/*
+ * The button takes everything left over. State is carried by saturation
+ * rather than by a label alone, so a glance from arm's length is enough.
+ */
+.buzzer {
+  flex: 1;
+  min-height: var(--device-buzzer-min-h);
+  border: none;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: var(--fs-device-buzz);
+  line-height: 1.1;
+  text-align: center;
+  padding: var(--gap);
+  color: var(--c-buzzer-text);
+  box-shadow: var(--shadow-card);
+  transition: background var(--t-fast), transform var(--t-fast), color var(--t-fast);
+}
+
+.buzzer[data-state='armed'] { background: var(--c-buzzer-live-a); }
+[data-side='b'] .buzzer[data-state='armed'] { background: var(--c-buzzer-live-b); }
+
+.buzzer[data-state='armed']:active {
+  transform: scale(0.97);
+}
+
+.buzzer[data-state='dead'],
+.buzzer[data-state='theirs'] {
+  background: var(--c-buzzer-dead);
+  color: var(--c-buzzer-dead-text);
+  font-size: var(--fs-device-title);
+  box-shadow: none;
+}
+
+.buzzer[data-state='held'] {
+  background: var(--c-buzzer-held);
+  font-size: var(--fs-device-title);
+}
+
+.buzzer[data-state='rejected'] {
+  background: var(--c-buzzer-rejected);
+  color: var(--c-buzzer-text);
+  font-size: var(--fs-device-title);
+  animation: shudder 200ms ease-in-out;
+}
+
+@keyframes shudder {
+  0%, 100% { transform: translateX(0); }
+  25%      { transform: translateX(-6px); }
+  75%      { transform: translateX(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buzzer[data-state='rejected'] { animation: none; }
+  .buzzer[data-state='armed']:active { transform: none; }
+}

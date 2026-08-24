@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { CompanionPanel } from '@/companion/CompanionPanel'
+import type { Companions } from '@/companion/useCompanions'
 import type { TeamIndex } from '@/engine/machine/types'
 import type { RoundProps } from '../routes/Play'
 import { TestModePanel } from './TestMode'
 import styles from './Setup.module.css'
 
 /** Team names, clock lengths and who picks first. */
-export function Setup({ state, dispatch }: RoundProps) {
+export function Setup({ state, dispatch, companions }: RoundProps & { companions?: Companions }) {
   const [first, setFirst] = useState<TeamIndex>(0)
 
   return (
@@ -68,6 +70,13 @@ export function Setup({ state, dispatch }: RoundProps) {
           />
         </div>
       </details>
+
+      {companions && (
+        <CompanionPanel
+          companions={companions}
+          teamNames={[state.teams[0].name, state.teams[1].name]}
+        />
+      )}
 
       <TestModePanel state={state} dispatch={dispatch} firstPick={first} />
 

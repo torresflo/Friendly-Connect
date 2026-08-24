@@ -1,0 +1,43 @@
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gap);
+  flex-wrap: wrap;
+}
+
+.round {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-text-faint);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  color: var(--c-text-dim);
+}
+
+/* The team holding this phone is named in full; the opposition is context. */
+.score[data-mine='true'] {
+  color: var(--c-text);
+}
+
+.name {
+  font-size: 0.8rem;
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.value {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
