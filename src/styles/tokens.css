@@ -245,6 +245,8 @@
   --c-tile-pending: color-mix(in srgb, var(--c-gold) 35%, var(--c-tile-bg));
   --c-presence-on: var(--c-good);
   --c-presence-off: var(--c-text-faint);
+  /* The setup panel's edge stripe, the way test mode wears the gold one. */
+  --c-companion-border: var(--c-accent);
 
   /* Depth. Shadows on a light set are short and soft, never dramatic. */
   --c-shadow: color-mix(in srgb, var(--c-shadow-ink) 16%, transparent);

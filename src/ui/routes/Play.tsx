@@ -140,7 +140,7 @@ export function Play({
         )}
       </header>
 
-      <main className={styles.stage}>
+      <main className={styles.stage} data-scroll={state.phase === 'setup' || undefined}>
         {state.phase === 'setup' && <Setup {...roundProps} companions={companions} />}
         {(state.phase === 'connections' || state.phase === 'sequences') && (
           <ClueSetRound {...roundProps} />

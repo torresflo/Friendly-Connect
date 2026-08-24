@@ -27,3 +27,14 @@
   min-height: 0;
   overflow: hidden;
 }
+
+/*
+ * Every round is built to fit the board exactly, so the stage clips. Setup is
+ * the one screen whose height is content-driven - team devices adds two QR
+ * codes to it - and "Start the match" sits at the bottom of that content, so
+ * it alone is allowed to scroll.
+ */
+.stage[data-scroll] {
+  overflow-y: auto;
+  scrollbar-color: var(--c-surface-3) transparent;
+}

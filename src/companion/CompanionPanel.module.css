@@ -1,23 +1,33 @@
+/*
+ * Padding, radius and edge stripe are the setup screen's house style - the
+ * same 1rem/1.25rem as the clocks panel and test mode, so the three read as
+ * one column of sections rather than three unrelated boxes.
+ */
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
   width: 100%;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--c-companion-border);
 }
 
 .head {
   display: flex;
   align-items: flex-start;
   gap: var(--gap);
+  flex-wrap: wrap;
 }
 
 .head > div:first-child {
   flex: 1;
+  min-width: 12rem;
 }
 
 .title {
   font-family: var(--font-display);
   font-size: var(--fs-title);
+  font-weight: 600;
   margin: 0 0 0.15rem;
 }
 
@@ -43,8 +53,10 @@
   align-items: center;
   gap: 0.5rem;
   padding: var(--gap);
+  border: 1px solid var(--c-panel-border);
   border-radius: var(--radius);
   background: var(--c-surface-2);
+  /* Same 3px team stripe the setup screen's own team cards wear. */
   border-top: 3px solid var(--c-team-a);
 }
 
@@ -109,6 +121,8 @@
   align-items: center;
   gap: var(--gap);
   flex-wrap: wrap;
+  padding-top: var(--gap);
+  border-top: 1px solid var(--c-rule);
 }
 
 .code {
