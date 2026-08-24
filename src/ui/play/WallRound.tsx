@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { musicFile } from '@/assets/manifest'
 import { WALL_GLYPHS } from '@/engine/glyphs'
-import { connectionRevealed, livesLeft, looseTiles, wallFor } from '@/engine/machine/wall'
+import {
+  connectionRevealed,
+  livesLeft,
+  looseTiles,
+  unresolvedRows,
+  wallFor,
+} from '@/engine/machine/wall'
 import { WALL_LIVES } from '@/engine/scoring'
 import type { WallGroup } from '@/engine/schema'
 import { GlyphButton } from '../components/Glyph'
@@ -15,6 +21,10 @@ import styles from './WallRound.module.css'
  * all sixteen together, which is also when the clock starts. The grid then
  * reflows as groups are resolved - solved rows lock to the top in their own
  * colour, the rest stay loose below.
+ *
+ * A wall the team does not finish stops where they left it. The host can then
+ * put the groups they never found up on the board - the wall comes out, still
+ * saying nothing - before asking them for the connections.
  *
  * Nothing is given away when the wall stops. The connections arrive one at a
  * time, on the same plate rounds 1 and 2 put their answers on, as the host
@@ -50,14 +60,13 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
 
   /*
    * The music is as long as the wall's clock and starts with it - on the
-   * reveal, when the tiles go up. Only resolving the wall stops it: a team
-   * that runs out of time, or spends its lives, has the track play itself out
-   * over the naming, because it is due to end about when the clock did.
+   * reveal, when the tiles go up - and it plays for exactly as long as the
+   * wall is being solved. However the wall ends, solved or failed, the track
+   * goes with it: the room is looking at a finished board, and round 3's own
+   * end cue is what marks the moment.
    */
   const seconds = state.settings.wallSeconds
-  const resolved = wall?.solved.length === 4
-  const wallMusic =
-    wall !== null && wall.stage !== 'picking' && wall.stage !== 'ready' && !resolved
+  const wallMusic = wall !== null && wall.stage === 'solving'
 
   useEffect(() => {
     if (!wallMusic) return
@@ -75,7 +84,7 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
     selected: number
     solved: number
     shakeToken: number
-    secondsLeft: number
+    stage: string
   } | null>(null)
   useEffect(() => {
     if (!wall) {
@@ -86,7 +95,7 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
       selected: wall.selected.length,
       solved: wall.solved.length,
       shakeToken: wall.shakeToken,
-      secondsLeft: wall.secondsLeft,
+      stage: wall.stage,
     }
     const previous = before.current
     before.current = now
@@ -100,8 +109,10 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
     // Resolving the third group resolves the fourth, so the wall can come out
     // in one jump - the count is what says it is done, not the step.
     if (grouped && now.solved === 4) sound.play('wall-solved')
-    // The second team's wall starts a fresh clock, which is a rise, not a fall.
-    if (previous.secondsLeft > 0 && now.secondsLeft === 0) sound.play('wall-timer-end')
+    // One cue for both ways a wall is lost, because they are the same moment
+    // to the room: the board stops with groups still standing. The stage says
+    // so whether it was the clock or the last life that did it.
+    if (previous.stage === 'solving' && now.stage === 'failed') sound.play('wall-timer-end')
   }, [wall, sound])
 
   const controls = useMemo<HostControl[]>(() => {
@@ -132,6 +143,27 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
           disabled: wall.selected.length === 0,
           onPress: () => dispatch({ type: 'CLEAR_SELECTION' }),
         },
+      ]
+    }
+
+    if (wall.stage === 'failed') {
+      const naming: HostControl = {
+        id: 'begin-naming',
+        label: 'Ask for the connections',
+        hotkey: wall.solutionShown ? ' ' : 'n',
+        tone: wall.solutionShown ? 'primary' : 'plain',
+        onPress: () => dispatch({ type: 'BEGIN_NAMING' }),
+      }
+      if (wall.solutionShown) return [naming]
+      return [
+        {
+          id: 'show-solution',
+          label: 'Show the solved wall',
+          hotkey: ' ',
+          tone: 'primary',
+          onPress: () => dispatch({ type: 'SHOW_WALL_SOLUTION' }),
+        },
+        naming,
       ]
     }
 
@@ -205,7 +237,10 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
   if (!wallData) return null
 
   const lives = livesLeft(wall)
-  const loose = looseTiles(wall)
+  // Once the host shows the solution the groups that were never found become
+  // rows like any other - so nothing is left loose to click.
+  const shown = wall.solutionShown ? unresolvedRows(wall) : []
+  const loose = wall.solutionShown ? [] : looseTiles(wall)
   const showConnections = state.testMode
   // The board before it is up: one blank slot per clue on the wall behind it,
   // so the grid is already the right shape when the tiles arrive.
@@ -213,7 +248,9 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
 
   return (
     <div className={styles.round}>
-      {lives !== null && wall.stage === 'solving' && (
+      {/* The lives stay up on a wall that stopped, so the board the room is
+          looking at does not change under them as it comes out. */}
+      {lives !== null && (wall.stage === 'solving' || wall.stage === 'failed') && (
         <p className={styles.lives} aria-label={`${lives} lives left`}>
           {Array.from({ length: WALL_LIVES }, (_, i) => (
             <span key={i} className={styles.life} data-spent={i >= lives || undefined} />
@@ -226,7 +263,7 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
           <div key={`blank-${index}`} className={styles.tile} data-hidden />
         ))}
 
-        {wall.solved.map((solved, row) => {
+        {[...wall.solved, ...shown].map((solved, row) => {
           const entry = groupsById.get(solved.groupId)
           return solved.tileIds.map((tileId) => {
             const tile = wall.tiles.find((candidate) => candidate.id === tileId)

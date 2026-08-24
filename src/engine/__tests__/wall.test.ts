@@ -4,6 +4,7 @@ import {
   initWall,
   livesLeft,
   looseTiles,
+  unresolvedRows,
   wallReducer,
 } from '../machine/wall'
 import type { MatchAction, WallRoundState } from '../machine/types'
@@ -166,7 +167,9 @@ describe('lives', () => {
     state = wrongAttempt(state)
     expect(livesLeft(state)).toBe(0)
     expect(state.frozen).toBe(true)
-    expect(state.stage).toBe('naming')
+    // The wall stops rather than going straight to the connections: the host
+    // still has the solution to show.
+    expect(state.stage).toBe('failed')
   })
 
   it('counts a shake for every wrong attempt', () => {
@@ -196,7 +199,7 @@ describe('resolving', () => {
       state = wallReducer(state, { type: 'TICK' }, game).state
     }
     expect(state.secondsLeft).toBe(0)
-    expect(state.stage).toBe('naming')
+    expect(state.stage).toBe('failed')
     expect(state.frozen).toBe(true)
     expect(state.solved).toHaveLength(1)
   })
@@ -210,10 +213,10 @@ describe('resolving', () => {
 })
 
 describe('revealing the connections', () => {
-  /** One group resolved, then the clock kills it. */
+  /** One group resolved, then the clock kills it and the host asks for names. */
   function frozenWall(): WallRoundState {
     const state = solveGroup(freshWall(), 0)
-    return wallReducer({ ...state, secondsLeft: 1 }, { type: 'TICK' }, game).state
+    return apply({ ...state, secondsLeft: 1 }, [{ type: 'TICK' }, { type: 'BEGIN_NAMING' }])
   }
 
   it('gives nothing away when the wall stops', () => {
@@ -249,6 +252,66 @@ describe('revealing the connections', () => {
   })
 })
 
+describe('a wall that comes out', () => {
+  /** One group resolved, then the clock kills it. */
+  function failedWall(): WallRoundState {
+    const state = solveGroup(freshWall(), 0)
+    return wallReducer({ ...state, secondsLeft: 1 }, { type: 'TICK' }, game).state
+  }
+
+  it('stops on the board the team left, showing nothing', () => {
+    const state = failedWall()
+    expect(state.stage).toBe('failed')
+    expect(state.running).toBe(false)
+    expect(state.solutionShown).toBe(false)
+    for (const group of game.rounds.walls[0].groups) {
+      expect(connectionRevealed(state, group.id)).toBe(false)
+    }
+  })
+
+  it('puts the groups the team never found up when the host asks', () => {
+    const state = wallReducer(failedWall(), { type: 'SHOW_WALL_SOLUTION' }, game).state
+    expect(state.solutionShown).toBe(true)
+    const rows = unresolvedRows(state)
+    expect(rows).toHaveLength(3)
+    expect(rows.every((row) => row.tileIds.length === 4)).toBe(true)
+    // Shown, not solved - the board resolves but the score does not move.
+    expect(state.solved).toHaveLength(1)
+    // And still no connection: that is the team's job, one at a time.
+    for (const group of game.rounds.walls[0].groups) {
+      expect(connectionRevealed(state, group.id)).toBe(false)
+    }
+  })
+
+  it('moves on to the connections with or without showing it', () => {
+    const straight = wallReducer(failedWall(), { type: 'BEGIN_NAMING' }, game).state
+    expect(straight.stage).toBe('naming')
+    expect(straight.solutionShown).toBe(false)
+
+    const shown = apply(failedWall(), [
+      { type: 'SHOW_WALL_SOLUTION' },
+      { type: 'BEGIN_NAMING' },
+    ])
+    expect(shown.stage).toBe('naming')
+    expect(shown.solutionShown).toBe(true)
+    expect(shown.namingOrder).toHaveLength(4)
+  })
+
+  it('is skipped by a wall the team finished', () => {
+    let state = freshWall()
+    state = solveGroup(state, 0)
+    state = solveGroup(state, 1)
+    state = solveGroup(state, 2)
+    expect(state.stage).toBe('naming')
+    expect(unresolvedRows(state)).toEqual([])
+  })
+
+  it('ignores the connections until naming starts', () => {
+    const state = wallReducer(failedWall(), { type: 'REVEAL_CONNECTION' }, game).state
+    expect(state.namingRevealed).toBe(false)
+  })
+})
+
 describe('naming and scoring', () => {
   /** Every connection has to be shown before it can be marked. */
   function nameAll(state: WallRoundState, verdicts: boolean[]) {
@@ -281,7 +344,7 @@ describe('naming and scoring', () => {
   it('scores connections for groups the team never resolved', () => {
     // One group resolved, then the clock kills it: 1 group + 4 connections.
     let state = solveGroup(freshWall(), 0)
-    state = wallReducer({ ...state, secondsLeft: 1 }, { type: 'TICK' }, game).state
+    state = apply({ ...state, secondsLeft: 1 }, [{ type: 'TICK' }, { type: 'BEGIN_NAMING' }])
     state = nameAll(state, [true, true, true, true])
     expect(state.awarded).toBe(5)
   })

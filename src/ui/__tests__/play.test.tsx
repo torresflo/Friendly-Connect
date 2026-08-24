@@ -344,6 +344,37 @@ describe('the connecting wall', () => {
     expect(screen.getByText(/connection 2 of 4/i)).toBeDefined()
     expect(screen.queryByText(WALL_CONNECTIONS[1]!)).toBeNull()
   })
+
+  it('offers the solved wall, then the connections, when the lives go', () => {
+    skipToWall()
+
+    // Two groups resolved, then three wrong attempts: the lives are spent.
+    for (const group of WALL_GROUPS[0]!.slice(0, 2)) {
+      for (const clue of group) fireEvent.click(screen.getByRole('button', { name: clue }))
+    }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      for (const clue of ['Bowline', 'Reef', 'Windsor', 'Baltic']) {
+        fireEvent.click(screen.getByRole('button', { name: clue }))
+      }
+    }
+
+    // The wall has stopped, but nothing has moved on: the eight tiles the team
+    // never grouped are still where they left them, and nothing is named.
+    expect(screen.queryByText(/connection 1 of 4/i)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Bowline' })).toBeDefined()
+
+    click(/show the solved wall/i)
+    // Every tile is in its group now, so none of them is a button any more.
+    expect(screen.queryByRole('button', { name: 'Bowline' })).toBeNull()
+    expect(screen.getByText('Bowline')).toBeDefined()
+    // The wall came out; its connections did not.
+    for (const connection of WALL_CONNECTIONS) {
+      expect(screen.queryByText(connection)).toBeNull()
+    }
+
+    click(/ask for the connections/i)
+    expect(screen.getByText(/connection 1 of 4/i)).toBeDefined()
+  })
 })
 
 /** The four connections of the sample game's first wall, in group order. */
@@ -663,7 +694,7 @@ describe('sound', () => {
     expect(audioSince()).toEqual([`pause music${WALL_SECONDS}.mp3`])
   })
 
-  it('leaves the wall music playing when the clock runs out', () => {
+  it('stops the wall music and sounds the end when the clock runs out', () => {
     vi.useFakeTimers()
     try {
       openWall()
@@ -676,11 +707,37 @@ describe('sound', () => {
 
       const heard = audioSince()
       expect(heard).toContain('play wall-timer-end.mp3')
-      // Nothing resolved the wall, so the track is left to end itself.
-      expect(heard.filter((entry) => entry.includes('music'))).toEqual([])
+      // The wall is over however it ended, so the track goes with it.
+      expect(heard.filter((entry) => entry.includes('music'))).toEqual([
+        `pause music${WALL_SECONDS}.mp3`,
+      ])
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('stops the wall music and sounds the end when the lives go', () => {
+    openWall()
+    click(/reveal the wall/i)
+
+    // Two groups down, so the next three wrong attempts cost the three lives.
+    const [beatles, blues] = WALL_GROUPS[0]!
+    for (const clue of beatles!) fireEvent.click(tile(clue))
+    for (const clue of blues!) fireEvent.click(tile(clue))
+    audioSince()
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      for (const clue of ['Bowline', 'Reef', 'Windsor', 'Baltic']) {
+        fireEvent.click(tile(clue))
+      }
+    }
+
+    const heard = audioSince()
+    // The last life ends the wall exactly as the clock does, and says so.
+    expect(heard).toContain('play wall-timer-end.mp3')
+    expect(heard.filter((entry) => entry.includes('music'))).toEqual([
+      `pause music${WALL_SECONDS}.mp3`,
+    ])
   })
 
   /** Opens Missing Vowels from the test-mode panel, on its category card. */

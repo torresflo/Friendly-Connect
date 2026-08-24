@@ -8,6 +8,7 @@ import type { MatchAction, SolvedGroup, TeamIndex, WallRoundState, WallTile } fr
  * Round 3, the Connecting Wall. There are two walls and two teams.
  *
  *   picking -> ready -> solving -> naming -> done
+ *                          \-> failed -/
  *
  * Picking: the team chooses the Lion or the Water, and that is the wall they
  * get. The team that plays second is offered the same two with the first
@@ -21,6 +22,11 @@ import type { MatchAction, SolvedGroup, TeamIndex, WallRoundState, WallTile } fr
  * attempts are free until two groups are resolved; after that the team has
  * three lives. Resolving the third group resolves the fourth for free.
  * The clock freezes the wall on expiry.
+ *
+ * Failed: the clock ran out or the lives went. The board stops as the team
+ * left it, and the host can put the groups they never found up before moving
+ * on - the wall comes out, but its connections do not. A team that finished
+ * skips this: their board is already resolved.
  *
  * Then naming: nothing is given away when the wall stops. The host reveals
  * one connection at a time and marks it before moving to the next.
@@ -57,6 +63,7 @@ export function initWall(
     running: false,
     shakeToken: 0,
     frozen: false,
+    solutionShown: false,
     stage: 'picking',
     namingOrder: [],
     namingIndex: 0,
@@ -95,16 +102,37 @@ export function looseTiles(state: WallRoundState): WallTile[] {
   return state.tiles.filter((tile) => !locked.has(tile.id))
 }
 
+/**
+ * The groups the team never resolved, in naming order, each with its tiles -
+ * what the board becomes when the host shows the solution of a failed wall.
+ * Derived rather than pushed into `solved`, because `solved` is what the wall
+ * scores on and being shown the answer earns nothing.
+ */
+export function unresolvedRows(state: WallRoundState): SolvedGroup[] {
+  const solvedIds = new Set(state.solved.map((group) => group.groupId))
+  return state.namingOrder
+    .filter((id) => !solvedIds.has(id))
+    .map((groupId) => ({
+      groupId,
+      tileIds: state.tiles.filter((tile) => tile.groupId === groupId).map((tile) => tile.id),
+    }))
+}
+
 export type WallResult = {
   state: WallRoundState
   award?: { team: TeamIndex; points: number }
 }
 
 /**
- * Ends the solving stage and sets up naming. The order is: groups the team
- * resolved, in the order they got them, then whatever was left over.
+ * Ends the solving stage. The naming order is settled here whichever way the
+ * wall ended: groups the team resolved, in the order they got them, then
+ * whatever was left over.
+ *
+ * A team that finished has nothing left to be shown, so they go straight to
+ * naming. A wall that stopped on the clock or the lives stops on `failed`
+ * instead, one host press short of it.
  */
-function beginNaming(state: WallRoundState, frozen: boolean): WallRoundState {
+function stopWall(state: WallRoundState, failed: boolean): WallRoundState {
   const solvedIds = state.solved.map((group) => group.groupId)
   const remaining = [...new Set(state.tiles.map((tile) => tile.groupId))].filter(
     (id) => !solvedIds.includes(id),
@@ -113,8 +141,8 @@ function beginNaming(state: WallRoundState, frozen: boolean): WallRoundState {
     ...state,
     selected: [],
     running: false,
-    frozen,
-    stage: 'naming',
+    frozen: failed,
+    stage: failed ? 'failed' : 'naming',
     namingOrder: [...solvedIds, ...remaining],
     namingIndex: 0,
     namingRevealed: false,
@@ -142,7 +170,7 @@ function checkSelection(state: WallRoundState): WallRoundState {
       shakeToken: state.shakeToken + 1,
       strikes,
     }
-    return spent ? beginNaming(next, true) : next
+    return spent ? stopWall(next, true) : next
   }
 
   const group: SolvedGroup = {
@@ -168,7 +196,7 @@ function checkSelection(state: WallRoundState): WallRoundState {
   }
 
   const next: WallRoundState = { ...state, solved, selected: [] }
-  return solved.length === 4 ? beginNaming(next, false) : next
+  return solved.length === 4 ? stopWall(next, false) : next
 }
 
 export function wallReducer(
@@ -230,8 +258,22 @@ export function wallReducer(
       if (!state.running || state.secondsLeft <= 0) return { state }
       const secondsLeft = state.secondsLeft - 1
       if (secondsLeft > 0) return { state: { ...state, secondsLeft } }
-      // Out of time: whatever was resolved stands, and naming begins.
-      return { state: beginNaming({ ...state, secondsLeft: 0 }, true) }
+      // Out of time: whatever was resolved stands, and the wall comes out.
+      return { state: stopWall({ ...state, secondsLeft: 0 }, true) }
+    }
+
+    case 'SHOW_WALL_SOLUTION': {
+      // Only a wall that stopped unfinished has anything to show, and showing
+      // it gives away the groups, never the connections.
+      if (state.stage !== 'failed') return { state }
+      return { state: { ...state, solutionShown: true } }
+    }
+
+    case 'BEGIN_NAMING': {
+      // The host decides when the room is done looking at the wall. Showing
+      // the solution first is their option, not a requirement.
+      if (state.stage !== 'failed') return { state }
+      return { state: { ...state, stage: 'naming' } }
     }
 
     case 'REVEAL_CONNECTION': {

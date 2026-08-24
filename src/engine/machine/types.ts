@@ -77,7 +77,14 @@ export type SolvedGroup = {
   tileIds: string[]
 }
 
-export type WallStage = 'picking' | 'ready' | 'solving' | 'naming' | 'done'
+/**
+ * `failed` is where a wall that ran out of time or lives stops. Nothing is
+ * given away by arriving there - it exists so the host can put the four
+ * groups up, and then ask the team for the connections. A wall the team
+ * finished goes straight from `solving` to `naming`; there is nothing left to
+ * show it.
+ */
+export type WallStage = 'picking' | 'ready' | 'solving' | 'failed' | 'naming' | 'done'
 
 export type WallRoundState = {
   /** Whose wall this is. Team 0 plays first, then team 1. */
@@ -110,6 +117,12 @@ export type WallRoundState = {
   shakeToken: number
   /** True once the clock ran out or the lives were spent. */
   frozen: boolean
+  /**
+   * Whether the host has put the groups the team never found up on the board.
+   * Only ever true on a wall that stopped unfinished, and it says nothing
+   * about the connections - those still arrive one at a time during naming.
+   */
+  solutionShown: boolean
   stage: WallStage
   /**
    * Naming order: groups the team resolved first, then whatever was left.
@@ -209,6 +222,10 @@ export type MatchAction =
    */
   | { type: 'SELECT_TILE'; tileId: string; team?: TeamIndex }
   | { type: 'CLEAR_SELECTION'; team?: TeamIndex }
+  /** Resolves the board for the room after a failed wall. Shows no connection. */
+  | { type: 'SHOW_WALL_SOLUTION' }
+  /** Leaves the failed wall on screen and starts asking for the connections. */
+  | { type: 'BEGIN_NAMING' }
   | { type: 'REVEAL_CONNECTION' }
   | { type: 'NAME_VERDICT'; correct: boolean }
   | { type: 'NEXT_WALL' }

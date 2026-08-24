@@ -268,10 +268,14 @@ export function deviceView(state: MatchState, slot: Slot): DeviceView {
 
   if (phase === 'wall' && state.wall) {
     const wall = wallView(state.wall, slot, settings.wallSeconds)
-    // Once the wall stops, the host reveals connections one at a time and the
-    // board is stale - so even its owner is put back to watching.
-    const playable =
-      wall.yours && state.wall.stage !== 'naming' && state.wall.stage !== 'done'
+    // Once the wall stops - solved, or out of time or lives - the host is
+    // working the board and the phone's copy is stale, so even its owner is
+    // put back to watching.
+    const stopped =
+      state.wall.stage === 'failed' ||
+      state.wall.stage === 'naming' ||
+      state.wall.stage === 'done'
+    const playable = wall.yours && !stopped
     return {
       ...common,
       yourTurn: state.wall.team === slot,

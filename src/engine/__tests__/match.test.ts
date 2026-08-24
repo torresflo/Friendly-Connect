@@ -442,6 +442,9 @@ describe('a full match', () => {
     for (let i = 0; i < state.settings.wallSeconds; i++) {
       state = matchReducer(state, { type: 'TICK' })
     }
+    // Out of time, so the wall comes out before the connections are asked for.
+    expect(state.wall?.stage).toBe('failed')
+    state = run(state, [{ type: 'SHOW_WALL_SOLUTION' }, { type: 'BEGIN_NAMING' }])
     state = nameEveryConnection(state)
     expect(state.wall?.awarded).toBe(4)
     expect(state.teams[1].score).toBe(13)
