@@ -1,10 +1,13 @@
 node_modules/
 dist/
-public/assets/
 
 *.local
 .DS_Store
 .vite/
+
+# Assets
+public/**/*.mp3
+public/**/*.png
 
 # MD files
 *.md
