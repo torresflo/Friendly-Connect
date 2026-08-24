@@ -14,10 +14,10 @@ export const SEQUENCES_POINTS = [5, 3, 2] as const
 export const BONUS_POINTS = 1
 
 /** Seconds on the clock once the first clue of a question is revealed. */
-export const CLUE_SET_SECONDS = 40
+export const CLUE_SET_SECONDS = 45
 
 /** Seconds to resolve a wall. */
-export const WALL_SECONDS = 150
+export const WALL_SECONDS = 180
 
 /** Wrong attempts allowed once two groups are solved. Before that, unlimited. */
 export const WALL_LIVES = 3
@@ -27,7 +27,7 @@ export const WALL_LIVES_START_AFTER_GROUPS = 2
 export const WALL_PERFECT_BONUS = 2
 
 /** Default clock for the whole Missing Vowels round. */
-export const MISSING_VOWELS_SECONDS = 90
+export const MISSING_VOWELS_SECONDS = 60
 export const MISSING_VOWELS_CORRECT = 1
 export const MISSING_VOWELS_INCORRECT = -1
 

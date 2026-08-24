@@ -7,6 +7,8 @@ import { Play } from '../routes/Play'
 import { timerFillFraction } from '../play/ClueSetRound'
 import { parseGameFile } from '@/storage/file'
 import { missingVowelsDisplay } from '@/engine/vowels'
+import { formatClock } from '@/engine/machine/match'
+import { CLUE_SET_SECONDS, MISSING_VOWELS_SECONDS } from '@/engine/scoring'
 import type { GameFile } from '@/engine/schema'
 
 /**
@@ -97,10 +99,10 @@ describe('play mode', () => {
     click(/start the match/i)
 
     // No question up yet, so no clock.
-    expect(screen.queryByText('0:40')).toBeNull()
+    expect(screen.queryByText(formatClock(CLUE_SET_SECONDS))).toBeNull()
 
     click(/two reeds/i)
-    expect(screen.getByText('0:40').closest('header')).not.toBeNull()
+    expect(screen.getByText(formatClock(CLUE_SET_SECONDS)).closest('header')).not.toBeNull()
   })
 
   it('shows the clock and the value of the question on the newest clue', () => {
@@ -113,7 +115,7 @@ describe('play mode', () => {
 
     click(/reveal first clue/i)
     const bar = screen.getByRole('progressbar')
-    expect(bar.getAttribute('aria-valuenow')).toBe('40')
+    expect(bar.getAttribute('aria-valuenow')).toBe(String(CLUE_SET_SECONDS))
     expect(bar.textContent).toMatch(/5 points/i)
 
     // The second clue takes the bar with it, and the value drops.
@@ -406,7 +408,7 @@ describe('missing vowels', () => {
     // The clock is up from the moment the round opens - it runs through the
     // category card, so the card has to show it.
     expect(screen.getByText('Board games')).toBeDefined()
-    expect(screen.getByText('1:30')).toBeDefined()
+    expect(screen.getByText(formatClock(MISSING_VOWELS_SECONDS))).toBeDefined()
     expect(screen.queryByText(/category\s*\d/i)).toBeNull()
 
     fireEvent.keyDown(window, { key: ' ' })
