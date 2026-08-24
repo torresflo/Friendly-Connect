@@ -8,6 +8,7 @@ import styles from './Buzzer.module.css'
 const REJECTION_TEXT: Record<Rejection['reason'], string> = {
   'not-your-turn': 'Not your question',
   'too-early': 'Wait for the first clue',
+  'out-of-time': "Time's up",
   'locked-out': "You're out on this one",
   'someone-buzzed': 'Too late',
   'not-now': 'Not right now',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { initMatch, matchReducer, matchResult } from '../machine/match'
 import type { MatchAction, MatchState } from '../machine/types'
 import { GLYPH_IDS } from '../glyphs'
-import { CLUE_SET_SECONDS } from '../scoring'
+import { BONUS_POINTS, CLUE_SET_SECONDS } from '../scoring'
 import { groupTileIds, makeGame } from './fixture'
 
 const game = makeGame()
@@ -206,16 +206,23 @@ describe('the clue-set clock', () => {
     expect(state.clueSet?.running).toBe(false)
   })
 
-  it('still lets the team buzz after time runs out', () => {
-    // The clock ending the team's chance is the host's call, not the engine's.
+  it('refuses a buzz once the time is gone', () => {
+    // The clock ends the team's chance at the question. All that is left is
+    // the host putting the board up and handing it to the opposition.
     let state = run(start(), [
       { type: 'PICK_GLYPH', glyph: 'lion' },
       { type: 'REVEAL_NEXT' },
       { type: 'REVEAL_NEXT' },
     ])
     for (let i = 0; i < CLUE_SET_SECONDS; i++) state = matchReducer(state, { type: 'TICK' })
+
     state = run(state, [{ type: 'BUZZ', team: 0 }, { type: 'CORRECT' }])
-    expect(state.teams[0].score).toBe(3)
+    expect(state.clueSet?.stage).toMatchObject({ kind: 'revealing', revealed: 2 })
+    expect(state.teams[0].score).toBe(0)
+
+    // The way on is the pass, which is worth a bonus point to the other team.
+    state = run(state, [{ type: 'WRONG' }, { type: 'CORRECT' }])
+    expect(state.teams[1].score).toBe(BONUS_POINTS)
   })
 })
 

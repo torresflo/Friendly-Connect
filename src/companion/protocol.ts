@@ -34,6 +34,8 @@ export type RejectReason =
   | 'not-your-turn'
   /** Rounds 1&2: no clue is on the board yet. */
   | 'too-early'
+  /** Rounds 1&2: the question's clock has run out. */
+  | 'out-of-time'
   /** Round 4: this team already answered this clue wrongly. */
   | 'locked-out'
   /** A buzz already landed - possibly the other team's, by milliseconds. */
@@ -175,6 +177,7 @@ export function parseHostMessage(raw: unknown): HostMessage | null {
       const reasons: RejectReason[] = [
         'not-your-turn',
         'too-early',
+        'out-of-time',
         'locked-out',
         'someone-buzzed',
         'not-now',

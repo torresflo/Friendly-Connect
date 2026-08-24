@@ -42,9 +42,8 @@ not `music045.mp3` or `music_45.mp3`. A length with no file is simply silent.
 | `buzzer.mp3` | A team buzzes in on Connections or Sequences |
 
 Only rounds 3 and 4 mark the end of their clock, and each has its own sound
-for it. A Connections or Sequences question runs out in silence, because its
-clock decides nothing on its own: the team can still buzz after the time is
-gone, right up until the host passes the question on.
+for it. A Connections or Sequences question runs out in silence - the buzz
+closing is already plain on screen, and what happens next is the host's move.
 
 `wall-select.mp3` plays on the fourth tile too, under the sound of the group
 resolving or being rejected, so keep it quiet and short.

@@ -89,10 +89,10 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
           },
           {
             id: 'buzz',
-            label: `Buzz (+${worth})`,
+            label: clueSet.secondsLeft === 0 ? 'Out of time' : `Buzz (+${worth})`,
             hotkey: 'b',
             tone: 'good',
-            disabled: stage.revealed === 0,
+            disabled: stage.revealed === 0 || clueSet.secondsLeft === 0,
             onPress: () => dispatch({ type: 'BUZZ', team: clueSet.activeTeam }),
           },
           {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { initMatch, matchReducer } from '@/engine/machine/match'
 import type { MatchAction, MatchState } from '@/engine/machine/types'
+import { CLUE_SET_SECONDS } from '@/engine/scoring'
 import { makeGame, groupTileIds } from '@/engine/__tests__/fixture'
 import { deviceView, tileAlias, tileFromAlias } from '../view'
 import type { Slot } from '../protocol'
@@ -177,6 +178,14 @@ describe('the buzzer', () => {
     expect(deviceView(revealed, 0).buzzer?.armed).toBe(true)
     expect(deviceView(revealed, 1).buzzer?.armed).toBe(false)
     expect(deviceView(revealed, 1).buzzer?.reason).toBe('Not your question')
+  })
+
+  it('closes the buzzer when the question runs out of time', () => {
+    let out = run(started(), [{ type: 'PICK_GLYPH', glyph: 'two-reeds' }, { type: 'REVEAL_NEXT' }])
+    expect(deviceView(out, 0).buzzer?.armed).toBe(true)
+
+    for (let i = 0; i < CLUE_SET_SECONDS; i++) out = matchReducer(out, { type: 'TICK' })
+    expect(deviceView(out, 0).buzzer).toMatchObject({ armed: false, reason: "Time's up" })
   })
 
   it('closes both buzzers once one has landed, and says who has it', () => {

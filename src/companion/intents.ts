@@ -40,6 +40,7 @@ function resolveBuzz(state: MatchState, slot: Slot): IntentOutcome {
     if (stage.kind !== 'revealing') return reject('not-now')
     if (clueSet.activeTeam !== slot) return reject('not-your-turn')
     if (stage.revealed === 0) return reject('too-early')
+    if (clueSet.secondsLeft <= 0) return reject('out-of-time')
     return { kind: 'dispatch', action: { type: 'BUZZ', team: slot } }
   }
 

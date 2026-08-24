@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { initMatch, matchReducer } from '@/engine/machine/match'
 import type { MatchAction, MatchState } from '@/engine/machine/types'
+import { CLUE_SET_SECONDS } from '@/engine/scoring'
 import { makeGame, groupTileIds } from '@/engine/__tests__/fixture'
 import { resolveIntent } from '../intents'
 import { tileAlias } from '../view'
@@ -58,6 +59,15 @@ describe('buzzing', () => {
     expect(resolveIntent(picked, 0, { t: 'buzz', nonce: 1 })).toEqual({
       kind: 'reject',
       reason: 'too-early',
+    })
+  })
+
+  it('tells a team that ran out of time so', () => {
+    let out = revealing()
+    for (let i = 0; i < CLUE_SET_SECONDS; i++) out = matchReducer(out, { type: 'TICK' })
+    expect(resolveIntent(out, 0, { t: 'buzz', nonce: 1 })).toEqual({
+      kind: 'reject',
+      reason: 'out-of-time',
     })
   })
 

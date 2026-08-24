@@ -756,9 +756,15 @@ describe('sound', () => {
         vi.advanceTimersByTime((CLUE_SET_SECONDS + 2) * 1000)
       })
 
-      // Rounds 1 and 2 let the clock run out in silence - the host decides
-      // what happens next, and the music is left to end itself.
+      // Rounds 1 and 2 let the clock run out in silence - there is nothing to
+      // announce, and the music is left to end itself.
       expect(audioSince()).toEqual([])
+
+      // The chance has gone with the time: the buzz is closed, and all the
+      // host is left with is handing the question to the opposition.
+      const buzz = screen.getByRole('button', { name: /out of time$/i })
+      expect(buzz.hasAttribute('disabled')).toBe(true)
+      expect(screen.getByRole('button', { name: /out of time \/ pass/i })).toBeDefined()
     } finally {
       vi.useRealTimers()
     }

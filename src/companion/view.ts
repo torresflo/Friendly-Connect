@@ -135,6 +135,9 @@ function clueSetBuzzer(clueSet: ClueSetState, slot: Slot, total: number): Device
   if (stage.revealed === 0) {
     return { ...base, armed: false, reason: 'Wait for the first clue' }
   }
+  if (clueSet.secondsLeft <= 0) {
+    return { ...base, armed: false, reason: "Time's up" }
+  }
   return { ...base, armed: true, reason: null }
 }
 

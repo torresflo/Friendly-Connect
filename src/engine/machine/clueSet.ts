@@ -11,8 +11,9 @@ import type { ClueSetState, MatchAction, TeamIndex } from './types'
  *   picking -> revealing -> buzzed -> [bonus] -> answer -> picking
  *
  * Six puzzles, three per team, turns alternating. The clock starts on the
- * first clue and its expiry decides nothing on its own - a team that runs out
- * of time can still buzz until the host passes the question on.
+ * first clue and the team's chance ends with it: once the time is gone there
+ * is no buzz to be had, and all the host can do is put the rest of the board
+ * up and hand the question to the opposition.
  *
  * Points can only be given at the buzz. The active team buzzes once, which
  * freezes the clock and the question's value at however many clues are up;
@@ -107,8 +108,10 @@ export function clueSetReducer(
 
     case 'BUZZ': {
       // One shot: only the team whose question this is, only while clues are
-      // on the board, and only before anyone has buzzed.
+      // on the board, only before anyone has buzzed - and only while there is
+      // time left. The clock running out ends the team's chance at it.
       if (stage.kind !== 'revealing' || stage.revealed === 0) return { state }
+      if (state.secondsLeft <= 0) return { state }
       if (action.team !== state.activeTeam) return { state }
       return {
         state: {
