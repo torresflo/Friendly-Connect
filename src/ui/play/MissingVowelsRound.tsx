@@ -64,12 +64,6 @@ export function MissingVowelsRound({ state, dispatch, sound, setControls }: Roun
             hotkey: ' ',
             onPress: () => dispatch({ type: 'NEXT_CLUE' }),
           },
-          {
-            id: 'timer',
-            label: vowels.running ? 'Pause clock' : 'Resume clock',
-            hotkey: 't',
-            onPress: () => dispatch({ type: 'TOGGLE_TIMER' }),
-          },
         ]
 
       case 'buzzed':

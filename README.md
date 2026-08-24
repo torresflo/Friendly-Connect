@@ -31,10 +31,9 @@ Clock lengths are adjustable on the setup screen.
 
 | Key | Does |
 | --- | --- |
-| `Space` | Reveal the next clue / advance |
+| `Space` | Reveal the next clue / put the wall up / advance |
 | `1`–`6` | Pick a hieroglyph |
 | `C` / `X` | Correct / wrong |
-| `T` | Start or pause the clock |
 | `A` / `L` | Team A / Team B buzzer |
 | `F` | Full screen |
 | `H` | Hide the host bar for a clean projection |

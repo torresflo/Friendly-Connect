@@ -383,6 +383,7 @@ describe('a full match', () => {
     // Wall: team 0 takes the Lion and solves it perfectly (10), team 1 gets
     // the Water, solves nothing, but names every connection (4).
     state = matchReducer(state, { type: 'PICK_WALL', glyph: 'lion' })
+    state = matchReducer(state, { type: 'REVEAL_WALL' })
     for (let group = 0; group < 3; group++) {
       for (const tileId of groupTileIds(game, 0, group)) {
         state = matchReducer(state, { type: 'SELECT_TILE', tileId })
@@ -394,8 +395,8 @@ describe('a full match', () => {
 
     state = matchReducer(state, { type: 'NEXT_WALL' })
     state = matchReducer(state, { type: 'PICK_WALL', glyph: 'water' })
-    // Nobody touches this wall, so the host starts the clock and lets it run out.
-    state = matchReducer(state, { type: 'TOGGLE_TIMER' })
+    // Nobody touches this wall - it goes up, and the clock runs out on it.
+    state = matchReducer(state, { type: 'REVEAL_WALL' })
     for (let i = 0; i < state.settings.wallSeconds; i++) {
       state = matchReducer(state, { type: 'TICK' })
     }

@@ -22,6 +22,7 @@ function atWall(): MatchState {
   return run(started(), [
     { type: 'GO_TO_ROUND', round: 'wall', firstTeam: 0 },
     { type: 'PICK_WALL', glyph: 'lion' },
+    { type: 'REVEAL_WALL' },
   ])
 }
 

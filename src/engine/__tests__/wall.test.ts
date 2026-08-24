@@ -16,9 +16,12 @@ function apply(state: WallRoundState, actions: MatchAction[]): WallRoundState {
   return actions.reduce((current, action) => wallReducer(current, action, game).state, state)
 }
 
-/** Team 0 on the Lion, past the picker and ready to solve. */
+/** Team 0 on the Lion, past the picker and with the wall up. */
 function freshWall(): WallRoundState {
-  return apply(initWall(0, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'lion' }])
+  return apply(initWall(0, WALL_SECONDS), [
+    { type: 'PICK_WALL', glyph: 'lion' },
+    { type: 'REVEAL_WALL' },
+  ])
 }
 
 /** Selects the four tiles of one real group, resolving it. */
@@ -48,9 +51,27 @@ describe('picking a wall', () => {
     expect(state.tiles).toEqual([])
   })
 
-  it('lays out the wall its glyph stands for', () => {
-    const lion = apply(initWall(0, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'lion' }])
-    const water = apply(initWall(1, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'water' }])
+  it('holds the board blank until the host reveals it', () => {
+    const picked = apply(initWall(0, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'lion' }])
+    expect(picked.stage).toBe('ready')
+    expect(picked.glyph).toBe('lion')
+    expect(picked.tiles).toEqual([])
+    expect(picked.running).toBe(false)
+
+    // A tile cannot be touched before there are any, and ticks do nothing.
+    const early = apply(picked, [{ type: 'TICK' }])
+    expect(early.secondsLeft).toBe(WALL_SECONDS)
+  })
+
+  it('lays out the wall its glyph stands for, once revealed', () => {
+    const lion = apply(initWall(0, WALL_SECONDS), [
+      { type: 'PICK_WALL', glyph: 'lion' },
+      { type: 'REVEAL_WALL' },
+    ])
+    const water = apply(initWall(1, WALL_SECONDS), [
+      { type: 'PICK_WALL', glyph: 'water' },
+      { type: 'REVEAL_WALL' },
+    ])
     expect(lion.stage).toBe('solving')
     expect(lion.tiles).toHaveLength(16)
     expect(lion.tiles.map((tile) => tile.text).sort()).toEqual(
@@ -73,7 +94,7 @@ describe('picking a wall', () => {
 
   it('holds the clock until a wall is picked', () => {
     const state = apply(initWall(0, WALL_SECONDS), [
-      { type: 'TOGGLE_TIMER' },
+      { type: 'REVEAL_WALL' },
       { type: 'TICK' },
     ])
     expect(state.running).toBe(false)
@@ -92,25 +113,14 @@ describe('wall setup', () => {
     expect(a).toEqual(b)
   })
 
-  it('does not start the clock until a tile is touched', () => {
-    const state = freshWall()
-    expect(state.running).toBe(false)
-    const started = wallReducer(
-      state,
-      { type: 'SELECT_TILE', tileId: state.tiles[0]!.id },
-      game,
-    ).state
-    expect(started.running).toBe(true)
+  it('starts the clock with the tiles', () => {
+    expect(freshWall().running).toBe(true)
   })
 
-  it('lets the host start the clock without touching a tile', () => {
-    const started = wallReducer(freshWall(), { type: 'TOGGLE_TIMER' }, game).state
-    expect(started.running).toBe(true)
-  })
-
-  it('ignores ticks while the clock has not been started', () => {
-    const state = wallReducer(freshWall(), { type: 'TICK' }, game).state
-    expect(state.secondsLeft).toBe(WALL_SECONDS)
+  it('puts the wall up only once', () => {
+    const again = wallReducer(freshWall(), { type: 'REVEAL_WALL' }, game).state
+    expect(again.tiles).toEqual(freshWall().tiles)
+    expect(again.stage).toBe('solving')
   })
 })
 
@@ -300,11 +310,9 @@ describe('whose wall it is', () => {
     const tileId = state.tiles[0]!.id
     const next = wallReducer(state, { type: 'SELECT_TILE', tileId, team: 1 }, game).state
 
+    // Refused outright: the tap leaves the wall exactly as it found it.
     expect(next.selected).toEqual([])
-    // The real teeth: a refused tap must not start the clock either, or the
-    // other team could burn a wall down without ever selecting anything.
-    expect(next.running).toBe(false)
-    expect(next.secondsLeft).toBe(WALL_SECONDS)
+    expect(next).toEqual(state)
   })
 
   it('treats a tap from the right team exactly like one with no team at all', () => {
@@ -324,7 +332,10 @@ describe('whose wall it is', () => {
   })
 
   it('lets the second team play their own wall', () => {
-    const state = apply(initWall(1, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'water' }])
+    const state = apply(initWall(1, WALL_SECONDS), [
+      { type: 'PICK_WALL', glyph: 'water' },
+      { type: 'REVEAL_WALL' },
+    ])
     const tileId = state.tiles[0]!.id
     const next = wallReducer(state, { type: 'SELECT_TILE', tileId, team: 1 }, game).state
     expect(next.selected).toEqual([tileId])

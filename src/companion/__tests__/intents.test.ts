@@ -23,6 +23,7 @@ function atWall(team: Slot = 0): MatchState {
   return run(started(), [
     { type: 'GO_TO_ROUND', round: 'wall', firstTeam: team },
     { type: 'PICK_WALL', glyph: 'lion' },
+    { type: 'REVEAL_WALL' },
   ])
 }
 
@@ -200,6 +201,10 @@ describe('agreement with the engine', () => {
       ['bonus', run(revealing(), [{ type: 'WRONG' }])],
       ['answer', run(revealing(), [{ type: 'BUZZ', team: 0 }, { type: 'CORRECT' }])],
       ['wall picking', run(started(), [{ type: 'GO_TO_ROUND', round: 'wall', firstTeam: 0 }])],
+      ['wall picked, not yet up', run(started(), [
+        { type: 'GO_TO_ROUND', round: 'wall', firstTeam: 0 },
+        { type: 'PICK_WALL', glyph: 'lion' },
+      ])],
       ['wall solving', atWall()],
       ['wall part solved', solved],
       ['vowels category', run(started(), [{ type: 'GO_TO_ROUND', round: 'missingVowels' }])],

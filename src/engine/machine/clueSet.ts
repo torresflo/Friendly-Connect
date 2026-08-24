@@ -132,11 +132,6 @@ export function clueSetReducer(
       }
     }
 
-    case 'TOGGLE_TIMER': {
-      if (stage.kind !== 'revealing' || state.secondsLeft <= 0) return { state }
-      return { state: { ...state, running: !state.running } }
-    }
-
     case 'CORRECT': {
       if (stage.kind === 'buzzed') {
         // The value was fixed when they buzzed, not when the host ruled.

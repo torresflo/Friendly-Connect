@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
-import { glyphLabel, WALL_GLYPHS } from '@/engine/glyphs'
+import { WALL_GLYPHS } from '@/engine/glyphs'
 import { connectionRevealed, livesLeft, looseTiles, wallFor } from '@/engine/machine/wall'
 import { WALL_LIVES } from '@/engine/scoring'
 import type { WallGroup } from '@/engine/schema'
 import { GlyphButton } from '../components/Glyph'
 import { useHostControls, type HostControl } from './HostBar'
-import { Countdown } from './Scoreboard'
 import type { RoundProps } from '../routes/Play'
 import styles from './WallRound.module.css'
 
 /**
  * Round 3. It opens on the Lion and the Water: the team picks one and that is
- * the wall they get. The grid then reflows as groups are resolved - solved
- * rows lock to the top in their own colour, the rest stay loose below.
+ * the wall they get. The board stays blank until the host puts the tiles up,
+ * all sixteen together, which is also when the clock starts. The grid then
+ * reflows as groups are resolved - solved rows lock to the top in their own
+ * colour, the rest stay loose below.
  *
  * Nothing is given away when the wall stops. The connections arrive one at a
  * time, on the same plate rounds 1 and 2 put their answers on, as the host
@@ -53,15 +54,20 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
       return [{ id: 'pick-hint', label: 'Pick a wall (1-2)', disabled: true, onPress: () => {} }]
     }
 
-    if (wall.stage === 'solving') {
+    if (wall.stage === 'ready') {
       return [
         {
-          id: 'timer',
-          label: wall.running ? 'Pause clock' : 'Start clock',
-          hotkey: 't',
-          tone: wall.running ? 'plain' : 'primary',
-          onPress: () => dispatch({ type: 'TOGGLE_TIMER' }),
+          id: 'reveal-wall',
+          label: 'Reveal the wall',
+          hotkey: ' ',
+          tone: 'primary',
+          onPress: () => dispatch({ type: 'REVEAL_WALL' }),
         },
+      ]
+    }
+
+    if (wall.stage === 'solving') {
+      return [
         {
           id: 'clear',
           label: 'Clear selection',
@@ -144,33 +150,25 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
   const lives = livesLeft(wall)
   const loose = looseTiles(wall)
   const showConnections = state.testMode
+  // The board before it is up: one blank slot per clue on the wall behind it,
+  // so the grid is already the right shape when the tiles arrive.
+  const blanks = wall.stage === 'ready' ? wallData.groups.flatMap((group) => group.clues) : []
 
   return (
     <div className={styles.round}>
-      <div className={styles.top}>
-        <p className={styles.who}>
-          <strong>{state.teams[wall.team].name}</strong>
-          <span className="faint">
-            {wall.glyph && ` · the ${glyphLabel(wall.glyph)}`} · wall {wall.team + 1} of 2
-          </span>
+      {lives !== null && wall.stage === 'solving' && (
+        <p className={styles.lives} aria-label={`${lives} lives left`}>
+          {Array.from({ length: WALL_LIVES }, (_, i) => (
+            <span key={i} className={styles.life} data-spent={i >= lives || undefined} />
+          ))}
         </p>
-
-        {lives !== null && wall.stage === 'solving' && (
-          <p className={styles.lives} aria-label={`${lives} lives left`}>
-            {Array.from({ length: WALL_LIVES }, (_, i) => (
-              <span key={i} className={styles.life} data-spent={i >= lives || undefined} />
-            ))}
-          </p>
-        )}
-
-        <Countdown
-          seconds={wall.secondsLeft}
-          running={wall.running}
-          total={state.settings.wallSeconds}
-        />
-      </div>
+      )}
 
       <div className={styles.grid}>
+        {blanks.map((_, index) => (
+          <div key={`blank-${index}`} className={styles.tile} data-hidden />
+        ))}
+
         {wall.solved.map((solved, row) => {
           const entry = groupsById.get(solved.groupId)
           return solved.tileIds.map((tileId) => {
@@ -206,7 +204,7 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
         ))}
       </div>
 
-      {wall.stage === 'naming' && <Naming state={state} wall={wall} groupsById={groupsById} />}
+      {wall.stage === 'naming' && <Naming wall={wall} groupsById={groupsById} />}
 
       {wall.stage === 'done' && (
         <div className={styles.result}>
@@ -233,18 +231,15 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
  * on the same plate rounds 1 and 2 use, directly under the wall.
  */
 function Naming({
-  state,
   wall,
   groupsById,
 }: {
-  state: RoundProps['state']
   wall: NonNullable<RoundProps['state']['wall']>
   groupsById: Map<string, { group: WallGroup; index: number }>
 }) {
   const groupId = wall.namingOrder[wall.namingIndex]
   const entry = groupId ? groupsById.get(groupId) : undefined
   const wasResolved = wall.namingIndex < wall.solved.length
-  const team = state.teams[wall.team].name
 
   return (
     <div className={styles.naming}>
@@ -253,18 +248,11 @@ function Naming({
         {!wasResolved && ' · not resolved'}
       </p>
 
-      {wall.namingRevealed ? (
-        <>
-          <div className="answer-plate">
-            <p className="answer-plate__text">{entry?.group.connection}</p>
-            <p className={`muted ${styles.namingClues}`}>
-              {entry?.group.clues.join(' · ')}
-            </p>
-          </div>
-          <p className="faint">{team} — did they get it?</p>
-        </>
-      ) : (
-        <p className="faint">Ask {team} for it, then show it.</p>
+      {wall.namingRevealed && (
+        <div className="answer-plate">
+          <p className="answer-plate__text">{entry?.group.connection}</p>
+          <p className={`muted ${styles.namingClues}`}>{entry?.group.clues.join(' · ')}</p>
+        </div>
       )}
     </div>
   )

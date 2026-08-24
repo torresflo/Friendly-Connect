@@ -36,22 +36,13 @@
   padding: clamp(0.75rem, 2vw, 2rem);
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.who {
-  flex: 1;
-  font-size: clamp(0.95rem, 1.8vw, 1.3rem);
-}
-
 /* ---------------------------------------------------------------- lives */
 
+/* The only thing above the grid - the round's name and its clock are in the
+   board header, where rounds 1 and 2 keep theirs. */
 .lives {
   display: flex;
+  justify-content: center;
   gap: 0.4rem;
 }
 
@@ -110,6 +101,15 @@ button.tile:hover:not(:disabled) {
 }
 
 button.tile:disabled {
+  cursor: default;
+}
+
+/* A tile that is not up yet: the slot, in the same language an unrevealed
+   clue card speaks in rounds 1 and 2. */
+.tile[data-hidden] {
+  border: 1px dashed var(--c-card-empty-border);
+  background: var(--c-card-empty-bg);
+  box-shadow: none;
   cursor: default;
 }
 

@@ -77,7 +77,7 @@ export type SolvedGroup = {
   tileIds: string[]
 }
 
-export type WallStage = 'picking' | 'solving' | 'naming' | 'done'
+export type WallStage = 'picking' | 'ready' | 'solving' | 'naming' | 'done'
 
 export type WallRoundState = {
   /** Whose wall this is. Team 0 plays first, then team 1. */
@@ -90,7 +90,11 @@ export type WallRoundState = {
   glyph: GlyphId | null
   /** Hieroglyphs the other team has already taken. */
   taken: GlyphId[]
-  /** Empty until a wall is picked. */
+  /**
+   * Empty until the wall is revealed. Picking a hieroglyph only chooses which
+   * wall it will be - the sixteen tiles are laid out when the host puts them
+   * up, the way rounds 1 and 2 hold their clues back.
+   */
   tiles: WallTile[]
   selected: string[]
   /** In the order the team resolved them. */
@@ -180,7 +184,6 @@ export type MatchAction =
   | { type: 'START_MATCH'; firstTeam: TeamIndex }
   /* clocks - the UI ticks, the engine owns the consequences */
   | { type: 'TICK' }
-  | { type: 'TOGGLE_TIMER' }
   /* rounds 1 & 2 */
   | { type: 'PICK_GLYPH'; glyph: GlyphId }
   | { type: 'REVEAL_NEXT' }
@@ -190,6 +193,8 @@ export type MatchAction =
   | { type: 'NEXT_QUESTION' }
   /* round 3 */
   | { type: 'PICK_WALL'; glyph: GlyphId }
+  /** Puts all sixteen tiles up at once and starts the clock. */
+  | { type: 'REVEAL_WALL' }
   /*
    * `team` says whose hands these are. A companion device fills it in so the
    * wall can refuse the team whose wall it is not; the host omits it and is

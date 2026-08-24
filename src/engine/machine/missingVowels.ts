@@ -108,11 +108,6 @@ export function vowelsReducer(
       }
     }
 
-    case 'TOGGLE_TIMER': {
-      if (state.stage !== 'playing' || state.secondsLeft <= 0) return { state }
-      return { state: { ...state, running: !state.running } }
-    }
-
     case 'BUZZ': {
       if (state.stage !== 'playing') return { state }
       if (state.lockedOut.includes(action.team)) return { state }

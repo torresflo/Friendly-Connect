@@ -184,6 +184,9 @@ describe('the wall on the phone', () => {
     await flush()
     fireEvent.keyDown(window, { key: '1' })
     await flush()
+    // The wall is picked but not up; the host puts the tiles on the board.
+    fireEvent.keyDown(window, { key: ' ' })
+    await flush()
   }
 
   it('puts sixteen tiles in the hands of the team whose wall it is', async () => {

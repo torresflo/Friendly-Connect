@@ -138,6 +138,14 @@ export function Play({
             total={state.settings.clueSetSeconds}
           />
         )}
+        {/* The wall's clock hangs in the same place, on the round's own line. */}
+        {state.wall && state.wall.stage !== 'picking' && (
+          <Countdown
+            seconds={state.wall.secondsLeft}
+            running={state.wall.running}
+            total={state.settings.wallSeconds}
+          />
+        )}
       </header>
 
       <main className={styles.stage} data-scroll={state.phase === 'setup' || undefined}>

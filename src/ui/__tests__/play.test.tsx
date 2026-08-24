@@ -222,10 +222,11 @@ describe('the connecting wall', () => {
     }
   }
 
-  /** Reaches the wall and takes the Lion, the sample game's first wall. */
+  /** Reaches the wall, takes the Lion and puts its sixteen tiles up. */
   function skipToWall() {
     reachWall()
     fireEvent.keyDown(window, { key: '1' })
+    fireEvent.keyDown(window, { key: ' ' }) // reveal the wall
   }
 
   it('holds on the two walls until the team picks one', () => {
@@ -237,12 +238,17 @@ describe('the connecting wall', () => {
     expect(screen.getAllByRole('button', { name: /^(Lion|Water)$/ })).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: 'Lion' }))
+    // Picked, but not up: the board waits for the host like a clue card does.
+    expect(screen.queryByText('Revolver')).toBeNull()
+
+    fireEvent.keyDown(window, { key: ' ' })
     expect(screen.getByText('Revolver')).toBeDefined()
   })
 
   it('leaves the second team only the wall the first did not take', () => {
     reachWall()
     fireEvent.click(screen.getByRole('button', { name: 'Water' }))
+    fireEvent.keyDown(window, { key: ' ' }) // reveal the wall
     // Solve it outright, name all four, then hand over.
     for (const group of WALL_GROUPS[1]!) {
       for (const clue of group) {
@@ -356,6 +362,7 @@ describe('missing vowels', () => {
     for (const [index, groups] of WALL_GROUPS.entries()) {
       // Team A takes the Lion, so Team B is left with the Water.
       fireEvent.keyDown(window, { key: String(index + 1) })
+      fireEvent.keyDown(window, { key: ' ' }) // reveal the wall
       for (const group of groups) {
         for (const clue of group) {
           fireEvent.click(screen.getByRole('button', { name: clue }))
@@ -396,6 +403,7 @@ describe('test mode', () => {
   it('opens the wall without playing rounds 1 and 2', () => {
     launch(/connecting wall/i)
     click(/^Lion$/)
+    click(/reveal the wall/i)
     expect(screen.getByText('Revolver')).toBeDefined()
     expect(screen.getByLabelText('Team A score').textContent).toBe('0')
   })
@@ -408,6 +416,7 @@ describe('test mode', () => {
   it('shows every connection on the wall while it is still being solved', () => {
     launch(/connecting wall/i)
     click(/^Lion$/)
+    click(/reveal the wall/i)
     for (const connection of WALL_CONNECTIONS) {
       expect(screen.getAllByText(connection)).toHaveLength(4)
     }
@@ -416,6 +425,7 @@ describe('test mode', () => {
   it('changes no rule: a wrong four still fails to lock', () => {
     launch(/connecting wall/i)
     click(/^Lion$/)
+    click(/reveal the wall/i)
     for (const clue of ['Revolver', 'Navy', 'Bowline', 'Baltic']) {
       fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${clue}`) }))
     }

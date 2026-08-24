@@ -257,7 +257,8 @@ export function deviceView(state: MatchState, slot: Slot): DeviceView {
     const wall = wallView(state.wall, slot, settings.wallSeconds)
     // Once the wall stops, the host reveals connections one at a time and the
     // board is stale - so even its owner is put back to watching.
-    const playable = wall.yours && (state.wall.stage === 'solving' || state.wall.stage === 'picking')
+    const playable =
+      wall.yours && state.wall.stage !== 'naming' && state.wall.stage !== 'done'
     return {
       ...common,
       yourTurn: state.wall.team === slot,

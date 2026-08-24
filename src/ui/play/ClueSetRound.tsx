@@ -21,7 +21,7 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
   /*
    * The theme belongs to the question, not the round: it starts with the first
    * clue - the same moment the clock does - and follows the clock from there,
-   * so pausing the clock pauses the music too.
+   * so whatever stops the clock stops the music too.
    */
   const round = clueSet?.round
   const glyph =
@@ -85,12 +85,6 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
             tone: 'danger',
             disabled: stage.revealed === 0,
             onPress: () => dispatch({ type: 'WRONG' }),
-          },
-          {
-            id: 'timer',
-            label: clueSet.running ? 'Pause clock' : 'Start clock',
-            hotkey: 't',
-            onPress: () => dispatch({ type: 'TOGGLE_TIMER' }),
           },
         ]
       }

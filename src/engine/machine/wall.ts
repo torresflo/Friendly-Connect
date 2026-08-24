@@ -7,16 +7,20 @@ import type { MatchAction, SolvedGroup, TeamIndex, WallRoundState, WallTile } fr
 /**
  * Round 3, the Connecting Wall. There are two walls and two teams.
  *
- *   picking -> solving -> naming -> done
+ *   picking -> ready -> solving -> naming -> done
  *
  * Picking: the team chooses the Lion or the Water, and that is the wall they
  * get. The team that plays second is offered the same two with the first
  * team's choice already taken.
  *
+ * Ready: the wall is chosen but the board is still blank. The tiles go up all
+ * at once when the host reveals them, and the clock starts with them - the
+ * same beat rounds 1 and 2 put their first clue on.
+ *
  * While solving: pick four tiles and they are checked automatically. Wrong
  * attempts are free until two groups are resolved; after that the team has
  * three lives. Resolving the third group resolves the fourth for free.
- * The clock starts on the first tile touched and freezes the wall on expiry.
+ * The clock freezes the wall on expiry.
  *
  * Then naming: nothing is given away when the wall stops. The host reveals
  * one connection at a time and marks it before moving to the next.
@@ -73,7 +77,7 @@ export function wallFor(state: WallRoundState, game: GameFile): Wall | null {
  * ones already marked plus, once the host has shown it, the one up now.
  */
 export function connectionRevealed(state: WallRoundState, groupId: string): boolean {
-  if (state.stage === 'picking' || state.stage === 'solving') return false
+  if (state.stage !== 'naming' && state.stage !== 'done') return false
   const index = state.namingOrder.indexOf(groupId)
   if (index === -1) return false
   return index < state.namingIndex || (index === state.namingIndex && state.namingRevealed)
@@ -179,9 +183,18 @@ export function wallReducer(
       if (state.taken.includes(action.glyph)) return { state }
       const wall = game.rounds.walls[wallIndexForGlyph(action.glyph)]
       if (!wall) return { state }
-      return {
-        state: { ...state, glyph: action.glyph, tiles: buildTiles(wall), stage: 'solving' },
-      }
+      // The glyph picks the wall; it does not put it up. Nothing is on the
+      // board and no clock is running until the host reveals it.
+      return { state: { ...state, glyph: action.glyph, stage: 'ready' } }
+    }
+
+    case 'REVEAL_WALL': {
+      if (state.stage !== 'ready') return { state }
+      const wall = wallFor(state, game)
+      if (!wall) return { state }
+      // All sixteen at once - there is no reading a wall one tile at a time -
+      // and the clock goes with them.
+      return { state: { ...state, tiles: buildTiles(wall), stage: 'solving', running: true } }
     }
 
     case 'SELECT_TILE': {
@@ -202,10 +215,11 @@ export function wallReducer(
       }
       if (state.selected.length >= 4) return { state }
 
+      // The clock has been running since the reveal; touching a tile only
+      // ever adds to the selection.
       const selected = [...state.selected, action.tileId]
-      // The clock starts the moment the team first touches the wall.
-      const started: WallRoundState = { ...state, selected, running: true }
-      return { state: selected.length === 4 ? checkSelection(started) : started }
+      const next: WallRoundState = { ...state, selected }
+      return { state: selected.length === 4 ? checkSelection(next) : next }
     }
 
     case 'CLEAR_SELECTION':
@@ -218,11 +232,6 @@ export function wallReducer(
       if (secondsLeft > 0) return { state: { ...state, secondsLeft } }
       // Out of time: whatever was resolved stands, and naming begins.
       return { state: beginNaming({ ...state, secondsLeft: 0 }, true) }
-    }
-
-    case 'TOGGLE_TIMER': {
-      if (state.stage !== 'solving' || state.frozen || state.secondsLeft <= 0) return { state }
-      return { state: { ...state, running: !state.running } }
     }
 
     case 'REVEAL_CONNECTION': {
