@@ -106,5 +106,3 @@ npm run dev:phones   # LAN + https, for team devices
 ```
 
 `node scripts/build-sample.mjs` regenerates the bundled sample game.
-
-See [CLAUDE.md](CLAUDE.md) for how the code is organised.
