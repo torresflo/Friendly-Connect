@@ -14,7 +14,10 @@ export function Clock({
   total: number
   running: boolean
 }) {
-  const fraction = total > 0 ? Math.max(0, Math.min(1, secondsLeft / total)) : 0
+  // The share of the clock already spent, matching the host's points plate:
+  // empty as the question opens, full as the clock reads zero.
+  const spent = total > 0 ? total - secondsLeft : 0
+  const fraction = total > 0 ? Math.max(0, Math.min(1, spent / total)) : 0
 
   return (
     <div className={styles.clock} data-running={running || undefined}>

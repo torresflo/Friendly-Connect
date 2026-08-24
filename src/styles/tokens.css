@@ -237,7 +237,9 @@
   --c-buzzer-live-a: var(--c-team-a);
   --c-buzzer-live-b: var(--c-team-b);
   --c-buzzer-dead: color-mix(in srgb, var(--c-surface-3) 88%, var(--c-text-faint));
-  --c-buzzer-dead-text: var(--c-text-dim);
+  /* The dead plate is a mid blue, so its label has to be lighter than the
+     page's dim text or it sinks into it. */
+  --c-buzzer-dead-text: color-mix(in srgb, var(--c-on-accent) 90%, var(--c-buzzer-dead));
   --c-buzzer-text: var(--c-on-accent);
   --c-buzzer-held: var(--c-good);
   --c-buzzer-rejected: var(--c-danger);
