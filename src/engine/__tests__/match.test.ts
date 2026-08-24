@@ -15,6 +15,18 @@ function start(): MatchState {
   return matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 0 })
 }
 
+/** Shows each of the wall's four connections in turn and marks it right. */
+function nameEveryConnection(state: MatchState): MatchState {
+  let next = state
+  for (let i = 0; i < 4; i++) {
+    next = run(next, [
+      { type: 'REVEAL_CONNECTION' },
+      { type: 'NAME_VERDICT', correct: true },
+    ])
+  }
+  return next
+}
+
 describe('match setup', () => {
   it('starts in setup with both teams on zero', () => {
     const state = initMatch(game)
@@ -234,17 +246,22 @@ describe('round transitions', () => {
     expect(state.clueSet?.activeTeam).toBe(1)
   })
 
-  it('moves on to the wall after Sequences', () => {
+  it('moves on to the wall after Sequences, with a wall still to pick', () => {
     const state = playOutClueSet(playOutClueSet(start()))
     expect(state.phase).toBe('wall')
     expect(state.wall?.team).toBe(0)
+    expect(state.wall?.stage).toBe('picking')
+    expect(state.wall?.taken).toEqual([])
   })
 
   it('plays the second wall before moving to Missing Vowels', () => {
     let state = playOutClueSet(playOutClueSet(start()))
+    state = matchReducer(state, { type: 'PICK_WALL', glyph: 'water' })
     state = matchReducer(state, { type: 'NEXT_WALL' })
     expect(state.phase).toBe('wall')
     expect(state.wall?.team).toBe(1)
+    // Whatever the first team took is off the board for the second.
+    expect(state.wall?.taken).toEqual(['water'])
 
     state = matchReducer(state, { type: 'NEXT_WALL' })
     expect(state.phase).toBe('missingVowels')
@@ -363,28 +380,26 @@ describe('a full match', () => {
     expect(state.phase).toBe('wall')
     expect(state.teams[1].score).toBe(9)
 
-    // Wall: team 0 solves it perfectly (10), team 1 solves nothing but names
-    // every connection (4).
+    // Wall: team 0 takes the Lion and solves it perfectly (10), team 1 gets
+    // the Water, solves nothing, but names every connection (4).
+    state = matchReducer(state, { type: 'PICK_WALL', glyph: 'lion' })
     for (let group = 0; group < 3; group++) {
       for (const tileId of groupTileIds(game, 0, group)) {
         state = matchReducer(state, { type: 'SELECT_TILE', tileId })
       }
     }
-    for (let i = 0; i < 4; i++) {
-      state = matchReducer(state, { type: 'NAME_VERDICT', correct: true })
-    }
+    state = nameEveryConnection(state)
     expect(state.wall?.awarded).toBe(10)
     expect(state.teams[0].score).toBe(28)
 
     state = matchReducer(state, { type: 'NEXT_WALL' })
+    state = matchReducer(state, { type: 'PICK_WALL', glyph: 'water' })
     // Nobody touches this wall, so the host starts the clock and lets it run out.
     state = matchReducer(state, { type: 'TOGGLE_TIMER' })
     for (let i = 0; i < state.settings.wallSeconds; i++) {
       state = matchReducer(state, { type: 'TICK' })
     }
-    for (let i = 0; i < 4; i++) {
-      state = matchReducer(state, { type: 'NAME_VERDICT', correct: true })
-    }
+    state = nameEveryConnection(state)
     expect(state.wall?.awarded).toBe(4)
     expect(state.teams[1].score).toBe(13)
 
@@ -444,7 +459,7 @@ describe('test mode', () => {
     expect(sequences.clueSet?.activeTeam).toBe(1)
   })
 
-  it('opens the second wall directly, and finishing it moves on', () => {
+  it("opens the second team's wall directly, and finishing it moves on", () => {
     let state = matchReducer(initMatch(game), { type: 'SET_TEST_MODE', enabled: true })
     state = matchReducer(state, { type: 'GO_TO_ROUND', round: 'wall', firstTeam: 1 })
     expect(state.wall?.team).toBe(1)

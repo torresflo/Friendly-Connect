@@ -77,11 +77,20 @@ export type SolvedGroup = {
   tileIds: string[]
 }
 
-export type WallStage = 'solving' | 'naming' | 'done'
+export type WallStage = 'picking' | 'solving' | 'naming' | 'done'
 
 export type WallRoundState = {
   /** Whose wall this is. Team 0 plays first, then team 1. */
   team: TeamIndex
+  /**
+   * The hieroglyph the team picked, and so which of the two walls they play.
+   * Null while they are still choosing. The wall itself is looked up from it
+   * rather than stored, so editing the game file cannot leave a stale copy.
+   */
+  glyph: GlyphId | null
+  /** Hieroglyphs the other team has already taken. */
+  taken: GlyphId[]
+  /** Empty until a wall is picked. */
   tiles: WallTile[]
   selected: string[]
   /** In the order the team resolved them. */
@@ -104,6 +113,11 @@ export type WallRoundState = {
    */
   namingOrder: string[]
   namingIndex: number
+  /**
+   * Whether the connection now up for naming is on the board. Nothing is
+   * given away when the wall stops - the host reveals one at a time.
+   */
+  namingRevealed: boolean
   namingResults: boolean[]
   /** Points this wall was worth, filled in when `stage` becomes 'done'. */
   awarded: number | null
@@ -175,8 +189,10 @@ export type MatchAction =
   | { type: 'WRONG' }
   | { type: 'NEXT_QUESTION' }
   /* round 3 */
+  | { type: 'PICK_WALL'; glyph: GlyphId }
   | { type: 'SELECT_TILE'; tileId: string }
   | { type: 'CLEAR_SELECTION' }
+  | { type: 'REVEAL_CONNECTION' }
   | { type: 'NAME_VERDICT'; correct: boolean }
   | { type: 'NEXT_WALL' }
   /* round 4 */

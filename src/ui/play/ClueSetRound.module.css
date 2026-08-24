@@ -141,34 +141,8 @@
   }
 }
 
-/*
- * The answer arrives as a dark plate - the ink colour, filled in - so the
- * room sees it land. The notes under it are a global class written in the
- * board's ink, so the panel repoints that role rather than overriding it.
- */
-.answer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  padding: clamp(0.75rem, 2vh, 1.25rem);
-  border-radius: var(--radius);
-  background: var(--c-answer-bg);
-  box-shadow: var(--shadow-plate);
-  color: var(--c-answer-text);
-  text-align: center;
-  animation: rise var(--t-med) ease-out both;
-
-  --c-text-dim: var(--c-answer-text-dim);
-}
-
-.answerText {
-  font-family: var(--font-display);
-  font-size: clamp(1.2rem, 3vw, 2.2rem);
-  font-weight: 600;
-  text-wrap: balance;
-}
-
+/* The answer plate itself is `.answer-plate`, in app.css - the wall uses the
+   same one. Only the notes line under it is this round's. */
 .notes {
   font-size: 0.9rem;
   max-width: 50rem;

@@ -241,8 +241,8 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
         </div>
 
         {revealAnswer && (
-          <div className={styles.answer}>
-            <p className={styles.answerText}>{puzzle.answer}</p>
+          <div className="answer-plate">
+            <p className="answer-plate__text">{puzzle.answer}</p>
             {puzzle.notes && <p className={`muted ${styles.notes}`}>{puzzle.notes}</p>}
           </div>
         )}

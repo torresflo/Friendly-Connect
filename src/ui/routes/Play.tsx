@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { ROUND_THEME } from '@/assets/manifest'
-import { GLYPH_IDS } from '@/engine/glyphs'
+import { GLYPH_IDS, WALL_GLYPHS } from '@/engine/glyphs'
 import { initMatch, matchReducer, ROUND_TITLES } from '@/engine/machine/match'
 import type { MatchAction, MatchState, RoundId } from '@/engine/machine/types'
 import type { GameFile } from '@/engine/schema'
@@ -82,14 +82,20 @@ export function Play({ game, onExit }: { game: GameFile; onExit: () => void }) {
       if (control.hotkey && !control.disabled) map[control.hotkey] = control.onPress
     }
     // Glyph picking is positional, so bind it here rather than making the
-    // round declare six near-identical controls.
+    // round declare six near-identical controls. The wall picks the same way,
+    // from its own two.
     if (state.clueSet?.stage.kind === 'picking') {
       GLYPH_IDS.forEach((glyph, index) => {
         map[String(index + 1)] = () => dispatch({ type: 'PICK_GLYPH', glyph })
       })
     }
+    if (state.wall?.stage === 'picking') {
+      WALL_GLYPHS.forEach((glyph, index) => {
+        map[String(index + 1)] = () => dispatch({ type: 'PICK_WALL', glyph })
+      })
+    }
     return map
-  }, [controls, onExit, state.clueSet?.stage.kind, testMode, toggleFullscreen])
+  }, [controls, onExit, state.clueSet?.stage.kind, state.wall?.stage, testMode, toggleFullscreen])
 
   useHotkeys(hotkeys)
 

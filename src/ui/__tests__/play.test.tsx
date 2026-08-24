@@ -208,7 +208,7 @@ describe('the points plate fill', () => {
 
 describe('the connecting wall', () => {
   /** Fast-forwards past rounds 1 and 2 by playing every question out. */
-  function skipToWall() {
+  function reachWall() {
     render(<Play game={game} onExit={() => {}} />)
     click(/start the match/i)
     for (let round = 0; round < 2; round++) {
@@ -221,6 +221,40 @@ describe('the connecting wall', () => {
       }
     }
   }
+
+  /** Reaches the wall and takes the Lion, the sample game's first wall. */
+  function skipToWall() {
+    reachWall()
+    fireEvent.keyDown(window, { key: '1' })
+  }
+
+  it('holds on the two walls until the team picks one', () => {
+    reachWall()
+    expect(screen.getByText(/choose your wall/i)).toBeDefined()
+    expect(screen.queryByText('Revolver')).toBeNull()
+
+    // Two walls on offer, not the six hieroglyphs of rounds 1 and 2.
+    expect(screen.getAllByRole('button', { name: /^(Lion|Water)$/ })).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lion' }))
+    expect(screen.getByText('Revolver')).toBeDefined()
+  })
+
+  it('leaves the second team only the wall the first did not take', () => {
+    reachWall()
+    fireEvent.click(screen.getByRole('button', { name: 'Water' }))
+    // Solve it outright, name all four, then hand over.
+    for (const group of WALL_GROUPS[1]!) {
+      for (const clue of group) {
+        fireEvent.click(screen.getByRole('button', { name: clue }))
+      }
+    }
+    nameAllConnections()
+    fireEvent.keyDown(window, { key: ' ' })
+
+    expect(screen.getByRole('button', { name: 'Lion' }).hasAttribute('disabled')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Water' }).hasAttribute('disabled')).toBe(true)
+  })
 
   it('lays out sixteen tiles and locks a correct group', () => {
     skipToWall()
@@ -238,24 +272,55 @@ describe('the connecting wall', () => {
 
   it('reaches the naming stage and scores a perfect wall as 10', () => {
     skipToWall()
-    const groups = [
-      ['Revolver', 'Help!', 'Let It Be', 'Rubber Soul'],
-      ['Navy', 'Cobalt', 'Teal', 'Azure'],
-      ['Bowline', 'Reef', 'Windsor', 'Clove hitch'],
-    ]
-    for (const group of groups) {
+    for (const group of WALL_GROUPS[0]!) {
       for (const clue of group) {
         fireEvent.click(screen.getByRole('button', { name: clue }))
       }
     }
 
     expect(screen.getByText(/connection 1 of 4/i)).toBeDefined()
-    for (let i = 0; i < 4; i++) click(/connection correct/i)
+    nameAllConnections()
 
     expect(screen.getByText(/10 points to Team A/i)).toBeDefined()
     expect(screen.getByText(/perfect wall/i)).toBeDefined()
   })
+
+  it('keeps every connection back until the host shows it, one at a time', () => {
+    skipToWall()
+    for (const group of WALL_GROUPS[0]!) {
+      for (const clue of group) {
+        fireEvent.click(screen.getByRole('button', { name: clue }))
+      }
+    }
+
+    // The wall is solved, so nothing is left to work out - and nothing is up.
+    expect(screen.getByText(/connection 1 of 4/i)).toBeDefined()
+    for (const connection of WALL_CONNECTIONS) {
+      expect(screen.queryByText(connection)).toBeNull()
+    }
+    // No verdict to give until there is something on the board.
+    expect(screen.queryByRole('button', { name: /connection correct/i })).toBeNull()
+
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(screen.getAllByText(WALL_CONNECTIONS[0]!).length).toBeGreaterThan(0)
+    expect(screen.queryByText(WALL_CONNECTIONS[1]!)).toBeNull()
+
+    click(/connection correct/i)
+    expect(screen.getByText(/connection 2 of 4/i)).toBeDefined()
+    expect(screen.queryByText(WALL_CONNECTIONS[1]!)).toBeNull()
+  })
 })
+
+/** The four connections of the sample game's first wall, in group order. */
+const WALL_CONNECTIONS = ['Beatles albums', 'Shades of blue', 'Types of knot', '___ Sea']
+
+/** Shows each of the four connections in turn and marks it right. */
+function nameAllConnections() {
+  for (let i = 0; i < 4; i++) {
+    fireEvent.keyDown(window, { key: ' ' }) // show it
+    click(/connection correct/i)
+  }
+}
 
 /** The first three groups of each wall in the sample game. */
 const WALL_GROUPS = [
@@ -288,13 +353,15 @@ describe('missing vowels', () => {
     }
 
     // Solve both walls: three groups resolves the fourth and ends the stage.
-    for (const groups of WALL_GROUPS) {
+    for (const [index, groups] of WALL_GROUPS.entries()) {
+      // Team A takes the Lion, so Team B is left with the Water.
+      fireEvent.keyDown(window, { key: String(index + 1) })
       for (const group of groups) {
         for (const clue of group) {
           fireEvent.click(screen.getByRole('button', { name: clue }))
         }
       }
-      for (let i = 0; i < 4; i++) click(/connection correct/i)
+      nameAllConnections()
       fireEvent.keyDown(window, { key: ' ' }) // on to the next wall / round
     }
 
@@ -328,6 +395,7 @@ describe('test mode', () => {
 
   it('opens the wall without playing rounds 1 and 2', () => {
     launch(/connecting wall/i)
+    click(/^Lion$/)
     expect(screen.getByText('Revolver')).toBeDefined()
     expect(screen.getByLabelText('Team A score').textContent).toBe('0')
   })
@@ -339,13 +407,15 @@ describe('test mode', () => {
 
   it('shows every connection on the wall while it is still being solved', () => {
     launch(/connecting wall/i)
-    for (const connection of ['Beatles albums', 'Shades of blue', 'Types of knot', '___ Sea']) {
+    click(/^Lion$/)
+    for (const connection of WALL_CONNECTIONS) {
       expect(screen.getAllByText(connection)).toHaveLength(4)
     }
   })
 
   it('changes no rule: a wrong four still fails to lock', () => {
     launch(/connecting wall/i)
+    click(/^Lion$/)
     for (const clue of ['Revolver', 'Navy', 'Bowline', 'Baltic']) {
       fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${clue}`) }))
     }

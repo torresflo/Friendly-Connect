@@ -1,19 +1,25 @@
-﻿import { hashSeed, makeRng, shuffle } from '../rng'
+﻿import { WALL_GLYPHS, wallIndexForGlyph, type GlyphId } from '../glyphs'
+import { hashSeed, makeRng, shuffle } from '../rng'
 import { WALL_LIVES, wallLivesActive, wallScore } from '../scoring'
-import type { Wall } from '../schema'
+import type { GameFile, Wall } from '../schema'
 import type { MatchAction, SolvedGroup, TeamIndex, WallRoundState, WallTile } from './types'
 
 /**
- * Round 3, the Connecting Wall. Each team gets its own wall.
+ * Round 3, the Connecting Wall. There are two walls and two teams.
  *
- *   solving -> naming -> done
+ *   picking -> solving -> naming -> done
+ *
+ * Picking: the team chooses the Lion or the Water, and that is the wall they
+ * get. The team that plays second is offered the same two with the first
+ * team's choice already taken.
  *
  * While solving: pick four tiles and they are checked automatically. Wrong
  * attempts are free until two groups are resolved; after that the team has
  * three lives. Resolving the third group resolves the fourth for free.
  * The clock starts on the first tile touched and freezes the wall on expiry.
  *
- * Then naming: each group's connection is read out and the host marks it.
+ * Then naming: nothing is given away when the wall stops. The host reveals
+ * one connection at a time and marks it before moving to the next.
  */
 
 export function buildTiles(wall: Wall): WallTile[] {
@@ -26,10 +32,20 @@ export function buildTiles(wall: Wall): WallTile[] {
   return shuffle(tiles, makeRng(wall.layoutSeed || hashSeed(wall.id)))
 }
 
-export function initWall(wall: Wall, team: TeamIndex, seconds: number): WallRoundState {
+/**
+ * A wall before its hieroglyph is chosen. `taken` is what the other team has
+ * already had - empty for the team that picks first.
+ */
+export function initWall(
+  team: TeamIndex,
+  seconds: number,
+  taken: GlyphId[] = [],
+): WallRoundState {
   return {
     team,
-    tiles: buildTiles(wall),
+    glyph: null,
+    taken,
+    tiles: [],
     selected: [],
     solved: [],
     strikes: 0,
@@ -37,12 +53,30 @@ export function initWall(wall: Wall, team: TeamIndex, seconds: number): WallRoun
     running: false,
     shakeToken: 0,
     frozen: false,
-    stage: 'solving',
+    stage: 'picking',
     namingOrder: [],
     namingIndex: 0,
+    namingRevealed: false,
     namingResults: [],
     awarded: null,
   }
+}
+
+/** The wall the team picked, or null while they are still choosing. */
+export function wallFor(state: WallRoundState, game: GameFile): Wall | null {
+  if (state.glyph === null) return null
+  return game.rounds.walls[wallIndexForGlyph(state.glyph)] ?? null
+}
+
+/**
+ * Whether this group's connection is on the board. During naming that is the
+ * ones already marked plus, once the host has shown it, the one up now.
+ */
+export function connectionRevealed(state: WallRoundState, groupId: string): boolean {
+  if (state.stage === 'picking' || state.stage === 'solving') return false
+  const index = state.namingOrder.indexOf(groupId)
+  if (index === -1) return false
+  return index < state.namingIndex || (index === state.namingIndex && state.namingRevealed)
 }
 
 /** Lives left, or null while wrong attempts are still free. */
@@ -79,6 +113,7 @@ function beginNaming(state: WallRoundState, frozen: boolean): WallRoundState {
     stage: 'naming',
     namingOrder: [...solvedIds, ...remaining],
     namingIndex: 0,
+    namingRevealed: false,
     namingResults: [],
   }
 }
@@ -132,8 +167,23 @@ function checkSelection(state: WallRoundState): WallRoundState {
   return solved.length === 4 ? beginNaming(next, false) : next
 }
 
-export function wallReducer(state: WallRoundState, action: MatchAction): WallResult {
+export function wallReducer(
+  state: WallRoundState,
+  action: MatchAction,
+  game: GameFile,
+): WallResult {
   switch (action.type) {
+    case 'PICK_WALL': {
+      if (state.stage !== 'picking') return { state }
+      if (!WALL_GLYPHS.includes(action.glyph)) return { state }
+      if (state.taken.includes(action.glyph)) return { state }
+      const wall = game.rounds.walls[wallIndexForGlyph(action.glyph)]
+      if (!wall) return { state }
+      return {
+        state: { ...state, glyph: action.glyph, tiles: buildTiles(wall), stage: 'solving' },
+      }
+    }
+
     case 'SELECT_TILE': {
       if (state.stage !== 'solving' || state.frozen) return { state }
       const locked = new Set(state.solved.flatMap((group) => group.tileIds))
@@ -171,13 +221,20 @@ export function wallReducer(state: WallRoundState, action: MatchAction): WallRes
       return { state: { ...state, running: !state.running } }
     }
 
+    case 'REVEAL_CONNECTION': {
+      if (state.stage !== 'naming' || state.namingRevealed) return { state }
+      return { state: { ...state, namingRevealed: true } }
+    }
+
     case 'NAME_VERDICT': {
-      if (state.stage !== 'naming') return { state }
+      // The host marks what the room can see, so the verdict waits for the
+      // reveal rather than skipping past a connection nobody has read out.
+      if (state.stage !== 'naming' || !state.namingRevealed) return { state }
       const namingResults = [...state.namingResults, action.correct]
       const namingIndex = state.namingIndex + 1
 
       if (namingIndex < state.namingOrder.length) {
-        return { state: { ...state, namingResults, namingIndex } }
+        return { state: { ...state, namingResults, namingIndex, namingRevealed: false } }
       }
 
       // Connections score whether or not the team resolved that group - only

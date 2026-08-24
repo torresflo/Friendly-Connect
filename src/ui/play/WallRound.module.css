@@ -1,3 +1,33 @@
+/* ----------------------------------------------------------- wall picker */
+
+/*
+ * Two hieroglyphs, the Lion and the Water, standing for the two walls. Same
+ * shape as the round 1 and 2 picker with four fewer choices, so the buttons
+ * simply get more room.
+ */
+.picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  height: 100%;
+  padding: 1rem;
+}
+
+.prompt {
+  font-size: clamp(1.1rem, 2.5vw, 1.8rem);
+}
+
+.wallGlyphs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.6rem, 1.5vw, 1.25rem);
+  width: min(44rem, 100%);
+}
+
+/* ------------------------------------------------------------ the round */
+
 .round {
   display: flex;
   flex-direction: column;
@@ -121,7 +151,8 @@ button.tile:disabled {
 }
 
 .connection {
-  font-size: 0.7em;
+  /* Relative to the tile, but capped so the label never rivals the word. */
+  font-size: min(0.7em, 0.95rem);
   font-weight: 400;
   opacity: 0.85;
 }
@@ -154,28 +185,22 @@ button.tile:disabled {
 
 /* --------------------------------------------------------------- naming */
 
+/*
+ * A stack rather than a panel: the answer plate is the thing being looked at,
+ * so the rest is just a line above it and a line below.
+ */
 .naming {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
-  padding: clamp(0.6rem, 2vh, 1.1rem);
-  border: 1px solid var(--c-callout-border);
-  border-radius: var(--radius);
-  background: var(--c-callout-bg);
+  gap: 0.4rem;
   text-align: center;
 }
 
+/* The group's four clues, inside the plate under the connection. */
 .namingClues {
-  color: var(--c-text-dim);
   font-size: clamp(0.8rem, 1.4vw, 1rem);
-}
-
-.namingAnswer {
-  font-family: var(--font-display);
-  font-size: clamp(1.1rem, 2.6vw, 1.9rem);
-  font-weight: 600;
-  text-wrap: balance;
+  max-width: 50rem;
 }
 
 /* --------------------------------------------------------------- result */

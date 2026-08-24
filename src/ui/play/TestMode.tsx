@@ -90,7 +90,8 @@ export function TestModeBar({ state, dispatch }: Props) {
         </button>
       ))}
 
-      {/* The wall is two walls, and the second one is worth reaching directly. */}
+      {/* Round 3 is played twice, and the second turn is worth reaching
+          directly - each team picks its own wall once it gets there. */}
       {state.phase === 'wall' && (
         <button
           type="button"
@@ -103,7 +104,7 @@ export function TestModeBar({ state, dispatch }: Props) {
             })
           }
         >
-          {state.wall?.team === 0 ? 'Second wall' : 'First wall'}
+          {state.wall?.team === 0 ? `${state.teams[1].name}'s wall` : `${state.teams[0].name}'s wall`}
         </button>
       )}
 

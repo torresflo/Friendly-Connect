@@ -1,17 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { initWall, livesLeft, looseTiles, wallReducer } from '../machine/wall'
+import {
+  connectionRevealed,
+  initWall,
+  livesLeft,
+  looseTiles,
+  wallReducer,
+} from '../machine/wall'
 import type { MatchAction, WallRoundState } from '../machine/types'
 import { WALL_SECONDS } from '../scoring'
 import { groupTileIds, makeGame } from './fixture'
 
 const game = makeGame()
 
-function freshWall(): WallRoundState {
-  return initWall(game.rounds.walls[0], 0, WALL_SECONDS)
+function apply(state: WallRoundState, actions: MatchAction[]): WallRoundState {
+  return actions.reduce((current, action) => wallReducer(current, action, game).state, state)
 }
 
-function apply(state: WallRoundState, actions: MatchAction[]): WallRoundState {
-  return actions.reduce((current, action) => wallReducer(current, action).state, state)
+/** Team 0 on the Lion, past the picker and ready to solve. */
+function freshWall(): WallRoundState {
+  return apply(initWall(0, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'lion' }])
 }
 
 /** Selects the four tiles of one real group, resolving it. */
@@ -33,6 +40,47 @@ function wrongAttempt(state: WallRoundState): WallRoundState {
   )
 }
 
+describe('picking a wall', () => {
+  it('starts on the picker with nothing on the board', () => {
+    const state = initWall(0, WALL_SECONDS)
+    expect(state.stage).toBe('picking')
+    expect(state.glyph).toBeNull()
+    expect(state.tiles).toEqual([])
+  })
+
+  it('lays out the wall its glyph stands for', () => {
+    const lion = apply(initWall(0, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'lion' }])
+    const water = apply(initWall(1, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'water' }])
+    expect(lion.stage).toBe('solving')
+    expect(lion.tiles).toHaveLength(16)
+    expect(lion.tiles.map((tile) => tile.text).sort()).toEqual(
+      game.rounds.walls[0].groups.flatMap((group) => group.clues).sort(),
+    )
+    expect(water.tiles.map((tile) => tile.text).sort()).toEqual(
+      game.rounds.walls[1].groups.flatMap((group) => group.clues).sort(),
+    )
+  })
+
+  it('refuses a taken glyph, and one that stands for no wall at all', () => {
+    const taken = apply(initWall(1, WALL_SECONDS, ['lion']), [
+      { type: 'PICK_WALL', glyph: 'lion' },
+    ])
+    expect(taken.stage).toBe('picking')
+
+    const wrong = apply(initWall(0, WALL_SECONDS), [{ type: 'PICK_WALL', glyph: 'two-reeds' }])
+    expect(wrong.stage).toBe('picking')
+  })
+
+  it('holds the clock until a wall is picked', () => {
+    const state = apply(initWall(0, WALL_SECONDS), [
+      { type: 'TOGGLE_TIMER' },
+      { type: 'TICK' },
+    ])
+    expect(state.running).toBe(false)
+    expect(state.secondsLeft).toBe(WALL_SECONDS)
+  })
+})
+
 describe('wall setup', () => {
   it('lays out all sixteen tiles', () => {
     expect(freshWall().tiles).toHaveLength(16)
@@ -47,20 +95,21 @@ describe('wall setup', () => {
   it('does not start the clock until a tile is touched', () => {
     const state = freshWall()
     expect(state.running).toBe(false)
-    const started = wallReducer(state, {
-      type: 'SELECT_TILE',
-      tileId: state.tiles[0]!.id,
-    }).state
+    const started = wallReducer(
+      state,
+      { type: 'SELECT_TILE', tileId: state.tiles[0]!.id },
+      game,
+    ).state
     expect(started.running).toBe(true)
   })
 
   it('lets the host start the clock without touching a tile', () => {
-    const started = wallReducer(freshWall(), { type: 'TOGGLE_TIMER' }).state
+    const started = wallReducer(freshWall(), { type: 'TOGGLE_TIMER' }, game).state
     expect(started.running).toBe(true)
   })
 
   it('ignores ticks while the clock has not been started', () => {
-    const state = wallReducer(freshWall(), { type: 'TICK' }).state
+    const state = wallReducer(freshWall(), { type: 'TICK' }, game).state
     expect(state.secondsLeft).toBe(WALL_SECONDS)
   })
 })
@@ -79,7 +128,7 @@ describe('selection', () => {
   it('ignores tiles already locked into a resolved group', () => {
     const state = solveGroup(freshWall(), 0)
     const lockedId = groupTileIds(game, 0, 0)[0]!
-    const after = wallReducer(state, { type: 'SELECT_TILE', tileId: lockedId }).state
+    const after = wallReducer(state, { type: 'SELECT_TILE', tileId: lockedId }, game).state
     expect(after.selected).toEqual([])
   })
 })
@@ -134,7 +183,7 @@ describe('resolving', () => {
   it('keeps whatever was resolved when the clock runs out', () => {
     let state = solveGroup(freshWall(), 0)
     for (let i = 0; i < WALL_SECONDS; i++) {
-      state = wallReducer(state, { type: 'TICK' }).state
+      state = wallReducer(state, { type: 'TICK' }, game).state
     }
     expect(state.secondsLeft).toBe(0)
     expect(state.stage).toBe('naming')
@@ -144,19 +193,58 @@ describe('resolving', () => {
 
   it('names resolved groups first, then the ones left standing', () => {
     const state = solveGroup(freshWall(), 2)
-    const frozen = wallReducer(
-      { ...state, secondsLeft: 1 },
-      { type: 'TICK' },
-    ).state
+    const frozen = wallReducer({ ...state, secondsLeft: 1 }, { type: 'TICK' }, game).state
     expect(frozen.namingOrder).toHaveLength(4)
     expect(frozen.namingOrder[0]).toBe(game.rounds.walls[0].groups[2].id)
   })
 })
 
+describe('revealing the connections', () => {
+  /** One group resolved, then the clock kills it. */
+  function frozenWall(): WallRoundState {
+    const state = solveGroup(freshWall(), 0)
+    return wallReducer({ ...state, secondsLeft: 1 }, { type: 'TICK' }, game).state
+  }
+
+  it('gives nothing away when the wall stops', () => {
+    const state = frozenWall()
+    expect(state.namingRevealed).toBe(false)
+    for (const group of game.rounds.walls[0].groups) {
+      expect(connectionRevealed(state, group.id)).toBe(false)
+    }
+  })
+
+  it('shows the one up now, and no further', () => {
+    const state = wallReducer(frozenWall(), { type: 'REVEAL_CONNECTION' }, game).state
+    expect(connectionRevealed(state, state.namingOrder[0]!)).toBe(true)
+    expect(connectionRevealed(state, state.namingOrder[1]!)).toBe(false)
+  })
+
+  it('will not take a verdict on a connection nobody has seen', () => {
+    const skipped = wallReducer(frozenWall(), { type: 'NAME_VERDICT', correct: true }, game).state
+    expect(skipped.namingIndex).toBe(0)
+    expect(skipped.namingResults).toEqual([])
+  })
+
+  it('hides the next one again once a verdict is in', () => {
+    const state = apply(frozenWall(), [
+      { type: 'REVEAL_CONNECTION' },
+      { type: 'NAME_VERDICT', correct: true },
+    ])
+    expect(state.namingIndex).toBe(1)
+    expect(state.namingRevealed).toBe(false)
+    // The one just marked stays up; the one now due does not.
+    expect(connectionRevealed(state, state.namingOrder[0]!)).toBe(true)
+    expect(connectionRevealed(state, state.namingOrder[1]!)).toBe(false)
+  })
+})
+
 describe('naming and scoring', () => {
+  /** Every connection has to be shown before it can be marked. */
   function nameAll(state: WallRoundState, verdicts: boolean[]) {
     return verdicts.reduce(
-      (current, correct) => wallReducer(current, { type: 'NAME_VERDICT', correct }).state,
+      (current, correct) =>
+        apply(current, [{ type: 'REVEAL_CONNECTION' }, { type: 'NAME_VERDICT', correct }]),
       state,
     )
   }
@@ -183,15 +271,21 @@ describe('naming and scoring', () => {
   it('scores connections for groups the team never resolved', () => {
     // One group resolved, then the clock kills it: 1 group + 4 connections.
     let state = solveGroup(freshWall(), 0)
-    state = wallReducer({ ...state, secondsLeft: 1 }, { type: 'TICK' }).state
+    state = wallReducer({ ...state, secondsLeft: 1 }, { type: 'TICK' }, game).state
     state = nameAll(state, [true, true, true, true])
     expect(state.awarded).toBe(5)
   })
 
   it('awards the points to the team playing the wall', () => {
-    let state = initWall(game.rounds.walls[1], 1, WALL_SECONDS)
-    state = { ...state, stage: 'naming', namingOrder: ['a'], namingIndex: 0 }
-    const result = wallReducer(state, { type: 'NAME_VERDICT', correct: true })
+    let state = initWall(1, WALL_SECONDS)
+    state = {
+      ...state,
+      stage: 'naming',
+      namingOrder: ['a'],
+      namingIndex: 0,
+      namingRevealed: true,
+    }
+    const result = wallReducer(state, { type: 'NAME_VERDICT', correct: true }, game)
     expect(result.award?.team).toBe(1)
   })
 })

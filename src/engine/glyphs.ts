@@ -31,3 +31,14 @@ export function glyphLabel(id: GlyphId): string {
 export function glyphIndex(id: GlyphId): number {
   return GLYPH_IDS.indexOf(id)
 }
+
+/**
+ * Round 3's two walls, in file order: the first wall is the Lion, the second
+ * the Water. A team picks one and the other team plays whichever is left.
+ */
+export const WALL_GLYPHS: readonly GlyphId[] = ['lion', 'water']
+
+/** Which of the two walls a glyph stands for, or -1 if it stands for neither. */
+export function wallIndexForGlyph(id: GlyphId): number {
+  return WALL_GLYPHS.indexOf(id)
+}

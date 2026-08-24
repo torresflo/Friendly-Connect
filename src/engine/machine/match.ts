@@ -75,19 +75,17 @@ export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamInd
         wall: null,
         vowels: null,
       }
-    case 'wall': {
-      // Each team has its own wall, and `firstTeam` says whose is up. A real
-      // match always starts at team 0; test mode uses this to open the second
-      // wall without playing the first.
-      const wall = state.game.rounds.walls[firstTeam]
+    case 'wall':
+      // `firstTeam` says whose turn it is, not which wall they get - the team
+      // picks that. A real match always starts at team 0; test mode uses this
+      // to open the second team's turn without playing the first.
       return {
         ...state,
         phase: 'wall',
         clueSet: null,
-        wall: initWall(wall, firstTeam, state.settings.wallSeconds),
+        wall: initWall(firstTeam, state.settings.wallSeconds),
         vowels: null,
       }
-    }
     case 'missingVowels':
       return {
         ...state,
@@ -148,8 +146,9 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
     case 'NEXT_WALL': {
       if (state.phase !== 'wall' || state.wall === null) return state
       if (state.wall.team === 0) {
-        const secondWall = state.game.rounds.walls[1]
-        return { ...state, wall: initWall(secondWall, 1, state.settings.wallSeconds) }
+        // Whatever the first team took is off the board for the second.
+        const taken = state.wall.glyph === null ? [] : [state.wall.glyph]
+        return { ...state, wall: initWall(1, state.settings.wallSeconds, taken) }
       }
       return matchReducer(state, { type: 'NEXT_ROUND' })
     }
@@ -169,7 +168,7 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
   }
 
   if (state.wall !== null && state.phase === 'wall') {
-    const result = wallReducer(state.wall, action)
+    const result = wallReducer(state.wall, action, state.game)
     let next: MatchState = { ...state, wall: result.state }
     if (result.award) next = addScore(next, result.award.team, result.award.points)
     return next
