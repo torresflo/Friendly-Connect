@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Play } from '../routes/Play'
 import { timerFillFraction } from '../play/ClueSetRound'
 import { parseGameFile } from '@/storage/file'
 import { missingVowelsDisplay } from '@/engine/vowels'
 import { formatClock } from '@/engine/machine/match'
-import { CLUE_SET_SECONDS, MISSING_VOWELS_SECONDS } from '@/engine/scoring'
+import { CLUE_SET_SECONDS, MISSING_VOWELS_SECONDS, WALL_SECONDS } from '@/engine/scoring'
 import type { GameFile } from '@/engine/schema'
 
 /**
@@ -26,14 +26,41 @@ function loadSample(): GameFile {
 
 const game = loadSample()
 
+/**
+ * What the speakers were asked to do, oldest first: `play music45.mp3`,
+ * `pause buzzer.mp3`. jsdom implements neither method, so the stubs that keep
+ * useSound alive here double as the only window onto what it asked for.
+ */
+const audioLog: string[] = []
+
+function trackOf(element: HTMLMediaElement): string {
+  return element.src.split('/').pop() ?? ''
+}
+
+/** Reads the log and empties it, so each assertion covers one host action. */
+function audioSince(): string[] {
+  const entries = [...audioLog]
+  audioLog.length = 0
+  return entries
+}
+
 beforeAll(() => {
-  // jsdom implements neither, and useSound / useFullscreen touch both.
-  window.HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined)
-  window.HTMLMediaElement.prototype.pause = vi.fn()
+  window.HTMLMediaElement.prototype.play = vi.fn(function (this: HTMLMediaElement) {
+    audioLog.push(`play ${trackOf(this)}`)
+    return Promise.resolve()
+  })
+  window.HTMLMediaElement.prototype.pause = vi.fn(function (this: HTMLMediaElement) {
+    audioLog.push(`pause ${trackOf(this)}`)
+  })
   Object.defineProperty(document, 'fullscreenElement', { value: null, writable: true })
 })
 
 afterEach(cleanup)
+// Emptied on the way in rather than on the way out: unmounting stops the
+// music, and that pause lands after the last test's afterEach has run.
+beforeEach(() => {
+  audioLog.length = 0
+})
 
 function click(name: RegExp) {
   fireEvent.click(screen.getByRole('button', { name }))
@@ -490,5 +517,250 @@ describe('test mode', () => {
 
     click(/leave test mode/i)
     expect(screen.queryByRole('button', { name: /^Sequences$/ })).toBeNull()
+  })
+})
+
+describe('sound', () => {
+  /**
+   * The music is picked by the clock rather than by the round, and rounds 1
+   * and 2 hand it to the question: it starts on the first clue and is left to
+   * finish on its own, so the clock running out does not cut it off.
+   */
+  it('starts the question music on the first clue and cues each one after it', () => {
+    render(<Play game={game} onExit={() => {}} />)
+    click(/start the match/i)
+    click(/two reeds/i)
+    // The picker is silent - nothing has a clock yet.
+    expect(audioSince()).toEqual([])
+
+    click(/reveal first clue/i)
+    expect(audioSince()).toEqual([`play music${CLUE_SET_SECONDS}.mp3`, 'play clue.mp3'])
+
+    // A second clue is cued, and does not disturb the music under it.
+    click(/next clue/i)
+    expect(audioSince()).toEqual(['play clue.mp3'])
+  })
+
+  it('cuts the music on a buzz, and marks the board filling up', () => {
+    render(<Play game={game} onExit={() => {}} />)
+    click(/start the match/i)
+    click(/two reeds/i)
+    click(/reveal first clue/i)
+    audioSince()
+
+    click(/buzz \(\+5\)/i)
+    expect(audioSince()).toEqual([`pause music${CLUE_SET_SECONDS}.mp3`, 'play buzzer.mp3'])
+
+    // Right answer: the rest of the board goes up with the answer.
+    click(/correct \(\+5\)/i)
+    expect(audioSince()).toEqual(['play clues-complete.mp3'])
+  })
+
+  it('marks the board filling up for the opposition too, and only once', () => {
+    render(<Play game={game} onExit={() => {}} />)
+    click(/start the match/i)
+    click(/two reeds/i)
+    click(/reveal first clue/i)
+    audioSince()
+
+    click(/out of time/i)
+    expect(audioSince()).toEqual([
+      `pause music${CLUE_SET_SECONDS}.mp3`,
+      'play clues-complete.mp3',
+    ])
+
+    // The bonus resolving shows nothing new, so it says nothing.
+    click(/no bonus/i)
+    expect(audioSince()).toEqual([])
+  })
+
+  /** Opens the wall from the test-mode panel and takes the Lion. */
+  function openWall() {
+    render(<Play game={game} onExit={() => {}} />)
+    fireEvent.click(screen.getByLabelText(/test mode/i))
+    click(/connecting wall/i)
+    click(/^Lion$/)
+  }
+
+  /** In test mode every tile carries its connection, so match on the clue. */
+  function tile(clue: string) {
+    return screen.getByRole('button', { name: new RegExp(`^${clue}`) })
+  }
+
+  it('starts the wall music with the tiles, not with the pick', () => {
+    openWall()
+    // Picked but not up: no tiles, no clock, no music.
+    expect(audioSince()).toEqual([])
+
+    click(/reveal the wall/i)
+    expect(audioSince()).toEqual([`play music${WALL_SECONDS}.mp3`])
+  })
+
+  it('cues every tile picked, and the four that do not go together', () => {
+    openWall()
+    click(/reveal the wall/i)
+    audioSince()
+
+    // Three Beatles albums and a blue: the fourth tile is checked at once.
+    for (const clue of ['Revolver', 'Help!', 'Let It Be', 'Navy']) {
+      fireEvent.click(tile(clue))
+    }
+    expect(audioSince()).toEqual([
+      'play wall-select.mp3',
+      'play wall-select.mp3',
+      'play wall-select.mp3',
+      'play wall-select.mp3',
+      'play wall-wrong.mp3',
+    ])
+
+    // Deselecting is not a pick, so it says nothing.
+    fireEvent.click(tile('Revolver'))
+    audioSince()
+    fireEvent.click(tile('Revolver'))
+    expect(audioSince()).toEqual([])
+  })
+
+  it('cues a resolved group, and the wall coming out with the music', () => {
+    openWall()
+    click(/reveal the wall/i)
+    audioSince()
+
+    const [beatles, blues, knots] = WALL_GROUPS[0]!
+    for (const clue of beatles!) fireEvent.click(tile(clue))
+    expect(audioSince()).toEqual([
+      'play wall-select.mp3',
+      'play wall-select.mp3',
+      'play wall-select.mp3',
+      'play wall-select.mp3',
+      'play wall-correct.mp3',
+    ])
+
+    for (const clue of blues!) fireEvent.click(tile(clue))
+    audioSince()
+
+    // The third group resolves the fourth, so the wall comes out here - and
+    // that, not the clock, is what stops the music.
+    for (const clue of knots!) fireEvent.click(tile(clue))
+    expect(audioSince()).toEqual([
+      'play wall-select.mp3',
+      'play wall-select.mp3',
+      'play wall-select.mp3',
+      `pause music${WALL_SECONDS}.mp3`,
+      'play wall-select.mp3',
+      'play wall-correct.mp3',
+      'play wall-solved.mp3',
+    ])
+  })
+
+  it('stops the wall music when the match leaves the wall', () => {
+    openWall()
+    click(/reveal the wall/i)
+    audioSince()
+
+    // Rounds stop their own music as they unmount, so nothing plays on into
+    // the next one - here the wall is abandoned from the test-mode bar.
+    click(/^Missing Vowels$/)
+    expect(audioSince()).toEqual([`pause music${WALL_SECONDS}.mp3`])
+  })
+
+  it('leaves the wall music playing when the clock runs out', () => {
+    vi.useFakeTimers()
+    try {
+      openWall()
+      click(/reveal the wall/i)
+      audioSince()
+
+      act(() => {
+        vi.advanceTimersByTime((WALL_SECONDS + 2) * 1000)
+      })
+
+      const heard = audioSince()
+      expect(heard).toContain('play wall-timer-end.mp3')
+      // Nothing resolved the wall, so the track is left to end itself.
+      expect(heard.filter((entry) => entry.includes('music'))).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  /** Opens Missing Vowels from the test-mode panel, on its category card. */
+  function openVowels() {
+    render(<Play game={game} onExit={() => {}} />)
+    fireEvent.click(screen.getByLabelText(/test mode/i))
+    click(/missing vowels/i)
+  }
+
+  it('starts the round music with the clock, not with the category card', () => {
+    openVowels()
+    // The card is up but the clock has not been started.
+    expect(screen.getByText('Board games')).toBeDefined()
+    expect(audioSince()).toEqual([])
+
+    click(/start "Board games"/i)
+    expect(audioSince()).toEqual([
+      `play music${MISSING_VOWELS_SECONDS}.mp3`,
+      'play vowels-clue.mp3',
+    ])
+  })
+
+  it('gives round 4 its own buzzer, and says nothing when a clue is passed', () => {
+    openVowels()
+    click(/start "Board games"/i)
+    audioSince()
+
+    fireEvent.keyDown(window, { key: 'a' })
+    expect(audioSince()).toEqual(['play vowels-buzzer.mp3'])
+
+    // Wrong: the clue goes straight to the other team, who never buzzed.
+    fireEvent.keyDown(window, { key: 'x' })
+    expect(screen.getByText(/Over to Team B/i)).toBeDefined()
+    expect(audioSince()).toEqual([])
+
+    // Wrong again, so the answer goes up - and the next clue is cued.
+    fireEvent.keyDown(window, { key: 'x' })
+    expect(audioSince()).toEqual([])
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(audioSince()).toEqual(['play vowels-clue.mp3'])
+  })
+
+  it('sounds the end of the round clock over music still playing', () => {
+    vi.useFakeTimers()
+    try {
+      openVowels()
+      click(/start "Board games"/i)
+      audioSince()
+
+      act(() => {
+        vi.advanceTimersByTime((MISSING_VOWELS_SECONDS + 2) * 1000)
+      })
+
+      const heard = audioSince()
+      expect(heard).toContain('play vowels-timer-end.mp3')
+      // One clock, one track: the round ending does not cut it off.
+      expect(heard.filter((entry) => entry.includes('music'))).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('runs the question clock out in silence, music still playing', () => {
+    vi.useFakeTimers()
+    try {
+      render(<Play game={game} onExit={() => {}} />)
+      click(/start the match/i)
+      click(/two reeds/i)
+      click(/reveal first clue/i)
+      audioSince()
+
+      act(() => {
+        vi.advanceTimersByTime((CLUE_SET_SECONDS + 2) * 1000)
+      })
+
+      // Rounds 1 and 2 let the clock run out in silence - the host decides
+      // what happens next, and the music is left to end itself.
+      expect(audioSince()).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

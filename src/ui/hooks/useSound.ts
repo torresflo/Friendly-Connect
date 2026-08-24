@@ -6,18 +6,21 @@ import { soundFile, type SoundId } from '@/assets/manifest'
  * when the file is missing or the browser blocks playback, so the app is fully
  * usable before any audio has been added.
  *
- * Muting pauses the theme rather than forgetting it: the hook remembers what
- * the caller last asked for, so unmuting picks the theme back up where it was.
+ * Cues are named; music is asked for by path, because which track plays is
+ * decided by the round's clock rather than by the round - see `musicFile`.
+ *
+ * Muting pauses the music rather than forgetting it: the hook remembers what
+ * the caller last asked for, so unmuting picks it back up where it was.
  */
 
-const cache = new Map<SoundId, HTMLAudioElement>()
+const cache = new Map<string, HTMLAudioElement>()
 
-function element(id: SoundId): HTMLAudioElement {
-  const existing = cache.get(id)
+function element(src: string): HTMLAudioElement {
+  const existing = cache.get(src)
   if (existing) return existing
-  const audio = new Audio(soundFile[id])
+  const audio = new Audio(src)
   audio.preload = 'auto'
-  cache.set(id, audio)
+  cache.set(src, audio)
   return audio
 }
 
@@ -29,75 +32,58 @@ function start(audio: HTMLAudioElement | null): void {
 export type SoundApi = {
   /** Fire and forget - short cues like the buzzer. */
   play: (id: SoundId) => void
-  /** Starts a theme from the top, stopping whatever theme was playing. */
-  playTheme: (id: SoundId) => void
-  /** Holds the theme where it is - used when the clock is paused. */
-  pauseTheme: () => void
-  /** Picks the theme back up from where pauseTheme left it. */
-  resumeTheme: () => void
-  stopTheme: () => void
+  /** Starts a track from the top, stopping whatever was playing. */
+  playMusic: (src: string) => void
+  /** Cuts the music off. Nothing else does - a track left alone finishes. */
+  stopMusic: () => void
 }
 
 export function useSound(muted = false): SoundApi {
-  const theme = useRef<HTMLAudioElement | null>(null)
-  /** Whether the caller wants the theme sounding, regardless of the mute. */
+  const music = useRef<HTMLAudioElement | null>(null)
+  /** Whether the caller wants music sounding, regardless of the mute. */
   const wanted = useRef(false)
   const isMuted = useRef(muted)
   isMuted.current = muted
 
   const play = useCallback((id: SoundId) => {
     if (isMuted.current) return
-    const audio = element(id)
+    const audio = element(soundFile[id])
     audio.currentTime = 0
     start(audio)
   }, [])
 
-  const stopTheme = useCallback(() => {
+  const stopMusic = useCallback(() => {
     wanted.current = false
-    const current = theme.current
+    const current = music.current
     if (!current) return
     current.pause()
     current.currentTime = 0
-    theme.current = null
+    music.current = null
   }, [])
 
-  const playTheme = useCallback(
-    (id: SoundId) => {
-      stopTheme()
+  const playMusic = useCallback(
+    (src: string) => {
+      stopMusic()
       wanted.current = true
-      const audio = element(id)
+      const audio = element(src)
       audio.currentTime = 0
-      theme.current = audio
+      music.current = audio
       if (!isMuted.current) start(audio)
     },
-    [stopTheme],
+    [stopMusic],
   )
-
-  const pauseTheme = useCallback(() => {
-    wanted.current = false
-    theme.current?.pause()
-  }, [])
-
-  const resumeTheme = useCallback(() => {
-    if (!theme.current) return
-    wanted.current = true
-    if (!isMuted.current) start(theme.current)
-  }, [])
 
   useEffect(() => {
-    // The theme survives the mute, so unmuting does not need the round to
+    // The music survives the mute, so unmuting does not need the round to
     // restart before there is sound again.
-    if (muted) theme.current?.pause()
-    else if (wanted.current) start(theme.current)
+    if (muted) music.current?.pause()
+    else if (wanted.current) start(music.current)
   }, [muted])
 
-  // Never leave a theme playing after the screen using it unmounts.
-  useEffect(() => stopTheme, [stopTheme])
+  // Never leave music playing after the screen using it unmounts.
+  useEffect(() => stopMusic, [stopMusic])
 
   // Stable identity: callers put this in effect dependency arrays, and a new
-  // object every render would restart the theme on every keystroke.
-  return useMemo(
-    () => ({ play, playTheme, pauseTheme, resumeTheme, stopTheme }),
-    [play, playTheme, pauseTheme, resumeTheme, stopTheme],
-  )
+  // object every render would restart the music on every keystroke.
+  return useMemo(() => ({ play, playMusic, stopMusic }), [play, playMusic, stopMusic])
 }

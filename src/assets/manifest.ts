@@ -20,13 +20,23 @@ export const glyphImage: Record<GlyphId, string> = Object.fromEntries(
   GLYPH_IDS.map((id) => [id, `${GLYPH_DIR}/${id}${GLYPH_EXT}`]),
 ) as Record<GlyphId, string>
 
+/** Short one-shot cues. Every one of them restarts from zero on each play. */
 export const SOUND_IDS = [
-  'connections',
-  'sequences',
-  'wall',
-  'missing-vowels',
+  /* rounds 1 & 2 */
+  'clue',
+  'clues-complete',
+  /* round 3 */
+  'wall-select',
+  'wall-correct',
+  'wall-wrong',
+  'wall-solved',
+  'wall-timer-end',
+  /* round 4 - its own clue and buzzer, not the ones rounds 1 and 2 use */
+  'vowels-clue',
+  'vowels-buzzer',
+  'vowels-timer-end',
+  /* shared */
   'buzzer',
-  'timer-end',
 ] as const
 
 export type SoundId = (typeof SOUND_IDS)[number]
@@ -35,10 +45,18 @@ export const soundFile: Record<SoundId, string> = Object.fromEntries(
   SOUND_IDS.map((id) => [id, `${AUDIO_DIR}/${id}${AUDIO_EXT}`]),
 ) as Record<SoundId, string>
 
-/** The theme that plays when each round opens. */
-export const ROUND_THEME = {
-  connections: 'connections',
-  sequences: 'sequences',
-  wall: 'wall',
-  missingVowels: 'missing-vowels',
-} as const satisfies Record<string, SoundId>
+const MUSIC_PREFIX = 'music'
+
+/**
+ * The music a round plays is chosen by its clock, not by which round it is:
+ * a 45-second question and a 45-second wall both ask for `music45.mp3`.
+ *
+ * That is what lets the host change a round's timer in Setup and still have
+ * music that runs out with it - drop in a track of the new length under the
+ * new name and it plays. Rounds share the naming, so one file can serve
+ * several of them, and a length with no file is simply silent.
+ */
+export function musicFile(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds))
+  return `${AUDIO_DIR}/${MUSIC_PREFIX}${whole}${AUDIO_EXT}`
+}

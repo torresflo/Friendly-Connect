@@ -11,9 +11,10 @@ number of seconds it runs for, and **cues**, named after what they mark.
 | `music180.mp3` | The Connecting Wall on a 180s clock |
 | `music60.mp3` | Missing Vowels on a 60s clock |
 
-Rounds 1 and 2 start it on the first clue; the wall starts it when the tiles
-go up, with the clock. Neither is stopped by the clock running out — see
-**Length** below.
+Every round starts its music on the beat that suits it: rounds 1 and 2 on the
+first clue of a question, the wall when the tiles go up, Missing Vowels when
+the host starts the first category. None of them is stopped by the clock
+running out — see **Length** below.
 
 The number in the name is the round's clock, not the round's name — so a
 45-second question and a 45-second wall both play `music45.mp3`, and one
@@ -34,8 +35,16 @@ not `music045.mp3` or `music_45.mp3`. A length with no file is simply silent.
 | `wall-correct.mp3` | Four tiles go together and the group locks |
 | `wall-wrong.mp3` | Four tiles do not go together |
 | `wall-solved.mp3` | The wall comes out — all four groups resolved |
-| `buzzer.mp3` | A team buzzes in |
-| `timer-end.mp3` | Any round clock reaching zero |
+| `wall-timer-end.mp3` | The wall's clock reaching zero |
+| `vowels-clue.mp3` | A stripped clue goes up on Missing Vowels |
+| `vowels-buzzer.mp3` | A team buzzes in on Missing Vowels |
+| `vowels-timer-end.mp3` | The Missing Vowels clock reaching zero |
+| `buzzer.mp3` | A team buzzes in on Connections or Sequences |
+
+Only rounds 3 and 4 mark the end of their clock, and each has its own sound
+for it. A Connections or Sequences question runs out in silence, because its
+clock decides nothing on its own: the team can still buzz after the time is
+gone, right up until the host passes the question on.
 
 `wall-select.mp3` plays on the fourth tile too, under the sound of the group
 resolving or being rejected, so keep it quiet and short.
@@ -54,7 +63,8 @@ is logged.
   short of the timer ends cleanly on its own. What stops it early is the round
   being over rather than the time: a buzz or the question being handed on in
   rounds 1 and 2, and the wall coming out in round 3. A wall that runs out of
-  time, or spends its lives, keeps its music through the naming.
+  time, or spends its lives, keeps its music through the naming, and round 4 -
+  one clock, one track - is never cut off at all.
 - **Cues** restart from zero on every play, so they can fire in quick
   succession — the buzzer over the last seconds of the music, for instance.
   Keep them short.

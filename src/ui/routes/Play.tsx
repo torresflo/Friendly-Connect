@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { ROUND_THEME } from '@/assets/manifest'
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { useCompanions } from '@/companion/useCompanions'
 import { GLYPH_IDS, WALL_GLYPHS } from '@/engine/glyphs'
 import { initMatch, matchReducer, ROUND_TITLES } from '@/engine/machine/match'
-import type { MatchAction, MatchState, RoundId } from '@/engine/machine/types'
+import type { MatchAction, MatchState } from '@/engine/machine/types'
 import type { GameFile } from '@/engine/schema'
 import { useCountdown } from '../hooks/useCountdown'
 import { useFullscreen } from '../hooks/useFullscreen'
@@ -59,28 +58,16 @@ export function Play({
   useCountdown(running, tick)
 
   /*
-   * Each round announces itself when it opens - except rounds 1 and 2, whose
-   * theme belongs to the question rather than the round, so ClueSetRound
-   * starts, pauses and stops it itself.
+   * Every round owns its music, because it belongs to a question, a wall or a
+   * clock rather than to the screen - each starts it on the beat that suits
+   * it, picks the track from its own timer, and stops it as it unmounts. All
+   * that is left here is making sure nothing plays on over the scores.
    */
   const roundKey = state.phase
+  const inRound = roundKey !== 'setup' && roundKey !== 'final'
   useEffect(() => {
-    if (roundKey === 'connections' || roundKey === 'sequences') return
-    const theme = ROUND_THEME[roundKey as RoundId]
-    if (theme) sound.playTheme(theme)
-    else sound.stopTheme()
-  }, [roundKey, sound])
-
-  /* Whichever clock is live, expiry gets a cue. */
-  const secondsLeft =
-    state.clueSet?.secondsLeft ?? state.wall?.secondsLeft ?? state.vowels?.secondsLeft ?? null
-  const previousSeconds = useRef<number | null>(null)
-  useEffect(() => {
-    if (previousSeconds.current !== null && previousSeconds.current > 0 && secondsLeft === 0) {
-      sound.play('timer-end')
-    }
-    previousSeconds.current = secondsLeft
-  }, [secondsLeft, sound])
+    if (!inRound) sound.stopMusic()
+  }, [inRound, sound])
 
   const [controls, setControls] = useState<HostControl[]>([])
 

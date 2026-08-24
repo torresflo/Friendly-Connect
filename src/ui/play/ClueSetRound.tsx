@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ROUND_THEME } from '@/assets/manifest'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { musicFile } from '@/assets/manifest'
 import { GLYPH_IDS } from '@/engine/glyphs'
 import { puzzleFor } from '@/engine/machine/clueSet'
 import { BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
@@ -19,30 +19,47 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
   const stage = clueSet?.stage
 
   /*
-   * The theme belongs to the question, not the round: it starts with the first
-   * clue - the same moment the clock does - and follows the clock from there,
-   * so whatever stops the clock stops the music too.
+   * The music belongs to the question, not the round, and it is as long as the
+   * clock is - the track is picked by `clueSetSeconds`. It starts with the
+   * first clue, the same beat the clock does, and is then left alone: running
+   * out of time does not cut it off, because the track is meant to arrive at
+   * its own end at about the same moment. Only a buzz, or the question being
+   * handed on, stops it early.
    */
-  const round = clueSet?.round
-  const glyph =
-    stage?.kind === 'revealing' || stage?.kind === 'buzzed' ? stage.glyph : undefined
-  // A buzz stops the clock but not the question, so the theme pauses there
-  // rather than cutting out; it stops when the question is handed on.
-  const clockStarted =
-    (stage?.kind === 'revealing' && stage.revealed > 0) || stage?.kind === 'buzzed'
-  const running = clueSet?.running ?? false
+  const seconds = state.settings.clueSetSeconds
+  const questionMusic = stage?.kind === 'revealing' && stage.revealed > 0
 
   useEffect(() => {
-    if (!round || !glyph || !clockStarted) return
-    sound.playTheme(ROUND_THEME[round])
-    return () => sound.stopTheme()
-  }, [round, glyph, clockStarted, sound])
+    if (!questionMusic) return
+    sound.playMusic(musicFile(seconds))
+    return () => sound.stopMusic()
+  }, [questionMusic, seconds, sound])
 
+  /*
+   * Cues fire on what changed, not on what the stage is now, so a re-render -
+   * every tick of the clock is one - stays silent. The board speaks when a
+   * clue lands, when the team buzzes, and when the last hidden card turns
+   * over: either the buzz was right and the answer is going up, or it was not
+   * and the opposition is being shown the lot for its bonus point.
+   */
+  const before = useRef<{ kind: string; revealed: number } | null>(null)
   useEffect(() => {
-    if (!clockStarted) return
-    if (running) sound.resumeTheme()
-    else sound.pauseTheme()
-  }, [clockStarted, running, sound])
+    if (!stage) {
+      before.current = null
+      return
+    }
+    const now = { kind: stage.kind, revealed: stage.kind === 'picking' ? 0 : stage.revealed }
+    const previous = before.current
+    before.current = now
+    if (!previous) return
+
+    if (now.kind === 'revealing' && now.revealed > previous.revealed) sound.play('clue')
+    if (now.kind === 'buzzed' && previous.kind !== 'buzzed') sound.play('buzzer')
+    const boardWasHalfUp = previous.kind === 'revealing' || previous.kind === 'buzzed'
+    if (boardWasHalfUp && (now.kind === 'bonus' || now.kind === 'answer')) {
+      sound.play('clues-complete')
+    }
+  }, [stage, sound])
 
   const controls = useMemo<HostControl[]>(() => {
     if (!clueSet || !stage) return []

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { musicFile } from '@/assets/manifest'
 import { WALL_GLYPHS } from '@/engine/glyphs'
 import { connectionRevealed, livesLeft, looseTiles, wallFor } from '@/engine/machine/wall'
 import { WALL_LIVES } from '@/engine/scoring'
@@ -33,19 +34,75 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
   }, [wallData])
 
   /*
-   * A wrong attempt should be heard as well as seen. The engine's shakeToken
+   * A wrong attempt should be seen as well as heard. The engine's shakeToken
    * only counts; turning it into a flag that clears itself is presentation,
-   * and keeps the animation off the solved rows.
+   * and keeps the animation off the solved rows. The sound it makes is left
+   * to the cues below, so every cue this round has is decided in one place.
    */
   const shakeToken = wall?.shakeToken ?? 0
   const [shaking, setShaking] = useState(false)
   useEffect(() => {
     if (shakeToken === 0) return
     setShaking(true)
-    sound.play('buzzer')
     const timer = setTimeout(() => setShaking(false), 450)
     return () => clearTimeout(timer)
-  }, [shakeToken, sound])
+  }, [shakeToken])
+
+  /*
+   * The music is as long as the wall's clock and starts with it - on the
+   * reveal, when the tiles go up. Only resolving the wall stops it: a team
+   * that runs out of time, or spends its lives, has the track play itself out
+   * over the naming, because it is due to end about when the clock did.
+   */
+  const seconds = state.settings.wallSeconds
+  const resolved = wall?.solved.length === 4
+  const wallMusic =
+    wall !== null && wall.stage !== 'picking' && wall.stage !== 'ready' && !resolved
+
+  useEffect(() => {
+    if (!wallMusic) return
+    sound.playMusic(musicFile(seconds))
+    return () => sound.stopMusic()
+  }, [wallMusic, seconds, sound])
+
+  /*
+   * Cues fire on what changed rather than on what the wall is, so the ticking
+   * clock re-renders in silence. A fourth tile never rests on the board - the
+   * engine checks it the moment it lands - so from here a pick is the
+   * selection growing, or a four being resolved or rejected.
+   */
+  const before = useRef<{
+    selected: number
+    solved: number
+    shakeToken: number
+    secondsLeft: number
+  } | null>(null)
+  useEffect(() => {
+    if (!wall) {
+      before.current = null
+      return
+    }
+    const now = {
+      selected: wall.selected.length,
+      solved: wall.solved.length,
+      shakeToken: wall.shakeToken,
+      secondsLeft: wall.secondsLeft,
+    }
+    const previous = before.current
+    before.current = now
+    if (!previous) return
+
+    const grouped = now.solved > previous.solved
+    const rejected = now.shakeToken > previous.shakeToken
+    if (now.selected > previous.selected || grouped || rejected) sound.play('wall-select')
+    if (grouped) sound.play('wall-correct')
+    if (rejected) sound.play('wall-wrong')
+    // Resolving the third group resolves the fourth, so the wall can come out
+    // in one jump - the count is what says it is done, not the step.
+    if (grouped && now.solved === 4) sound.play('wall-solved')
+    // The second team's wall starts a fresh clock, which is a rise, not a fall.
+    if (previous.secondsLeft > 0 && now.secondsLeft === 0) sound.play('wall-timer-end')
+  }, [wall, sound])
 
   const controls = useMemo<HostControl[]>(() => {
     if (!wall) return []

@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { musicFile } from '@/assets/manifest'
 import { currentGroup, currentItem } from '@/engine/machine/missingVowels'
 import { missingVowelsDisplay } from '@/engine/vowels'
-import type { TeamIndex } from '@/engine/machine/types'
+import type { TeamIndex, VowelsStage } from '@/engine/machine/types'
 import { useHostControls, type HostControl } from './HostBar'
 import type { RoundProps } from '../routes/Play'
 import styles from './MissingVowelsRound.module.css'
@@ -23,11 +24,47 @@ export function MissingVowelsRound({ state, dispatch, sound, setControls }: Roun
    */
   const passed = (vowels?.lockedOut.length ?? 0) > 0
 
-  /* The buzzer is the one sound the round really needs - a pass is not one. */
-  const buzzed = vowels?.buzzed ?? null
+  /*
+   * One clock runs the whole round and never stops, so the music is one track
+   * as long as it: it starts when the host starts the first category and is
+   * then left to play itself out. Nothing cuts it off - not the clock running
+   * out, not the last clue - only leaving the round.
+   *
+   * The latch is what keeps it playing: `running` goes false when the round
+   * ends, and keying the music on that would cut the track off at the very
+   * moment the clock did.
+   */
+  const seconds = state.settings.missingVowelsSeconds
+  const clockStarted = vowels !== null && (vowels.running || vowels.secondsLeft < seconds)
+
   useEffect(() => {
-    if (buzzed !== null && !passed) sound.play('buzzer')
-  }, [buzzed, passed, sound])
+    if (!clockStarted) return
+    sound.playMusic(musicFile(seconds))
+    return () => sound.stopMusic()
+  }, [clockStarted, seconds, sound])
+
+  /*
+   * Cues on what changed, as in every other round. A clue is displayed on the
+   * way into 'playing', and only ever once: a buzz leads to 'revealed', never
+   * back. A buzz is the way *out* of 'playing' - which is what tells a real
+   * buzz from the clue being passed on after a wrong answer, where the stage
+   * was already 'buzzed' and only the team on the hook changes.
+   */
+  const before = useRef<{ stage: VowelsStage; secondsLeft: number } | null>(null)
+  useEffect(() => {
+    if (!vowels) {
+      before.current = null
+      return
+    }
+    const now = { stage: vowels.stage, secondsLeft: vowels.secondsLeft }
+    const previous = before.current
+    before.current = now
+    if (!previous) return
+
+    if (now.stage === 'playing' && previous.stage !== 'playing') sound.play('vowels-clue')
+    if (now.stage === 'buzzed' && previous.stage === 'playing') sound.play('vowels-buzzer')
+    if (previous.secondsLeft > 0 && now.secondsLeft === 0) sound.play('vowels-timer-end')
+  }, [vowels, sound])
 
   const controls = useMemo<HostControl[]>(() => {
     if (!vowels) return []
