@@ -1,35 +1,43 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useCallback, useMemo, useReducer, useState } from 'react'
 import { useCompanions } from '@/companion/useCompanions'
 import { GLYPH_IDS, WALL_GLYPHS } from '@/engine/glyphs'
 import { initMatch, matchReducer, ROUND_TITLES } from '@/engine/machine/match'
-import type { MatchAction, MatchState } from '@/engine/machine/types'
+import type { ScreenChannel } from '@/player/channel'
+import { useProjector } from '@/player/useProjector'
 import type { GameFile } from '@/engine/schema'
 import { useCountdown } from '../hooks/useCountdown'
 import { useFullscreen } from '../hooks/useFullscreen'
 import { useHotkeys, type HotkeyMap } from '../hooks/useHotkeys'
-import { useSound } from '../hooks/useSound'
-import { ClueSetRound } from '../play/ClueSetRound'
+import { controlsFor } from '../host/controls/controls'
+import { HostBar } from '../host/HostBar'
+import { HostClueSet } from '../host/HostClueSet'
+import { HostVowels } from '../host/HostVowels'
+import { HostWall } from '../host/HostWall'
+import { Setup } from '../host/Setup'
+import { TestModeBar } from '../host/TestMode'
 import { FinalScores } from '../play/FinalScores'
-import { HostBar, type HostControl } from '../play/HostBar'
-import { MissingVowelsRound } from '../play/MissingVowelsRound'
 import { Countdown, Scoreboard } from '../play/Scoreboard'
-import { Setup } from '../play/Setup'
-import { TestModeBar } from '../play/TestMode'
-import { WallRound } from '../play/WallRound'
-import styles from './Play.module.css'
+import styles from './Host.module.css'
 
 /**
- * Play mode. Owns the match state and the wiring the engine deliberately does
- * not: the clock's heartbeat, keyboard shortcuts, sound and fullscreen.
+ * The host's screen. It owns the match state and the wiring the engine
+ * deliberately does not: the clock's heartbeat, keyboard shortcuts, the team
+ * devices, and the link to the player window.
  *
- * Every round component receives `state` and `dispatch` and returns the host
- * controls it wants in the bottom bar, so the bar and the hotkeys stay in one
- * place instead of being reinvented per round.
+ * There are two screens now, and this is the one with the buttons. The board
+ * the room watches is `src/player`, a second window this one opens and feeds -
+ * it holds no reducer and no clock of its own, so everything that happens in
+ * the match happens here or on a team's phone.
+ *
+ * What that buys the host: no more reading an answer off the screen the
+ * audience is looking at. Every clue, every answer and every host note is on
+ * this page from the moment the question opens.
  */
-export function Play({
+export function Host({
   game,
   onExit,
   makeTransport,
+  makeChannel,
 }: {
   game: GameFile
   onExit: () => void
@@ -39,46 +47,44 @@ export function Play({
    * together without a socket. The same seam `DeviceApp` takes.
    */
   makeTransport?: Parameters<typeof useCompanions>[2]
+  /**
+   * How to reach the player window. Left out in the app, which means a real
+   * `BroadcastChannel`; supplied by tests so both screens can be rendered into
+   * one jsdom. The same seam `PlayerScreen` takes.
+   */
+  makeChannel?: () => ScreenChannel
 }) {
   const [state, dispatch] = useReducer(matchReducer, game, (g) => initMatch(g))
   const [hostBarHidden, setHostBarHidden] = useState(false)
+  /* The room's sound is in the other window, so this is what to mute. It rides
+     the channel envelope rather than `MatchState`: like device presence, it is
+     not a rule of the game. */
   const [muted, setMuted] = useState(false)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
-  const sound = useSound(muted)
   /* Opens no socket until the host asks for phones, so a match without them
      touches the network exactly as much as it did before: not at all. */
   const companions = useCompanions(state, dispatch, makeTransport)
+  const projector = useProjector(state, muted, makeChannel)
 
   const testMode = state.testMode
 
-  /* The engine owns the countdown; this only decides when a second passes. */
+  /* The engine owns the countdown; this only decides when a second passes. It
+     is this window's job alone - the player window renders the clock it is
+     handed and never advances one. */
   const running =
     state.clueSet?.running || state.wall?.running || state.vowels?.running || false
   const tick = useCallback(() => dispatch({ type: 'TICK' }), [])
   useCountdown(running, tick)
 
-  /*
-   * Every round owns its music, because it belongs to a question, a wall or a
-   * clock rather than to the screen - each starts it on the beat that suits
-   * it, picks the track from its own timer, and stops it as it unmounts. All
-   * that is left here is making sure nothing plays on over the scores.
-   */
-  const roundKey = state.phase
-  const inRound = roundKey !== 'setup' && roundKey !== 'final'
-  useEffect(() => {
-    if (!inRound) sound.stopMusic()
-  }, [inRound, sound])
+  const controls = useMemo(() => controlsFor(state, dispatch), [state])
 
-  const [controls, setControls] = useState<HostControl[]>([])
-
-  const roundProps = { state, dispatch, sound, setControls }
-
-  /* Hotkeys the round components declare, plus the global ones. */
+  /* Hotkeys the round declares, plus the global ones. */
   const hotkeys = useMemo<HotkeyMap>(() => {
     const map: HotkeyMap = {
       f: toggleFullscreen,
       h: () => setHostBarHidden((hidden) => !hidden),
       m: () => setMuted((value) => !value),
+      p: projector.open,
       d: () => dispatch({ type: 'SET_TEST_MODE', enabled: !testMode }),
       escape: onExit,
     }
@@ -99,7 +105,15 @@ export function Play({
       })
     }
     return map
-  }, [controls, onExit, state.clueSet?.stage.kind, state.wall?.stage, testMode, toggleFullscreen])
+  }, [
+    controls,
+    onExit,
+    projector.open,
+    state.clueSet?.stage.kind,
+    state.wall?.stage,
+    testMode,
+    toggleFullscreen,
+  ])
 
   useHotkeys(hotkeys)
 
@@ -110,14 +124,17 @@ export function Play({
         ? 'Final scores'
         : ROUND_TITLES[state.phase]
 
+  const rounds = { state, dispatch }
+
   return (
     <div className={styles.board} data-hidden-bar={hostBarHidden || undefined}>
       <header className={styles.top}>
         <p className="eyebrow">{title}</p>
         <div className="spacer" />
         {muted && <span className={styles.flag}>Muted</span>}
-        {/* Rounds 1 and 2 hang their clock here rather than over the clues, so
-            the board itself is nothing but cards. The picker has no clock. */}
+        <ProjectorChip projector={projector} />
+        {/* The clocks the host is reading. The same three renders hang on the
+            player screen; both are driven by the one state. */}
         {state.clueSet && state.clueSet.stage.kind !== 'picking' && (
           <Countdown
             seconds={state.clueSet.secondsLeft}
@@ -125,7 +142,6 @@ export function Play({
             total={state.settings.clueSetSeconds}
           />
         )}
-        {/* The wall's clock hangs in the same place, on the round's own line. */}
         {state.wall && state.wall.stage !== 'picking' && (
           <Countdown
             seconds={state.wall.secondsLeft}
@@ -133,8 +149,6 @@ export function Play({
             total={state.settings.wallSeconds}
           />
         )}
-        {/* Round 4 runs one clock for the whole round, category cards
-            included, so it is up here from the moment the round opens. */}
         {state.vowels && (
           <Countdown
             seconds={state.vowels.secondsLeft}
@@ -144,13 +158,31 @@ export function Play({
         )}
       </header>
 
+      {/*
+        A warning, not a gate. The host may well be part-way through setting up
+        with the projector still off, and a match that refused to start would
+        only be in the way. What it must never do is let a whole question go by
+        before anyone notices the room has been looking at nothing.
+      */}
+      {projector.status !== 'live' && (
+        <p className={styles.warning}>
+          The room sees nothing yet.
+          <button type="button" className="btn btn--primary" onClick={projector.open}>
+            <span className="key">P</span>
+            Open the player screen
+          </button>
+        </p>
+      )}
+
       <main className={styles.stage} data-scroll={state.phase === 'setup' || undefined}>
-        {state.phase === 'setup' && <Setup {...roundProps} companions={companions} />}
-        {(state.phase === 'connections' || state.phase === 'sequences') && (
-          <ClueSetRound {...roundProps} />
+        {state.phase === 'setup' && (
+          <Setup {...rounds} companions={companions} projector={projector} />
         )}
-        {state.phase === 'wall' && <WallRound {...roundProps} />}
-        {state.phase === 'missingVowels' && <MissingVowelsRound {...roundProps} />}
+        {(state.phase === 'connections' || state.phase === 'sequences') && (
+          <HostClueSet {...rounds} />
+        )}
+        {state.phase === 'wall' && <HostWall {...rounds} />}
+        {state.phase === 'missingVowels' && <HostVowels {...rounds} />}
         {state.phase === 'final' && <FinalScores state={state} onExit={onExit} />}
       </main>
 
@@ -176,9 +208,18 @@ export function Play({
   )
 }
 
-export type RoundProps = {
-  state: MatchState
-  dispatch: (action: MatchAction) => void
-  sound: ReturnType<typeof useSound>
-  setControls: (controls: HostControl[]) => void
+/** Whether the room is actually watching, in the corner of the host's eye. */
+function ProjectorChip({ projector }: { projector: ReturnType<typeof useProjector> }) {
+  const label =
+    projector.status === 'live'
+      ? 'Player screen on'
+      : projector.status === 'waiting'
+        ? 'Player screen opening…'
+        : 'No player screen'
+
+  return (
+    <span className={styles.chip} data-live={projector.status === 'live' || undefined}>
+      {label}
+    </span>
+  )
 }

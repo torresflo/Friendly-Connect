@@ -65,6 +65,21 @@ export function WallEditor({ game, update }: { game: GameFile; update: UpdateFn 
                     />
                   </div>
 
+                  <div className="field">
+                    <label>Host notes (optional)</label>
+                    <input
+                      className="input"
+                      value={group.notes ?? ''}
+                      placeholder="Accept also…"
+                      onChange={(event) =>
+                        update((draft) => {
+                          const target = draft.rounds.walls[wallIndex]?.groups[groupIndex]
+                          if (target) target.notes = event.target.value || undefined
+                        })
+                      }
+                    />
+                  </div>
+
                   <div className={styles.clueRow}>
                     {group.clues.map((clue, clueIndex) => (
                       <input

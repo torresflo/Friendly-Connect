@@ -5,13 +5,17 @@ import styles from './Scoreboard.module.css'
 /**
  * Scores, plus manual +/- for the moments a quiz night goes off-script.
  * Highlights whichever team is on the clock.
+ *
+ * Both screens show this one. `dispatch` is what tells them apart: with it the
+ * +/- steppers are there, and without it - which is how the projected board
+ * always gets it - this is a scoreline and nothing else.
  */
 export function Scoreboard({
   state,
   dispatch,
 }: {
   state: MatchState
-  dispatch: (action: MatchAction) => void
+  dispatch?: (action: MatchAction) => void
 }) {
   const active = activeTeam(state)
 
@@ -24,24 +28,30 @@ export function Scoreboard({
           data-side={index === 0 ? 'a' : 'b'}
           data-active={active === index || undefined}
         >
-          <div className={styles.adjust}>
-            <button
-              type="button"
-              className={styles.step}
-              onClick={() => dispatch({ type: 'ADJUST_SCORE', team: index as TeamIndex, delta: -1 })}
-              aria-label={`Take a point from ${team.name}`}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className={styles.step}
-              onClick={() => dispatch({ type: 'ADJUST_SCORE', team: index as TeamIndex, delta: 1 })}
-              aria-label={`Give ${team.name} a point`}
-            >
-              +
-            </button>
-          </div>
+          {dispatch && (
+            <div className={styles.adjust}>
+              <button
+                type="button"
+                className={styles.step}
+                onClick={() =>
+                  dispatch({ type: 'ADJUST_SCORE', team: index as TeamIndex, delta: -1 })
+                }
+                aria-label={`Take a point from ${team.name}`}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                className={styles.step}
+                onClick={() =>
+                  dispatch({ type: 'ADJUST_SCORE', team: index as TeamIndex, delta: 1 })
+                }
+                aria-label={`Give ${team.name} a point`}
+              >
+                +
+              </button>
+            </div>
+          )}
           <span className={styles.name}>{team.name}</span>
           <span className={styles.score} aria-label={`${team.name} score`}>
             {team.score}

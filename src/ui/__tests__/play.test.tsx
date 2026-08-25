@@ -2,8 +2,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { Play } from '../routes/Play'
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
+import { Host } from '../routes/Host'
+import { PlayerScreen } from '@/player/PlayerScreen'
+import { channelBus } from '@/player/__tests__/fakeChannel'
 import { timerFillFraction } from '../play/ClueSetRound'
 import { parseGameFile } from '@/storage/file'
 import { missingVowelsDisplay } from '@/engine/vowels'
@@ -12,9 +14,18 @@ import { CLUE_SET_SECONDS, MISSING_VOWELS_SECONDS, WALL_SECONDS } from '@/engine
 import type { GameFile } from '@/engine/schema'
 
 /**
- * A smoke test that drives play mode the way a host would. The engine's own
- * tests prove the rules; this proves the screens actually mount, the host bar
- * offers the right buttons, and clicking them moves the match along.
+ * A match driven the way a host drives one - across both screens at once.
+ *
+ * A match is two windows now: the host's console, where every button is, and
+ * the player screen the room watches, where the sound is. `renderMatch()` puts
+ * both into this one jsdom over a stand-in for the BroadcastChannel, so every
+ * test below is an end-to-end of the pair. That is the point: the interesting
+ * failures are the ones where the host presses something and the room does not
+ * see it - or worse, where the room sees something it should not.
+ *
+ * `host` and `player` are scoped queries. Which one an assertion uses is the
+ * assertion: `player.queryByText(answer)` being null is a real claim about what
+ * the audience can see, and on the host screen the same text is always there.
  */
 
 function loadSample(): GameFile {
@@ -62,8 +73,48 @@ beforeEach(() => {
   audioLog.length = 0
 })
 
+type Queries = ReturnType<typeof within>
+
+/** The two screens of one match, wired together as two windows would be. */
+let host: Queries
+let player: Queries
+
+/**
+ * Renders the host console and the player screen onto one bus.
+ *
+ * The host goes up first so its channel is listening when the player says
+ * hello, and the player's splash is pressed straight away - in a real room that
+ * press is what unlocks the audio, and here it is what puts the board up.
+ */
+function renderMatch(options: { skipStart?: boolean } = {}) {
+  const bus = channelBus()
+
+  const hostView = render(
+    <Host game={game} onExit={() => {}} makeChannel={bus.make} />,
+  )
+  host = within(hostView.container)
+
+  const playerView = render(<PlayerScreen session={null} makeChannel={bus.make} />)
+  player = within(playerView.container)
+
+  if (!options.skipStart) {
+    fireEvent.click(player.getByRole('button', { name: /^start$/i }))
+  }
+  return { bus, host, player }
+}
+
+/** Presses a host-bar or host-panel button. Every interaction is one of these. */
 function click(name: RegExp) {
-  fireEvent.click(screen.getByRole('button', { name }))
+  fireEvent.click(host.getByRole('button', { name }))
+}
+
+/**
+ * A tile on the host's grid - the only place tiles are pressed. Its accessible
+ * name is just the clue: the connection labels test mode grows belong to the
+ * projected board, not to this one.
+ */
+function tile(clue: string) {
+  return host.getByRole('button', { name: clue })
 }
 
 /** The board cell an element sits in: the timer slot's card plus its card. */
@@ -75,38 +126,38 @@ function cellOf(element: HTMLElement): HTMLElement {
 
 describe('play mode', () => {
   it('opens on the setup screen', () => {
-    render(<Play game={game} onExit={() => {}} />)
-    expect(screen.getByText('Sample Game')).toBeDefined()
-    expect(screen.getByRole('button', { name: /start the match/i })).toBeDefined()
+    renderMatch()
+    expect(host.getByText('Sample Game')).toBeDefined()
+    expect(host.getByRole('button', { name: /start the match/i })).toBeDefined()
   })
 
   it('runs a Connections question from pick to answer', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
 
     // The hieroglyph picker.
-    expect(screen.getByText(/choose a hieroglyph/i)).toBeDefined()
+    expect(player.getByText(/choose a hieroglyph/i)).toBeDefined()
     click(/two reeds/i)
 
     // First clue, worth five. Nobody can be marked right until they buzz.
     click(/reveal first clue/i)
-    expect(screen.getByText('Ceres')).toBeDefined()
-    expect(screen.queryByRole('button', { name: /correct/i })).toBeNull()
-    expect(screen.getByRole('button', { name: /buzz \(\+5\)/i })).toBeDefined()
+    expect(player.getByText('Ceres')).toBeDefined()
+    expect(host.queryByRole('button', { name: /correct/i })).toBeNull()
+    expect(host.getByRole('button', { name: /buzz \(\+5\)/i })).toBeDefined()
 
     // A second clue drops it to three, and the buzz freezes it there.
     click(/next clue/i)
-    expect(screen.getByText('Pallas')).toBeDefined()
+    expect(player.getByText('Pallas')).toBeDefined()
     click(/buzz \(\+3\)/i)
-    expect(screen.queryByRole('button', { name: /next clue/i })).toBeNull()
+    expect(host.queryByRole('button', { name: /next clue/i })).toBeNull()
     click(/correct \(\+3\)/i)
 
-    expect(screen.getByText('The first four asteroids to be discovered')).toBeDefined()
-    expect(screen.getByLabelText('Team A score').textContent).toBe('3')
+    expect(player.getByText('The first four asteroids to be discovered')).toBeDefined()
+    expect(host.getByLabelText('Team A score').textContent).toBe('3')
   })
 
   it('shows every clue to the opposition after a wrong buzz', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
     click(/two reeds/i)
     click(/reveal first clue/i)
@@ -115,51 +166,51 @@ describe('play mode', () => {
 
     // The whole board goes up, and the answer is still under wraps.
     for (const clue of ['Ceres', 'Pallas', 'Juno', 'Vesta']) {
-      expect(screen.getByText(clue)).toBeDefined()
+      expect(player.getByText(clue)).toBeDefined()
     }
-    expect(screen.queryByText('The first four asteroids to be discovered')).toBeNull()
-    expect(screen.getByRole('button', { name: /bonus correct/i })).toBeDefined()
+    expect(player.queryByText('The first four asteroids to be discovered')).toBeNull()
+    expect(host.getByRole('button', { name: /bonus correct/i })).toBeDefined()
   })
 
   it('keeps the clock in the header, and off the picker', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
 
     // No question up yet, so no clock.
-    expect(screen.queryByText(formatClock(CLUE_SET_SECONDS))).toBeNull()
+    expect(player.queryByText(formatClock(CLUE_SET_SECONDS))).toBeNull()
 
     click(/two reeds/i)
-    expect(screen.getByText(formatClock(CLUE_SET_SECONDS)).closest('header')).not.toBeNull()
+    expect(player.getByText(formatClock(CLUE_SET_SECONDS)).closest('header')).not.toBeNull()
   })
 
   it('shows the clock and the value of the question on the newest clue', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
     click(/two reeds/i)
 
     // Nothing revealed yet, so there is no clock riding on a clue.
-    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(player.queryByRole('progressbar')).toBeNull()
 
     click(/reveal first clue/i)
-    const bar = screen.getByRole('progressbar')
+    const bar = player.getByRole('progressbar')
     expect(bar.getAttribute('aria-valuenow')).toBe(String(CLUE_SET_SECONDS))
     expect(bar.textContent).toMatch(/5 points/i)
 
     // The second clue takes the bar with it, and the value drops.
     click(/next clue/i)
-    expect(screen.getByRole('progressbar').textContent).toMatch(/3 points/i)
+    expect(player.getByRole('progressbar').textContent).toMatch(/3 points/i)
 
     // The buzz holds it at three; the bonus reads one; the answer clears it.
     click(/buzz \(\+3\)/i)
-    expect(screen.getByRole('progressbar').textContent).toMatch(/3 points/i)
+    expect(player.getByRole('progressbar').textContent).toMatch(/3 points/i)
     click(/wrong$/i)
-    expect(screen.getByRole('progressbar').textContent).toMatch(/1 point/i)
+    expect(player.getByRole('progressbar').textContent).toMatch(/1 point/i)
     click(/no bonus/i)
-    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(player.queryByRole('progressbar')).toBeNull()
   })
 
   it('moves the points plate onto the "?" for a Sequences bonus', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
 
     // Play Connections out so Sequences opens.
@@ -175,29 +226,61 @@ describe('play mode', () => {
     fireEvent.keyDown(window, { key: ' ' }) // reveal the first clue
 
     // While the clues are coming out the plate rides the newest one.
-    expect(cellOf(screen.getByRole('progressbar')).textContent).not.toMatch(/^\?/)
+    expect(cellOf(player.getByRole('progressbar')).textContent).not.toMatch(/^\?/)
 
     fireEvent.keyDown(window, { key: 'x' }) // passed to the other team
 
     // The bonus is a naming job, so the plate sits over the "?" instead.
-    const bar = screen.getByRole('progressbar')
+    const bar = player.getByRole('progressbar')
     expect(bar.textContent).toMatch(/1 point/i)
     expect(cellOf(bar).textContent).toMatch(/\?$/)
   })
 
+  it('puts every clue and the answer in front of the host from the start', () => {
+    renderMatch()
+    click(/start the match/i)
+    click(/two reeds/i)
+
+    // Not a card has been turned over for the room, and the host already has
+    // the lot - which is the whole point of the second screen.
+    expect(player.queryByText('Vesta')).toBeNull()
+    for (const clue of ['Ceres', 'Pallas', 'Juno', 'Vesta']) {
+      expect(host.getByText(clue)).toBeDefined()
+    }
+    expect(host.getByText('The first four asteroids to be discovered')).toBeDefined()
+  })
+
+  it('keeps the host notes off the screen the room is looking at', () => {
+    const puzzle = game.rounds.connections.find((p) => p.glyph === 'two-reeds')!
+    expect(puzzle.notes).toBeTruthy()
+
+    renderMatch()
+    click(/start the match/i)
+    click(/two reeds/i)
+    click(/reveal first clue/i)
+    click(/buzz \(\+5\)/i)
+    click(/correct \(\+5\)/i)
+
+    // The answer is up in the room; the crib that goes with it is not, and
+    // never was - not while the clues were coming out either.
+    expect(player.getByText(puzzle.answer)).toBeDefined()
+    expect(player.queryByText(puzzle.notes!)).toBeNull()
+    expect(host.getByText(puzzle.notes!)).toBeDefined()
+  })
+
   it('keeps the keyboard shortcuts working', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
 
     // 1 picks the first hieroglyph, Space reveals.
     fireEvent.keyDown(window, { key: '1' })
     fireEvent.keyDown(window, { key: ' ' })
-    expect(screen.getByText('Ceres')).toBeDefined()
+    expect(player.getByText('Ceres')).toBeDefined()
 
     // B buzzes, then C marks it correct.
     fireEvent.keyDown(window, { key: 'b' })
     fireEvent.keyDown(window, { key: 'c' })
-    expect(screen.getByText('The first four asteroids to be discovered')).toBeDefined()
+    expect(player.getByText('The first four asteroids to be discovered')).toBeDefined()
   })
 })
 
@@ -238,7 +321,7 @@ describe('the points plate fill', () => {
 describe('the connecting wall', () => {
   /** Fast-forwards past rounds 1 and 2 by playing every question out. */
   function reachWall() {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
     for (let round = 0; round < 2; round++) {
       for (let question = 0; question < 6; question++) {
@@ -260,89 +343,111 @@ describe('the connecting wall', () => {
 
   it('holds on the two walls until the team picks one', () => {
     reachWall()
-    expect(screen.getByText(/choose your wall/i)).toBeDefined()
-    expect(screen.queryByText('Revolver')).toBeNull()
+    expect(player.getByText(/choose your wall/i)).toBeDefined()
+    expect(player.queryByText('Revolver')).toBeNull()
 
     // Two walls on offer, not the six hieroglyphs of rounds 1 and 2.
-    expect(screen.getAllByRole('button', { name: /^(Lion|Water)$/ })).toHaveLength(2)
+    expect(host.getAllByRole('button', { name: /^(Lion|Water)$/ })).toHaveLength(2)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lion' }))
+    fireEvent.click(host.getByRole('button', { name: 'Lion' }))
     // Picked, but not up: the board waits for the host like a clue card does.
-    expect(screen.queryByText('Revolver')).toBeNull()
+    expect(player.queryByText('Revolver')).toBeNull()
 
     fireEvent.keyDown(window, { key: ' ' })
-    expect(screen.getByText('Revolver')).toBeDefined()
+    expect(player.getByText('Revolver')).toBeDefined()
   })
 
   it('leaves the second team only the wall the first did not take', () => {
     reachWall()
-    fireEvent.click(screen.getByRole('button', { name: 'Water' }))
+    fireEvent.click(host.getByRole('button', { name: 'Water' }))
     fireEvent.keyDown(window, { key: ' ' }) // reveal the wall
     // Solve it outright, name all four, then hand over.
     for (const group of WALL_GROUPS[1]!) {
       for (const clue of group) {
-        fireEvent.click(screen.getByRole('button', { name: clue }))
+        fireEvent.click(tile(clue))
       }
     }
     nameAllConnections()
     fireEvent.keyDown(window, { key: ' ' })
 
-    expect(screen.getByRole('button', { name: 'Lion' }).hasAttribute('disabled')).toBe(false)
-    expect(screen.getByRole('button', { name: 'Water' }).hasAttribute('disabled')).toBe(true)
+    expect(host.getByRole('button', { name: 'Lion' }).hasAttribute('disabled')).toBe(false)
+    expect(host.getByRole('button', { name: 'Water' }).hasAttribute('disabled')).toBe(true)
   })
 
   it('lays out sixteen tiles and locks a correct group', () => {
     skipToWall()
-    expect(screen.getByText('Revolver')).toBeDefined()
+    expect(player.getByText('Revolver')).toBeDefined()
 
     // A real group from the sample game's first wall.
     for (const clue of ['Revolver', 'Help!', 'Let It Be', 'Rubber Soul']) {
-      fireEvent.click(screen.getByRole('button', { name: clue }))
+      fireEvent.click(tile(clue))
     }
 
     // Locked tiles are no longer buttons.
-    expect(screen.queryByRole('button', { name: 'Revolver' })).toBeNull()
-    expect(screen.getByText('Revolver')).toBeDefined()
+    expect(host.queryByRole('button', { name: 'Revolver' })).toBeNull()
+    expect(player.getByText('Revolver')).toBeDefined()
   })
 
   it('reaches the naming stage and scores a perfect wall as 10', () => {
     skipToWall()
     for (const group of WALL_GROUPS[0]!) {
       for (const clue of group) {
-        fireEvent.click(screen.getByRole('button', { name: clue }))
+        fireEvent.click(tile(clue))
       }
     }
 
-    expect(screen.getByText(/connection 1 of 4/i)).toBeDefined()
+    expect(player.getByText(/connection 1 of 4/i)).toBeDefined()
     nameAllConnections()
 
-    expect(screen.getByText(/10 points to Team A/i)).toBeDefined()
-    expect(screen.getByText(/perfect wall/i)).toBeDefined()
+    expect(player.getByText(/10 points to Team A/i)).toBeDefined()
+    expect(player.getByText(/perfect wall/i)).toBeDefined()
   })
 
   it('keeps every connection back until the host shows it, one at a time', () => {
     skipToWall()
     for (const group of WALL_GROUPS[0]!) {
       for (const clue of group) {
-        fireEvent.click(screen.getByRole('button', { name: clue }))
+        fireEvent.click(tile(clue))
       }
     }
 
     // The wall is solved, so nothing is left to work out - and nothing is up.
-    expect(screen.getByText(/connection 1 of 4/i)).toBeDefined()
+    expect(player.getByText(/connection 1 of 4/i)).toBeDefined()
     for (const connection of WALL_CONNECTIONS) {
-      expect(screen.queryByText(connection)).toBeNull()
+      expect(player.queryByText(connection)).toBeNull()
     }
     // No verdict to give until there is something on the board.
-    expect(screen.queryByRole('button', { name: /connection correct/i })).toBeNull()
+    expect(host.queryByRole('button', { name: /connection correct/i })).toBeNull()
 
     fireEvent.keyDown(window, { key: ' ' })
-    expect(screen.getAllByText(WALL_CONNECTIONS[0]!).length).toBeGreaterThan(0)
-    expect(screen.queryByText(WALL_CONNECTIONS[1]!)).toBeNull()
+    expect(player.getAllByText(WALL_CONNECTIONS[0]!).length).toBeGreaterThan(0)
+    expect(player.queryByText(WALL_CONNECTIONS[1]!)).toBeNull()
 
     click(/connection correct/i)
-    expect(screen.getByText(/connection 2 of 4/i)).toBeDefined()
-    expect(screen.queryByText(WALL_CONNECTIONS[1]!)).toBeNull()
+    expect(player.getByText(/connection 2 of 4/i)).toBeDefined()
+    expect(player.queryByText(WALL_CONNECTIONS[1]!)).toBeNull()
+  })
+
+  it('gives the host a note per connection, and shows the room none of them', () => {
+    skipToWall()
+    const notes = game.rounds.walls[0]!.groups.flatMap((group) => group.notes ?? [])
+    expect(notes.length).toBeGreaterThan(0)
+
+    // Open from the first tile, beside the connection they belong to.
+    for (const note of notes) {
+      expect(host.getByText(note)).toBeDefined()
+      expect(player.queryByText(note)).toBeNull()
+    }
+
+    // Still nowhere near the room once the connections are being asked for.
+    for (const group of WALL_GROUPS[0]!) {
+      for (const clue of group) fireEvent.click(tile(clue))
+    }
+    fireEvent.keyDown(window, { key: ' ' }) // show the first connection
+    expect(player.getAllByText(WALL_CONNECTIONS[0]!).length).toBeGreaterThan(0)
+    for (const note of notes) {
+      expect(player.queryByText(note)).toBeNull()
+    }
   })
 
   it('offers the solved wall, then the connections, when the lives go', () => {
@@ -350,30 +455,30 @@ describe('the connecting wall', () => {
 
     // Two groups resolved, then three wrong attempts: the lives are spent.
     for (const group of WALL_GROUPS[0]!.slice(0, 2)) {
-      for (const clue of group) fireEvent.click(screen.getByRole('button', { name: clue }))
+      for (const clue of group) fireEvent.click(tile(clue))
     }
     for (let attempt = 0; attempt < 3; attempt++) {
       for (const clue of ['Bowline', 'Reef', 'Windsor', 'Baltic']) {
-        fireEvent.click(screen.getByRole('button', { name: clue }))
+        fireEvent.click(tile(clue))
       }
     }
 
     // The wall has stopped, but nothing has moved on: the eight tiles the team
     // never grouped are still where they left them, and nothing is named.
-    expect(screen.queryByText(/connection 1 of 4/i)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Bowline' })).toBeDefined()
+    expect(player.queryByText(/connection 1 of 4/i)).toBeNull()
+    expect(tile('Bowline')).toBeDefined()
 
     click(/show the solved wall/i)
     // Every tile is in its group now, so none of them is a button any more.
-    expect(screen.queryByRole('button', { name: 'Bowline' })).toBeNull()
-    expect(screen.getByText('Bowline')).toBeDefined()
+    expect(host.queryByRole('button', { name: 'Bowline' })).toBeNull()
+    expect(player.getByText('Bowline')).toBeDefined()
     // The wall came out; its connections did not.
     for (const connection of WALL_CONNECTIONS) {
-      expect(screen.queryByText(connection)).toBeNull()
+      expect(player.queryByText(connection)).toBeNull()
     }
 
     click(/ask for the connections/i)
-    expect(screen.getByText(/connection 1 of 4/i)).toBeDefined()
+    expect(player.getByText(/connection 1 of 4/i)).toBeDefined()
   })
 })
 
@@ -404,7 +509,7 @@ const WALL_GROUPS = [
 
 describe('missing vowels', () => {
   it('shows a stripped clue and scores a buzz', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
 
     // Play out both clue-set rounds, failing every question.
@@ -425,7 +530,7 @@ describe('missing vowels', () => {
       fireEvent.keyDown(window, { key: ' ' }) // reveal the wall
       for (const group of groups) {
         for (const clue of group) {
-          fireEvent.click(screen.getByRole('button', { name: clue }))
+          fireEvent.click(tile(clue))
         }
       }
       nameAllConnections()
@@ -433,22 +538,22 @@ describe('missing vowels', () => {
     }
 
     // The first category card.
-    expect(screen.getByText('Board games')).toBeDefined()
+    expect(player.getByText('Board games')).toBeDefined()
     fireEvent.keyDown(window, { key: ' ' })
 
     // The clue is on the board as the engine derives it - vowels gone.
     const firstItem = game.rounds.missingVowels[0]!.items[0]
     expect(firstItem.answer).toBe('SNAKES AND LADDERS')
-    expect(screen.getByText(missingVowelsDisplay(firstItem))).toBeDefined()
+    expect(player.getByText(missingVowelsDisplay(firstItem))).toBeDefined()
 
     // Team B buzzes and gets it.
     fireEvent.keyDown(window, { key: 'l' })
-    expect(screen.getByText(/Team B buzzed in/i)).toBeDefined()
+    expect(player.getByText(/Team B buzzed in/i)).toBeDefined()
     fireEvent.keyDown(window, { key: 'c' })
 
     // 10 for their perfect wall, plus the point they just won.
-    expect(screen.getByLabelText('Team B score').textContent).toBe('11')
-    expect(screen.getByLabelText('Team A score').textContent).toBe('10')
+    expect(host.getByLabelText('Team B score').textContent).toBe('11')
+    expect(host.getByLabelText('Team A score').textContent).toBe('10')
   })
 
   /*
@@ -456,8 +561,8 @@ describe('missing vowels', () => {
    * unlocks the round without changing a single rule inside it.
    */
   function openVowels() {
-    render(<Play game={game} onExit={() => {}} />)
-    fireEvent.click(screen.getByLabelText(/test mode/i))
+    renderMatch()
+    fireEvent.click(host.getByLabelText(/test mode/i))
     click(/missing vowels/i)
   }
 
@@ -465,14 +570,14 @@ describe('missing vowels', () => {
     openVowels()
     // The clock is up from the moment the round opens - it runs through the
     // category card, so the card has to show it.
-    expect(screen.getByText('Board games')).toBeDefined()
-    expect(screen.getByText(formatClock(MISSING_VOWELS_SECONDS))).toBeDefined()
-    expect(screen.queryByText(/category\s*\d/i)).toBeNull()
+    expect(player.getByText('Board games')).toBeDefined()
+    expect(player.getByText(formatClock(MISSING_VOWELS_SECONDS))).toBeDefined()
+    expect(player.queryByText(/category\s*\d/i)).toBeNull()
 
     fireEvent.keyDown(window, { key: ' ' })
-    expect(screen.queryByText(/category\s*\d/i)).toBeNull()
+    expect(player.queryByText(/category\s*\d/i)).toBeNull()
     // No "3 of 16" either: nothing on this board is numbered.
-    expect(screen.queryByText(/\d+\s+of\s+\d+/i)).toBeNull()
+    expect(player.queryByText(/\d+\s+of\s+\d+/i)).toBeNull()
   })
 
   it('hands a missed clue straight to the other team, with no second buzz', () => {
@@ -481,10 +586,10 @@ describe('missing vowels', () => {
     fireEvent.keyDown(window, { key: 'a' }) // Team A buzzes
     fireEvent.keyDown(window, { key: 'x' }) // and misses
 
-    expect(screen.getByText(/over to team b/i)).toBeDefined()
+    expect(player.getByText(/over to team b/i)).toBeDefined()
     fireEvent.keyDown(window, { key: 'c' }) // Team B answers on the spot
-    expect(screen.getByLabelText('Team A score').textContent).toBe('-1')
-    expect(screen.getByLabelText('Team B score').textContent).toBe('1')
+    expect(host.getByLabelText('Team A score').textContent).toBe('-1')
+    expect(host.getByLabelText('Team B score').textContent).toBe('1')
   })
 
   it('shows the answer before moving on from a skipped clue', () => {
@@ -493,18 +598,18 @@ describe('missing vowels', () => {
     const items = game.rounds.missingVowels[0]!.items
 
     fireEvent.keyDown(window, { key: ' ' }) // nobody has it
-    expect(screen.getByText(items[0]!.answer)).toBeDefined()
+    expect(player.getByText(items[0]!.answer)).toBeDefined()
 
     fireEvent.keyDown(window, { key: ' ' }) // and on to the next one
-    expect(screen.getByText(missingVowelsDisplay(items[1]!))).toBeDefined()
+    expect(player.getByText(missingVowelsDisplay(items[1]!))).toBeDefined()
   })
 })
 
 describe('test mode', () => {
   /** Turns the switch on at setup and opens a round from the panel. */
   function launch(round: RegExp) {
-    render(<Play game={game} onExit={() => {}} />)
-    fireEvent.click(screen.getByLabelText(/test mode/i))
+    renderMatch()
+    fireEvent.click(host.getByLabelText(/test mode/i))
     click(round)
   }
 
@@ -512,21 +617,26 @@ describe('test mode', () => {
     launch(/connecting wall/i)
     click(/^Lion$/)
     click(/reveal the wall/i)
-    expect(screen.getByText('Revolver')).toBeDefined()
-    expect(screen.getByLabelText('Team A score').textContent).toBe('0')
+    expect(player.getByText('Revolver')).toBeDefined()
+    expect(host.getByLabelText('Team A score').textContent).toBe('0')
   })
 
   it('opens Missing Vowels without playing the wall', () => {
     launch(/missing vowels/i)
-    expect(screen.getByText('Board games')).toBeDefined()
+    expect(player.getByText('Board games')).toBeDefined()
   })
 
-  it('shows every connection on the wall while it is still being solved', () => {
+  it('gives the room the same wall it would see on the night', () => {
     launch(/connecting wall/i)
     click(/^Lion$/)
     click(/reveal the wall/i)
+
+    // Test mode reaches the host screen and stops there. A rehearsal has to
+    // look to the room exactly like the real thing, and the host already has
+    // every connection whether the switch is on or off.
     for (const connection of WALL_CONNECTIONS) {
-      expect(screen.getAllByText(connection)).toHaveLength(4)
+      expect(player.queryByText(connection)).toBeNull()
+      expect(host.getAllByText(connection)).toHaveLength(1)
     }
   })
 
@@ -535,19 +645,19 @@ describe('test mode', () => {
     click(/^Lion$/)
     click(/reveal the wall/i)
     for (const clue of ['Revolver', 'Navy', 'Bowline', 'Baltic']) {
-      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${clue}`) }))
+      fireEvent.click(tile(clue))
     }
     // All four are still loose, so all four are still buttons.
-    expect(screen.getByRole('button', { name: /^Revolver/ })).toBeDefined()
+    expect(tile('Revolver')).toBeDefined()
   })
 
   it('jumps between rounds mid-match, and the bar can be switched off', () => {
     launch(/connecting wall/i)
     click(/^Sequences$/)
-    expect(screen.getByText(/choose a hieroglyph/i)).toBeDefined()
+    expect(player.getByText(/choose a hieroglyph/i)).toBeDefined()
 
     click(/leave test mode/i)
-    expect(screen.queryByRole('button', { name: /^Sequences$/ })).toBeNull()
+    expect(host.queryByRole('button', { name: /^Sequences$/ })).toBeNull()
   })
 })
 
@@ -558,7 +668,7 @@ describe('sound', () => {
    * finish on its own, so the clock running out does not cut it off.
    */
   it('starts the question music on the first clue and cues each one after it', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
     click(/two reeds/i)
     // The picker is silent - nothing has a clock yet.
@@ -573,7 +683,7 @@ describe('sound', () => {
   })
 
   it('cuts the music on a buzz, and marks the board filling up', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
     click(/two reeds/i)
     click(/reveal first clue/i)
@@ -588,7 +698,7 @@ describe('sound', () => {
   })
 
   it('marks the board filling up for the opposition too, and only once', () => {
-    render(<Play game={game} onExit={() => {}} />)
+    renderMatch()
     click(/start the match/i)
     click(/two reeds/i)
     click(/reveal first clue/i)
@@ -607,15 +717,10 @@ describe('sound', () => {
 
   /** Opens the wall from the test-mode panel and takes the Lion. */
   function openWall() {
-    render(<Play game={game} onExit={() => {}} />)
-    fireEvent.click(screen.getByLabelText(/test mode/i))
+    renderMatch()
+    fireEvent.click(host.getByLabelText(/test mode/i))
     click(/connecting wall/i)
     click(/^Lion$/)
-  }
-
-  /** In test mode every tile carries its connection, so match on the clue. */
-  function tile(clue: string) {
-    return screen.getByRole('button', { name: new RegExp(`^${clue}`) })
   }
 
   it('starts the wall music with the tiles, not with the pick', () => {
@@ -742,15 +847,15 @@ describe('sound', () => {
 
   /** Opens Missing Vowels from the test-mode panel, on its category card. */
   function openVowels() {
-    render(<Play game={game} onExit={() => {}} />)
-    fireEvent.click(screen.getByLabelText(/test mode/i))
+    renderMatch()
+    fireEvent.click(host.getByLabelText(/test mode/i))
     click(/missing vowels/i)
   }
 
   it('starts the round music with the clock, not with the category card', () => {
     openVowels()
     // The card is up but the clock has not been started.
-    expect(screen.getByText('Board games')).toBeDefined()
+    expect(player.getByText('Board games')).toBeDefined()
     expect(audioSince()).toEqual([])
 
     click(/start "Board games"/i)
@@ -770,7 +875,7 @@ describe('sound', () => {
 
     // Wrong: the clue goes straight to the other team, who never buzzed.
     fireEvent.keyDown(window, { key: 'x' })
-    expect(screen.getByText(/Over to Team B/i)).toBeDefined()
+    expect(player.getByText(/Over to Team B/i)).toBeDefined()
     expect(audioSince()).toEqual([])
 
     // Wrong again, so the answer goes up - and the next clue is cued.
@@ -803,7 +908,7 @@ describe('sound', () => {
   it('runs the question clock out in silence, music still playing', () => {
     vi.useFakeTimers()
     try {
-      render(<Play game={game} onExit={() => {}} />)
+      renderMatch()
       click(/start the match/i)
       click(/two reeds/i)
       click(/reveal first clue/i)
@@ -819,9 +924,9 @@ describe('sound', () => {
 
       // The chance has gone with the time: the buzz is closed, and all the
       // host is left with is handing the question to the opposition.
-      const buzz = screen.getByRole('button', { name: /out of time$/i })
+      const buzz = host.getByRole('button', { name: /out of time$/i })
       expect(buzz.hasAttribute('disabled')).toBe(true)
-      expect(screen.getByRole('button', { name: /out of time \/ pass/i })).toBeDefined()
+      expect(host.getByRole('button', { name: /out of time \/ pass/i })).toBeDefined()
     } finally {
       vi.useRealTimers()
     }

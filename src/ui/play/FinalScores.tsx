@@ -2,7 +2,11 @@ import { matchResult } from '@/engine/machine/match'
 import type { MatchState } from '@/engine/machine/types'
 import styles from './FinalScores.module.css'
 
-export function FinalScores({ state, onExit }: { state: MatchState; onExit: () => void }) {
+/**
+ * The end screen, on both screens. `onExit` is the host's way back to the
+ * library; the projected board is handed none and so ends on the verdict.
+ */
+export function FinalScores({ state, onExit }: { state: MatchState; onExit?: () => void }) {
   const { winner, tie } = matchResult(state)
 
   return (
@@ -29,9 +33,11 @@ export function FinalScores({ state, onExit }: { state: MatchState; onExit: () =
           : `${state.teams[winner ?? 0].name} win`}
       </h1>
 
-      <button type="button" className="btn btn--lg" onClick={onExit}>
-        Back to the library
-      </button>
+      {onExit && (
+        <button type="button" className="btn btn--lg" onClick={onExit}>
+          Back to the library
+        </button>
+      )}
     </div>
   )
 }

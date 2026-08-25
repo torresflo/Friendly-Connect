@@ -186,11 +186,14 @@ export type MatchState = {
   wall: WallRoundState | null
   vowels: VowelsState | null
   /**
-   * Rehearsal mode. Off for a real match. It unlocks `GO_TO_ROUND` so any
-   * round can be opened without playing the ones before it, and tells the
-   * wall to show every group's connection while it is still being solved.
-   * It changes no rule and no point value - only what the host may reach and
-   * what is on screen.
+   * Rehearsal mode. Off for a real match. It unlocks `GO_TO_ROUND`, so any
+   * round can be opened without playing the ones before it. It changes no rule
+   * and no point value - only what the host may reach.
+   *
+   * It changes nothing on the projected board either: a rehearsal has to look
+   * to the room exactly like the real thing, or it is not much of a rehearsal.
+   * What the host needs to check a wall is on the host screen, which carries
+   * every connection whether this is on or off.
    */
   testMode: boolean
 }

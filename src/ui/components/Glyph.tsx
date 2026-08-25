@@ -36,7 +36,25 @@ export function Glyph({
   )
 }
 
-/** The pickable button in rounds 1 and 2. */
+/**
+ * The same face on the projected board, where nothing is pickable. It keeps the
+ * plate and the greyed-out `data-taken` look so the room sees exactly the
+ * picker the host is working from - it just is not a button.
+ */
+export function GlyphTile({ id, taken }: { id: GlyphId; taken: boolean }) {
+  return (
+    <div
+      className={`${styles.button} ${styles.tile}`}
+      data-taken={taken || undefined}
+      role="img"
+      aria-label={glyphLabel(id)}
+    >
+      <Glyph id={id} size="fill" />
+    </div>
+  )
+}
+
+/** The pickable button, on the host screen. */
 export function GlyphButton({
   id,
   taken,

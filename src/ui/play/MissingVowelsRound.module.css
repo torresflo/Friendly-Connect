@@ -107,17 +107,12 @@
   border-radius: var(--radius);
   background: var(--c-panel-bg);
   font-size: clamp(0.9rem, 1.6vw, 1.1rem);
-  cursor: pointer;
   transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
 }
 
-.buzzer:hover:not(:disabled) {
-  transform: translateY(-2px);
-}
-
-.buzzer:disabled {
+/* A lamp, not a button: dimmed while this team cannot take the clue. */
+.buzzer[data-dim] {
   opacity: 0.35;
-  cursor: not-allowed;
 }
 
 .buzzer[data-side='a'] {

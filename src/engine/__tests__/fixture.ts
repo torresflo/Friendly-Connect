@@ -22,21 +22,25 @@ function makeWall(id: string): Wall {
         id: `${id}-g0`,
         connection: 'Group zero',
         clues: [`${id}-A1`, `${id}-A2`, `${id}-A3`, `${id}-A4`],
+        notes: `${id} note zero`,
       },
       {
         id: `${id}-g1`,
         connection: 'Group one',
         clues: [`${id}-B1`, `${id}-B2`, `${id}-B3`, `${id}-B4`],
+        notes: `${id} note one`,
       },
       {
         id: `${id}-g2`,
         connection: 'Group two',
         clues: [`${id}-C1`, `${id}-C2`, `${id}-C3`, `${id}-C4`],
+        notes: `${id} note two`,
       },
       {
         id: `${id}-g3`,
         connection: 'Group three',
         clues: [`${id}-D1`, `${id}-D2`, `${id}-D3`, `${id}-D4`],
+        notes: `${id} note three`,
       },
     ],
     layoutSeed: 1234,
@@ -55,6 +59,7 @@ export function makeGame(): GameFile {
         glyph,
         clues: textClues(`C${index}`, 4) as GameFile['rounds']['connections'][0]['clues'],
         answer: `Connection ${index}`,
+        notes: `Connection note ${index}`,
       })),
       sequences: GLYPH_IDS.map((glyph, index) => ({
         id: `seq-${index}`,
@@ -62,6 +67,7 @@ export function makeGame(): GameFile {
         clues: textClues(`S${index}`, 3) as GameFile['rounds']['sequences'][0]['clues'],
         fourth: { kind: 'text', text: `S${index} 4` },
         answer: `Sequence ${index}`,
+        notes: `Sequence note ${index}`,
       })),
       walls: [makeWall('wall0'), makeWall('wall1')],
       missingVowels: Array.from({ length: 4 }, (_, g) => ({

@@ -1,0 +1,70 @@
+/*
+ * The projected board. It is the play-mode board with the host's furniture
+ * taken off, so the shell below is deliberately the same as Host.module.css -
+ * a column that fills the window and clips, with the round doing the fitting.
+ */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--c-board-glow) 0%, transparent 60%),
+    var(--c-app-bg);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem clamp(0.75rem, 3vw, 2rem) 0;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------- splash and waiting */
+
+/*
+ * Shown before the room's screen has been touched, and whenever there is no
+ * host on the other end. Centred and quiet: it is on a projector, and the only
+ * thing it ever asks for is the one press that unlocks the sound.
+ */
+.splash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 2rem;
+  text-align: center;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--c-board-glow) 0%, transparent 60%),
+    var(--c-app-bg);
+}
+
+.splashTitle {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 3rem);
+}
+
+.waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  height: 100%;
+  text-align: center;
+}
+
+.gameTitle {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 4.5rem);
+  line-height: 1.05;
+}

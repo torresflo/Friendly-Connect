@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Play } from '@/ui/routes/Play'
+import { Host } from '@/ui/routes/Host'
+import { channelBus } from '@/player/__tests__/fakeChannel'
 import { parseGameFile } from '@/storage/file'
 import type { GameFile } from '@/engine/schema'
 import { DeviceApp } from '../device/DeviceApp'
@@ -61,7 +62,12 @@ async function pairUp(slots: (0 | 1)[]) {
   const link = linkedRelay()
 
   const hostRender = render(
-    <Play game={game} onExit={() => {}} makeTransport={() => link.host} />,
+    <Host
+      game={game}
+      onExit={() => {}}
+      makeTransport={() => link.host}
+      makeChannel={channelBus().make}
+    />,
   )
   const host = scoped(hostRender.container)
 
@@ -254,10 +260,11 @@ describe('playing with no phones at all', () => {
   it('builds no transport unless the host asks for one', async () => {
     const built: string[] = []
     const view = render(
-      <Play
+      <Host
         game={game}
         onExit={() => {}}
-        makeTransport={(url) => {
+        makeChannel={channelBus().make}
+        makeTransport={(url: string) => {
           built.push(url)
           throw new Error('the app must not reach for a socket on its own')
         }}
@@ -273,7 +280,7 @@ describe('playing with no phones at all', () => {
   })
 
   it('plays a question through to a score on the keyboard alone', async () => {
-    const view = render(<Play game={game} onExit={() => {}} />)
+    const view = render(<Host game={game} onExit={() => {}} makeChannel={channelBus().make} />)
     const host = scoped(view.container)
 
     fireEvent.click(host.getByRole('button', { name: /start the match/i }))

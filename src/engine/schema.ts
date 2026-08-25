@@ -68,6 +68,8 @@ export const wallGroupSchema = z.object({
     z.string().min(1),
     z.string().min(1),
   ]),
+  /** For the host's eyes: what to accept when the team names this connection. */
+  notes: z.string().optional(),
 })
 
 export const wallSchema = z.object({

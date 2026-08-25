@@ -47,6 +47,9 @@ export default defineConfig(({ mode }) => {
           // The team device is a separate document, so a phone never downloads
           // the editor, the schema or the game library.
           device: fileURLToPath(new URL('./device.html', import.meta.url)),
+          // The player screen is its own window - the host opens it and drags
+          // it onto the projector - so it is its own document too.
+          player: fileURLToPath(new URL('./player.html', import.meta.url)),
         },
       },
     },

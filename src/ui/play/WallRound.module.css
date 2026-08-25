@@ -157,14 +157,6 @@ button.tile:disabled {
   opacity: 0.85;
 }
 
-/* Test mode's give-away, on a tile that is still in play. It has to be legible
-   without ever being mistaken for the tile's own text. */
-.spoiler {
-  color: var(--c-gold);
-  font-style: italic;
-  opacity: 1;
-}
-
 @keyframes shake {
   10%, 90% { transform: translateX(-2px); }
   20%, 80% { transform: translateX(4px); }

@@ -1,0 +1,74 @@
+.board {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--c-board-glow) 0%, transparent 60%),
+    var(--c-app-bg);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem clamp(0.75rem, 3vw, 2rem) 0;
+}
+
+.flag {
+  color: var(--c-text-faint);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/*
+ * Every round is built to fit the board exactly, so the stage clips. Setup is
+ * the one screen whose height is content-driven - team devices adds two QR
+ * codes to it - and "Start the match" sits at the bottom of that content, so
+ * it alone is allowed to scroll.
+ */
+.stage[data-scroll] {
+  overflow-y: auto;
+  scrollbar-color: var(--c-surface-3) transparent;
+}
+
+/* --------------------------------------------------- the other screen */
+
+/* Whether the room is watching. Quiet when it is; plain when it is not. */
+.chip {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  color: var(--c-text-faint);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.chip[data-live] {
+  border-color: var(--c-presence-on);
+  color: var(--c-presence-on);
+}
+
+/*
+ * Up until the player window says hello. It is a warning rather than a gate -
+ * see Host.tsx - so it sits above the stage and takes a line, no more.
+ */
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.6rem clamp(0.75rem, 3vw, 2rem) 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--c-note-border);
+  border-radius: var(--radius);
+  background: var(--c-note-bg);
+  font-size: 0.9rem;
+}

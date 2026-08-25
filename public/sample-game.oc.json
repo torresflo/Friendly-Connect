@@ -27,7 +27,8 @@
             "text": "Vesta"
           }
         ],
-        "answer": "The first four asteroids to be discovered"
+        "answer": "The first four asteroids to be discovered",
+        "notes": "Accept \"asteroids\" or \"minor planets\" - they need not be in order"
       },
       {
         "id": "sample-conn-1",
@@ -96,7 +97,8 @@
             "text": "Andúril"
           }
         ],
-        "answer": "Named swords in fiction"
+        "answer": "Named swords in fiction",
+        "notes": "Three are Tolkien; do not accept \"Tolkien swords\""
       },
       {
         "id": "sample-conn-4",
@@ -167,7 +169,8 @@
           "kind": "text",
           "text": "Mars"
         },
-        "answer": "The planets in order from the Sun"
+        "answer": "The planets in order from the Sun",
+        "notes": "They must say Mars, not just \"the planets\""
       },
       {
         "id": "sample-seq-1",
@@ -317,7 +320,8 @@
               "Reef",
               "Windsor",
               "Clove hitch"
-            ]
+            ],
+            "notes": "Accept \"ways of tying something\""
           },
           {
             "id": "sample-wall-0-g3",
@@ -327,7 +331,8 @@
               "Coral",
               "Caspian",
               "Aegean"
-            ]
+            ],
+            "notes": "Caspian is a lake - accept \"seas\" anyway"
           }
         ],
         "layoutSeed": 20260101
@@ -353,7 +358,8 @@
               "Caro-Kann",
               "Ruy Lopez",
               "English"
-            ]
+            ],
+            "notes": "Accept \"chess defences\""
           },
           {
             "id": "sample-wall-1-g2",

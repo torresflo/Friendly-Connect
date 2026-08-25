@@ -3,7 +3,7 @@ import type { GameFile } from '@/engine/schema'
 import { loadGame, seedSampleGame } from '@/storage/library'
 import { Menu } from './routes/Menu'
 import { Editor } from './routes/Editor'
-import { Play } from './routes/Play'
+import { Host } from './routes/Host'
 
 /**
  * Three screens, one piece of state. A router would buy nothing here - there
@@ -43,7 +43,9 @@ export function App() {
     <div className="app">
       {route.name === 'menu' && <Menu onEdit={openEditor} onPlay={openPlay} />}
       {route.name === 'edit' && <Editor initialGame={route.game} onExit={goMenu} />}
-      {route.name === 'play' && <Play game={route.game} onExit={goMenu} />}
+      {/* Playing a match opens a second window for the room; this one is the
+          host's console. See src/player. */}
+      {route.name === 'play' && <Host game={route.game} onExit={goMenu} />}
     </div>
   )
 }

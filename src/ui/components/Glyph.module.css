@@ -97,6 +97,14 @@
   cursor: not-allowed;
 }
 
+/*
+ * The same plate on the projected board, where nothing is pickable: same size
+ * and same greying-out, but no pointer and none of the hover lift above.
+ */
+.tile {
+  cursor: default;
+}
+
 .button[data-taken] {
   opacity: 0.22;
   filter: grayscale(1);

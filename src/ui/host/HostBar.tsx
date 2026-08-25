@@ -1,10 +1,9 @@
-import { useEffect } from 'react'
 import styles from './HostBar.module.css'
 
 /**
- * The host's controls. Rounds declare what they need rather than each drawing
- * its own bar, so the layout, the key hints and the hotkey bindings all come
- * from one description.
+ * The host's controls, described rather than drawn, so the layout, the key
+ * hints and the hotkey bindings all come from one place. The descriptions
+ * themselves are in `controls/`, a table per round.
  */
 export type HostControl = {
   id: string
@@ -14,20 +13,6 @@ export type HostControl = {
   onPress: () => void
   disabled?: boolean
   tone?: 'primary' | 'good' | 'danger' | 'plain'
-}
-
-/**
- * Publishes a round's controls to the bar. Pass a memoised array - this runs
- * whenever its identity changes.
- */
-export function useHostControls(
-  setControls: (controls: HostControl[]) => void,
-  controls: HostControl[],
-): void {
-  useEffect(() => {
-    setControls(controls)
-    return () => setControls([])
-  }, [controls, setControls])
 }
 
 const TONE_CLASS: Record<NonNullable<HostControl['tone']>, string> = {

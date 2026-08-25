@@ -10,9 +10,8 @@ import {
 } from '@/engine/machine/wall'
 import { WALL_LIVES } from '@/engine/scoring'
 import type { WallGroup } from '@/engine/schema'
-import { GlyphButton } from '../components/Glyph'
-import { useHostControls, type HostControl } from './HostBar'
-import type { RoundProps } from '../routes/Play'
+import { GlyphTile } from '../components/Glyph'
+import type { RoundProps } from './RoundProps'
 import styles from './WallRound.module.css'
 
 /**
@@ -30,11 +29,13 @@ import styles from './WallRound.module.css'
  * time, on the same plate rounds 1 and 2 put their answers on, as the host
  * reveals them.
  *
- * In test mode every tile carries its group's connection from the start, so a
- * wall can be checked without solving it. It is a label only - the rules, the
- * lives and the clock are exactly the same.
+ * This is the projected board. The tiles are pressed on the host screen and on
+ * the team's phone; here they only light up. Nor does it ever give a connection
+ * away early - not even in test mode, which is a rehearsal for the room as much
+ * as for the host. The host screen carries every connection from the start; that
+ * is the screen to check a wall from.
  */
-export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
+export function WallRound({ state, sound }: RoundProps) {
   const wall = state.wall
   const wallData = wall ? wallFor(wall, state.game) : null
   const groupsById = useMemo(() => {
@@ -115,102 +116,6 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
     if (previous.stage === 'solving' && now.stage === 'failed') sound.play('wall-timer-end')
   }, [wall, sound])
 
-  const controls = useMemo<HostControl[]>(() => {
-    if (!wall) return []
-
-    if (wall.stage === 'picking') {
-      return [{ id: 'pick-hint', label: 'Pick a wall (1-2)', disabled: true, onPress: () => {} }]
-    }
-
-    if (wall.stage === 'ready') {
-      return [
-        {
-          id: 'reveal-wall',
-          label: 'Reveal the wall',
-          hotkey: ' ',
-          tone: 'primary',
-          onPress: () => dispatch({ type: 'REVEAL_WALL' }),
-        },
-      ]
-    }
-
-    if (wall.stage === 'solving') {
-      return [
-        {
-          id: 'clear',
-          label: 'Clear selection',
-          hotkey: 'x',
-          disabled: wall.selected.length === 0,
-          onPress: () => dispatch({ type: 'CLEAR_SELECTION' }),
-        },
-      ]
-    }
-
-    if (wall.stage === 'failed') {
-      const naming: HostControl = {
-        id: 'begin-naming',
-        label: 'Ask for the connections',
-        hotkey: wall.solutionShown ? ' ' : 'n',
-        tone: wall.solutionShown ? 'primary' : 'plain',
-        onPress: () => dispatch({ type: 'BEGIN_NAMING' }),
-      }
-      if (wall.solutionShown) return [naming]
-      return [
-        {
-          id: 'show-solution',
-          label: 'Show the solved wall',
-          hotkey: ' ',
-          tone: 'primary',
-          onPress: () => dispatch({ type: 'SHOW_WALL_SOLUTION' }),
-        },
-        naming,
-      ]
-    }
-
-    if (wall.stage === 'naming') {
-      if (!wall.namingRevealed) {
-        return [
-          {
-            id: 'reveal-connection',
-            label: `Show connection ${wall.namingIndex + 1}`,
-            hotkey: ' ',
-            tone: 'primary',
-            onPress: () => dispatch({ type: 'REVEAL_CONNECTION' }),
-          },
-        ]
-      }
-
-      return [
-        {
-          id: 'named-yes',
-          label: 'Connection correct (+1)',
-          hotkey: 'c',
-          tone: 'good',
-          onPress: () => dispatch({ type: 'NAME_VERDICT', correct: true }),
-        },
-        {
-          id: 'named-no',
-          label: 'Not quite',
-          hotkey: 'x',
-          tone: 'danger',
-          onPress: () => dispatch({ type: 'NAME_VERDICT', correct: false }),
-        },
-      ]
-    }
-
-    return [
-      {
-        id: 'next-wall',
-        label: wall.team === 0 ? 'Second wall' : 'On to Missing Vowels',
-        hotkey: ' ',
-        tone: 'primary',
-        onPress: () => dispatch({ type: 'NEXT_WALL' }),
-      },
-    ]
-  }, [wall, dispatch])
-
-  useHostControls(setControls, controls)
-
   if (!wall) return null
 
   if (wall.stage === 'picking') {
@@ -221,13 +126,7 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
         </p>
         <div className={styles.wallGlyphs}>
           {WALL_GLYPHS.map((glyph) => (
-            <GlyphButton
-              key={glyph}
-              id={glyph}
-              taken={wall.taken.includes(glyph)}
-              disabled={false}
-              onPick={() => dispatch({ type: 'PICK_WALL', glyph })}
-            />
+            <GlyphTile key={glyph} id={glyph} taken={wall.taken.includes(glyph)} />
           ))}
         </div>
       </div>
@@ -241,7 +140,6 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
   // rows like any other - so nothing is left loose to click.
   const shown = wall.solutionShown ? unresolvedRows(wall) : []
   const loose = wall.solutionShown ? [] : looseTiles(wall)
-  const showConnections = state.testMode
   // The board before it is up: one blank slot per clue on the wall behind it,
   // so the grid is already the right shape when the tiles arrive.
   const blanks = wall.stage === 'ready' ? wallData.groups.flatMap((group) => group.clues) : []
@@ -270,7 +168,7 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
             return (
               <div key={tileId} className={styles.tile} data-solved={row + 1}>
                 <span>{tile?.text}</span>
-                {entry && (showConnections || connectionRevealed(wall, solved.groupId)) && (
+                {entry && connectionRevealed(wall, solved.groupId) && (
                   <span className={styles.connection}>{entry.group.connection}</span>
                 )}
               </div>
@@ -279,22 +177,14 @@ export function WallRound({ state, dispatch, sound, setControls }: RoundProps) {
         })}
 
         {loose.map((tile) => (
-          <button
+          <div
             key={tile.id}
-            type="button"
             className={styles.tile}
             data-selected={wall.selected.includes(tile.id) || undefined}
             data-shake={shaking || undefined}
-            disabled={wall.stage !== 'solving' || wall.frozen}
-            onClick={() => dispatch({ type: 'SELECT_TILE', tileId: tile.id })}
           >
             <span>{tile.text}</span>
-            {showConnections && (
-              <span className={`${styles.connection} ${styles.spoiler}`}>
-                {groupsById.get(tile.groupId)?.group.connection}
-              </span>
-            )}
-          </button>
+          </div>
         ))}
       </div>
 

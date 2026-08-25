@@ -4,8 +4,7 @@ import styles from './TestMode.module.css'
 
 /**
  * Test mode: the rehearsal switch. It exists so a host can check a game they
- * have just written without playing three rounds to reach the fourth, and so
- * the wall can be tried out with its answers visible.
+ * have just written without playing three rounds to reach the fourth.
  *
  * Everything test mode offers is here - the switch on the setup screen and the
  * round jumper that rides above the host bar during play - so it is one file
@@ -42,8 +41,8 @@ export function TestModePanel({ state, dispatch, firstPick }: Props & { firstPic
       </label>
 
       <p className={`faint ${styles.blurb}`}>
-        Open any round without playing the ones before it, and show the wall's
-        connections while it is still being solved. Scoring is untouched.
+        Open any round without playing the ones before it. Scoring is untouched,
+        and the player screen looks exactly as it will on the night.
       </p>
 
       {state.testMode && (

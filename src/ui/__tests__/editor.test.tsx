@@ -62,6 +62,24 @@ describe('the editor', () => {
     expect(preview.length).toBeGreaterThan(0)
   })
 
+  it('keeps a note on every wall connection, and out of the file when cleared', () => {
+    const game = createEmptyGame()
+    render(<Editor initialGame={game} onExit={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Connecting Wall/ }))
+
+    // Two walls of four groups, so eight notes - the same field rounds 1 and 2
+    // have had all along, now on the connections too.
+    const notes = screen.getAllByPlaceholderText('Accept also…')
+    expect(notes).toHaveLength(8)
+
+    fireEvent.change(notes[0]!, { target: { value: 'Accept "ways of tying"' } })
+    expect((notes[0] as HTMLInputElement).value).toBe('Accept "ways of tying"')
+
+    // Cleared, it leaves the file rather than being stored as an empty string.
+    fireEvent.change(notes[0]!, { target: { value: '' } })
+    expect((notes[0] as HTMLInputElement).value).toBe('')
+  })
+
   it('flags a clue used in two wall groups as unsolvable', () => {
     const game = createEmptyGame()
     const wall = game.rounds.walls[0]

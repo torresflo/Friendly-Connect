@@ -1,20 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { musicFile } from '@/assets/manifest'
 import { GLYPH_IDS } from '@/engine/glyphs'
 import { puzzleFor } from '@/engine/machine/clueSet'
 import { BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
 import type { Clue, SequencePuzzle } from '@/engine/schema'
 import { ClueCard } from '../components/ClueCard'
-import { GlyphButton } from '../components/Glyph'
-import { useHostControls, type HostControl } from './HostBar'
-import type { RoundProps } from '../routes/Play'
+import { GlyphTile } from '../components/Glyph'
+import type { RoundProps } from './RoundProps'
 import styles from './ClueSetRound.module.css'
 
 /**
  * Rounds 1 and 2. One component, because on screen they differ only in how
  * many cards there are and whether the last one is a "?" the team must name.
+ *
+ * This is the projected board: it shows and it sounds, and nothing on it can
+ * be pressed. The buttons that used to be here are on the host screen.
  */
-export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps) {
+export function ClueSetRound({ state, sound }: RoundProps) {
   const clueSet = state.clueSet
   const stage = clueSet?.stage
 
@@ -61,105 +63,6 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
     }
   }, [stage, sound])
 
-  const controls = useMemo<HostControl[]>(() => {
-    if (!clueSet || !stage) return []
-
-    switch (stage.kind) {
-      case 'picking':
-        return [
-          {
-            id: 'pick-hint',
-            label: 'Pick a hieroglyph (1-6)',
-            onPress: () => {},
-            disabled: true,
-          },
-        ]
-
-      case 'revealing': {
-        const limit = maxClues(clueSet.round)
-        const worth = cluePoints(clueSet.round, Math.max(stage.revealed, 1))
-        return [
-          {
-            id: 'reveal',
-            label: stage.revealed === 0 ? 'Reveal first clue' : 'Next clue',
-            hotkey: ' ',
-            tone: 'primary',
-            disabled: stage.revealed >= limit,
-            onPress: () => dispatch({ type: 'REVEAL_NEXT' }),
-          },
-          {
-            id: 'buzz',
-            label: clueSet.secondsLeft === 0 ? 'Out of time' : `Buzz (+${worth})`,
-            hotkey: 'b',
-            tone: 'good',
-            disabled: stage.revealed === 0 || clueSet.secondsLeft === 0,
-            onPress: () => dispatch({ type: 'BUZZ', team: clueSet.activeTeam }),
-          },
-          {
-            id: 'wrong',
-            label: 'Out of time / pass',
-            hotkey: 'x',
-            tone: 'danger',
-            disabled: stage.revealed === 0,
-            onPress: () => dispatch({ type: 'WRONG' }),
-          },
-        ]
-      }
-
-      case 'buzzed': {
-        // One shot: the only stage that can hand out the question's points.
-        const worth = cluePoints(clueSet.round, stage.revealed)
-        return [
-          {
-            id: 'correct',
-            label: `Correct (+${worth})`,
-            hotkey: 'c',
-            tone: 'good',
-            onPress: () => dispatch({ type: 'CORRECT' }),
-          },
-          {
-            id: 'wrong',
-            label: 'Wrong',
-            hotkey: 'x',
-            tone: 'danger',
-            onPress: () => dispatch({ type: 'WRONG' }),
-          },
-        ]
-      }
-
-      case 'bonus':
-        return [
-          {
-            id: 'bonus-correct',
-            label: 'Bonus correct (+1)',
-            hotkey: 'c',
-            tone: 'good',
-            onPress: () => dispatch({ type: 'CORRECT' }),
-          },
-          {
-            id: 'bonus-wrong',
-            label: 'No bonus',
-            hotkey: 'x',
-            tone: 'danger',
-            onPress: () => dispatch({ type: 'WRONG' }),
-          },
-        ]
-
-      case 'answer':
-        return [
-          {
-            id: 'next',
-            label: 'Next question',
-            hotkey: ' ',
-            tone: 'primary',
-            onPress: () => dispatch({ type: 'NEXT_QUESTION' }),
-          },
-        ]
-    }
-  }, [clueSet, stage, dispatch])
-
-  useHostControls(setControls, controls)
-
   if (!clueSet || !stage) return null
 
   if (stage.kind === 'picking') {
@@ -170,13 +73,7 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
         </p>
         <div className={styles.glyphGrid}>
           {GLYPH_IDS.map((glyph) => (
-            <GlyphButton
-              key={glyph}
-              id={glyph}
-              taken={clueSet.taken.includes(glyph)}
-              disabled={false}
-              onPick={() => dispatch({ type: 'PICK_GLYPH', glyph })}
-            />
+            <GlyphTile key={glyph} id={glyph} taken={clueSet.taken.includes(glyph)} />
           ))}
         </div>
       </div>
@@ -251,10 +148,12 @@ export function ClueSetRound({ state, dispatch, sound, setControls }: RoundProps
           ))}
         </div>
 
+        {/* The answer, and only the answer. `puzzle.notes` is the host's crib -
+            what else to accept, why the connection works - and this board is
+            projected at the room, so notes stay on the host screen. */}
         {revealAnswer && (
           <div className="answer-plate">
             <p className="answer-plate__text">{puzzle.answer}</p>
-            {puzzle.notes && <p className={`muted ${styles.notes}`}>{puzzle.notes}</p>}
           </div>
         )}
       </div>

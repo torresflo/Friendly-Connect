@@ -39,6 +39,11 @@ describe('the spoiler boundary', () => {
   const secrets = [
     ...game.rounds.connections.map((puzzle) => puzzle.answer),
     ...game.rounds.sequences.map((puzzle) => puzzle.answer),
+    // Host notes are the host's alone. They are not projected either - see
+    // src/player - so a phone is doubly the wrong place for them.
+    ...game.rounds.connections.flatMap((puzzle) => puzzle.notes ?? []),
+    ...game.rounds.sequences.flatMap((puzzle) => puzzle.notes ?? []),
+    ...game.rounds.walls.flatMap((wall) => wall.groups.flatMap((group) => group.notes ?? [])),
     ...game.rounds.walls.flatMap((wall) => wall.groups.map((group) => group.connection)),
     ...game.rounds.walls.flatMap((wall) => wall.groups.map((group) => group.id)),
     ...game.rounds.missingVowels.flatMap((group) => group.items.map((item) => item.answer)),

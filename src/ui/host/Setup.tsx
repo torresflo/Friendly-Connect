@@ -1,13 +1,19 @@
 import { useState } from 'react'
 import { CompanionPanel } from '@/companion/CompanionPanel'
 import type { Companions } from '@/companion/useCompanions'
+import type { Projector } from '@/player/useProjector'
 import type { TeamIndex } from '@/engine/machine/types'
-import type { RoundProps } from '../routes/Play'
+import type { HostRoundProps } from './HostRoundProps'
 import { TestModePanel } from './TestMode'
 import styles from './Setup.module.css'
 
 /** Team names, clock lengths and who picks first. */
-export function Setup({ state, dispatch, companions }: RoundProps & { companions?: Companions }) {
+export function Setup({
+  state,
+  dispatch,
+  companions,
+  projector,
+}: HostRoundProps & { companions?: Companions; projector?: Projector }) {
   const [first, setFirst] = useState<TeamIndex>(0)
 
   return (
@@ -71,6 +77,33 @@ export function Setup({ state, dispatch, companions }: RoundProps & { companions
         </div>
       </details>
 
+      {/* The match is played on two screens, so this is the first thing to do
+          - before the team names, really. It is a button rather than something
+          automatic because opening a window needs a real click behind it. */}
+      {projector && (
+        <div className={`panel ${styles.projector}`} data-live={projector.status === 'live' || undefined}>
+          <div className={styles.projectorText}>
+            <strong>
+              {projector.status === 'live' ? 'Player screen is on' : 'Player screen'}
+            </strong>
+            <span className="faint">
+              {projector.status === 'live'
+                ? 'Drag it onto the screen the room can see.'
+                : 'Opens in a second window. It shows the board and plays the sound.'}
+            </span>
+          </div>
+          <div className="spacer" />
+          <button
+            type="button"
+            className={`btn ${projector.status === 'live' ? '' : 'btn--primary'}`}
+            onClick={projector.open}
+          >
+            <span className="key">P</span>
+            {projector.status === 'live' ? 'Bring it to the front' : 'Open the player screen'}
+          </button>
+        </div>
+      )}
+
       {companions && (
         <CompanionPanel
           companions={companions}
@@ -88,12 +121,14 @@ export function Setup({ state, dispatch, companions }: RoundProps & { companions
         Start the match
       </button>
 
+      {/* Shortcuts live on this screen only - there is nothing to press on the
+          other one. */}
       <p className={`faint ${styles.hint}`}>
         During play: <span className="key">Space</span> reveal ·{' '}
         <span className="key">C</span> correct · <span className="key">X</span> wrong ·{' '}
         <span className="key">A</span>/<span className="key">L</span> buzzers ·{' '}
-        <span className="key">F</span> full screen · <span className="key">H</span> hide this bar ·{' '}
-        <span className="key">D</span> test mode
+        <span className="key">P</span> player screen · <span className="key">M</span> mute the room ·{' '}
+        <span className="key">H</span> hide this bar · <span className="key">D</span> test mode
       </p>
     </div>
   )

@@ -75,3 +75,24 @@
   text-align: center;
   text-wrap: balance;
 }
+
+/*
+ * The player-screen call to action. First thing on the setup screen after the
+ * teams, because a match without it is a match the room cannot see.
+ */
+.projector {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.projectorText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.projector[data-live] {
+  border-color: var(--c-presence-on);
+}

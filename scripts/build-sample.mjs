@@ -13,19 +13,31 @@ import { fileURLToPath } from 'node:url'
 
 const GLYPHS = ['two-reeds', 'lion', 'twisted-flax', 'horned-viper', 'water', 'eye-of-horus']
 
-/** [clue1, clue2, clue3, clue4, answer] */
+/** [clue1, clue2, clue3, clue4, answer, hostNotes?] */
 const CONNECTIONS = [
-  ['Ceres', 'Pallas', 'Juno', 'Vesta', 'The first four asteroids to be discovered'],
+  [
+    'Ceres', 'Pallas', 'Juno', 'Vesta',
+    'The first four asteroids to be discovered',
+    'Accept "asteroids" or "minor planets" - they need not be in order',
+  ],
   ['Sole', 'Tongue', 'Heel', 'Eye', 'Parts of a shoe that are also parts of the body'],
   ['Copper', 'Silver', 'Gold', 'Roentgenium', 'Group 11 of the periodic table'],
-  ['Excalibur', 'Sting', 'Glamdring', 'Andúril', 'Named swords in fiction'],
+  [
+    'Excalibur', 'Sting', 'Glamdring', 'Andúril',
+    'Named swords in fiction',
+    'Three are Tolkien; do not accept "Tolkien swords"',
+  ],
   ['Lady Day', 'Midsummer', 'Michaelmas', 'Christmas', 'The English quarter days'],
   ['Paper', 'Cotton', 'Leather', 'Fruit', 'Traditional 1st to 4th wedding anniversary gifts'],
 ]
 
-/** [clue1, clue2, clue3, fourth, answer] */
+/** [clue1, clue2, clue3, fourth, answer, hostNotes?] */
 const SEQUENCES = [
-  ['Mercury', 'Venus', 'Earth', 'Mars', 'The planets in order from the Sun'],
+  [
+    'Mercury', 'Venus', 'Earth', 'Mars',
+    'The planets in order from the Sun',
+    'They must say Mars, not just "the planets"',
+  ],
   ['Doh', 'Ray', 'Me', 'Fah', 'The solfège scale'],
   ['Aries', 'Taurus', 'Gemini', 'Cancer', 'The signs of the zodiac in order'],
   ['Bronze', 'Silver', 'Gold', 'Platinum', 'Music sales certifications, ascending'],
@@ -33,17 +45,17 @@ const SEQUENCES = [
   ['Washington', 'Adams', 'Jefferson', 'Madison', 'US Presidents in order'],
 ]
 
-/** Each wall: [connection, [four clues]] x 4 */
+/** Each wall: [connection, [four clues], hostNotes?] x 4 */
 const WALLS = [
   [
     ['Beatles albums', ['Revolver', 'Help!', 'Let It Be', 'Rubber Soul']],
     ['Shades of blue', ['Navy', 'Cobalt', 'Teal', 'Azure']],
-    ['Types of knot', ['Bowline', 'Reef', 'Windsor', 'Clove hitch']],
-    ['___ Sea', ['Baltic', 'Coral', 'Caspian', 'Aegean']],
+    ['Types of knot', ['Bowline', 'Reef', 'Windsor', 'Clove hitch'], 'Accept "ways of tying something"'],
+    ['___ Sea', ['Baltic', 'Coral', 'Caspian', 'Aegean'], 'Caspian is a lake - accept "seas" anyway'],
   ],
   [
     ['Greek letters', ['Sigma', 'Omega', 'Kappa', 'Lambda']],
-    ['Chess openings', ['Sicilian', 'Caro-Kann', 'Ruy Lopez', 'English']],
+    ['Chess openings', ['Sicilian', 'Caro-Kann', 'Ruy Lopez', 'English'], 'Accept "chess defences"'],
     ['Bond films', ['Skyfall', 'Goldfinger', 'Thunderball', 'Moonraker']],
     ['Card games', ['Bridge', 'Canasta', 'Cribbage', 'Rummy']],
   ],
@@ -66,25 +78,28 @@ const game = {
   createdAt: '2026-01-01T00:00:00.000Z',
   author: 'Bundled with the app',
   rounds: {
-    connections: CONNECTIONS.map(([a, b, c, d, answer], i) => ({
+    connections: CONNECTIONS.map(([a, b, c, d, answer, notes], i) => ({
       id: `sample-conn-${i}`,
       glyph: GLYPHS[i],
       clues: [text(a), text(b), text(c), text(d)],
       answer,
+      ...(notes ? { notes } : {}),
     })),
-    sequences: SEQUENCES.map(([a, b, c, fourth, answer], i) => ({
+    sequences: SEQUENCES.map(([a, b, c, fourth, answer, notes], i) => ({
       id: `sample-seq-${i}`,
       glyph: GLYPHS[i],
       clues: [text(a), text(b), text(c)],
       fourth: text(fourth),
       answer,
+      ...(notes ? { notes } : {}),
     })),
     walls: WALLS.map((groups, w) => ({
       id: `sample-wall-${w}`,
-      groups: groups.map(([connection, clues], g) => ({
+      groups: groups.map(([connection, clues, notes], g) => ({
         id: `sample-wall-${w}-g${g}`,
         connection,
         clues,
+        ...(notes ? { notes } : {}),
       })),
       layoutSeed: 20260101 + w,
     })),

@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { musicFile } from '@/assets/manifest'
 import { currentGroup, currentItem } from '@/engine/machine/missingVowels'
 import { missingVowelsDisplay } from '@/engine/vowels'
 import type { TeamIndex, VowelsStage } from '@/engine/machine/types'
-import { useHostControls, type HostControl } from './HostBar'
-import type { RoundProps } from '../routes/Play'
+import type { RoundProps } from './RoundProps'
 import styles from './MissingVowelsRound.module.css'
 
 /**
- * Round 4. A buzzer round: A buzzes for team A, L for team B. One clock runs
- * the whole round and never stops; like rounds 1 to 3, it hangs in the page
- * header rather than over the board.
+ * Round 4. A buzzer round. One clock runs the whole round and never stops;
+ * like rounds 1 to 3, it hangs in the page header rather than over the board.
+ *
+ * This is the projected board. The buzzers on it are lamps, not buttons - the
+ * room watches them light. They are pressed on the host screen (A and L) and on
+ * the teams' phones.
  */
-export function MissingVowelsRound({ state, dispatch, sound, setControls }: RoundProps) {
+export function MissingVowelsRound({ state, sound }: RoundProps) {
   const vowels = state.vowels
   const group = vowels ? currentGroup(state.game, vowels) : undefined
   const item = vowels ? currentItem(state.game, vowels) : undefined
@@ -66,89 +68,6 @@ export function MissingVowelsRound({ state, dispatch, sound, setControls }: Roun
     if (previous.secondsLeft > 0 && now.secondsLeft === 0) sound.play('vowels-timer-end')
   }, [vowels, sound])
 
-  const controls = useMemo<HostControl[]>(() => {
-    if (!vowels) return []
-
-    switch (vowels.stage) {
-      case 'category':
-        return [
-          {
-            id: 'start',
-            label: `Start "${group?.category ?? ''}"`,
-            hotkey: ' ',
-            tone: 'primary',
-            onPress: () => dispatch({ type: 'START_CATEGORY' }),
-          },
-        ]
-
-      case 'playing':
-        return [
-          {
-            id: 'buzz-a',
-            label: `${state.teams[0].name} buzzes`,
-            hotkey: 'a',
-            disabled: vowels.lockedOut.includes(0),
-            onPress: () => dispatch({ type: 'BUZZ', team: 0 }),
-          },
-          {
-            id: 'buzz-b',
-            label: `${state.teams[1].name} buzzes`,
-            hotkey: 'l',
-            disabled: vowels.lockedOut.includes(1),
-            onPress: () => dispatch({ type: 'BUZZ', team: 1 }),
-          },
-          {
-            id: 'skip',
-            label: 'Nobody has it - show answer',
-            hotkey: ' ',
-            onPress: () => dispatch({ type: 'NEXT_CLUE' }),
-          },
-        ]
-
-      case 'buzzed':
-        return [
-          {
-            id: 'right',
-            label: 'Correct (+1)',
-            hotkey: 'c',
-            tone: 'good',
-            onPress: () => dispatch({ type: 'VOWELS_VERDICT', correct: true }),
-          },
-          {
-            id: 'wrong',
-            label: 'Wrong (−1)',
-            hotkey: 'x',
-            tone: 'danger',
-            onPress: () => dispatch({ type: 'VOWELS_VERDICT', correct: false }),
-          },
-        ]
-
-      case 'revealed':
-        return [
-          {
-            id: 'next',
-            label: 'Next clue',
-            hotkey: ' ',
-            tone: 'primary',
-            onPress: () => dispatch({ type: 'NEXT_CLUE' }),
-          },
-        ]
-
-      case 'done':
-        return [
-          {
-            id: 'final',
-            label: 'Final scores',
-            hotkey: ' ',
-            tone: 'primary',
-            onPress: () => dispatch({ type: 'NEXT_ROUND' }),
-          },
-        ]
-    }
-  }, [vowels, group, state.teams, dispatch])
-
-  useHostControls(setControls, controls)
-
   if (!vowels) return null
 
   if (vowels.stage === 'done') {
@@ -196,19 +115,16 @@ export function MissingVowelsRound({ state, dispatch, sound, setControls }: Roun
 
       <div className={styles.buzzers}>
         {([0, 1] as TeamIndex[]).map((team) => (
-          <button
+          <div
             key={team}
-            type="button"
             className={styles.buzzer}
             data-side={team === 0 ? 'a' : 'b'}
             data-active={vowels.buzzed === team || undefined}
-            disabled={vowels.stage !== 'playing' || vowels.lockedOut.includes(team)}
-            onClick={() => dispatch({ type: 'BUZZ', team })}
+            data-dim={vowels.stage !== 'playing' || vowels.lockedOut.includes(team) || undefined}
           >
-            <span className="key">{team === 0 ? 'A' : 'L'}</span>
             {state.teams[team].name}
             {vowels.lockedOut.includes(team) && <span className={styles.out}>out</span>}
-          </button>
+          </div>
         ))}
       </div>
     </div>
