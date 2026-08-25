@@ -81,26 +81,28 @@ export function Setup({
           - before the team names, really. It is a button rather than something
           automatic because opening a window needs a real click behind it. */}
       {projector && (
-        <div className={`panel ${styles.projector}`} data-live={projector.status === 'live' || undefined}>
-          <div className={styles.projectorText}>
-            <strong>
-              {projector.status === 'live' ? 'Player screen is on' : 'Player screen'}
-            </strong>
-            <span className="faint">
-              {projector.status === 'live'
-                ? 'Drag it onto the screen the room can see.'
-                : 'Opens in a second window. It shows the board and plays the sound.'}
-            </span>
+        <div
+          className={`panel ${styles.projector}`}
+          data-live={projector.status === 'live' || undefined}
+        >
+          <div className={styles.projectorHead}>
+            <div>
+              <h2 className={styles.panelTitle}>Player screen</h2>
+              <p className="faint">
+                {projector.status === 'live'
+                  ? 'On. Drag it onto the screen the room can see.'
+                  : 'Opens in a second window. It shows the board and plays the sound.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              className={`btn ${projector.status === 'live' ? 'btn--ghost' : 'btn--primary'}`}
+              onClick={projector.open}
+            >
+              <span className="key">P</span>
+              {projector.status === 'live' ? 'Bring it to the front' : 'Open the player screen'}
+            </button>
           </div>
-          <div className="spacer" />
-          <button
-            type="button"
-            className={`btn ${projector.status === 'live' ? '' : 'btn--primary'}`}
-            onClick={projector.open}
-          >
-            <span className="key">P</span>
-            {projector.status === 'live' ? 'Bring it to the front' : 'Open the player screen'}
-          </button>
         </div>
       )}
 

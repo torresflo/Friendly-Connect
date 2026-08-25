@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { JoinCodes } from '@/companion/JoinCodes'
 import { ROUND_TITLES } from '@/engine/machine/match'
 import { ClueSetRound } from '@/ui/play/ClueSetRound'
 import { FinalScores } from '@/ui/play/FinalScores'
@@ -141,11 +142,21 @@ export function PlayerScreen({
 
       <main className={styles.stage}>
         {state.phase === 'setup' && (
-          <div className={styles.waiting}>
+          <div className={styles.waiting} data-joining={link.join ? '' : undefined}>
             <h1 className={styles.gameTitle}>{state.game.title}</h1>
             <p className="muted">
               {state.teams[0].name} v {state.teams[1].name}
             </p>
+            {/* Only once the host has turned devices on. Setting up is when the
+                teams are pairing, and the codes go when the match starts - the
+                board needs the room after that. */}
+            {link.join && (
+              <JoinCodes
+                room={link.join.room}
+                origin={link.join.origin}
+                teamNames={[state.teams[0].name, state.teams[1].name]}
+              />
+            )}
           </div>
         )}
         {(state.phase === 'connections' || state.phase === 'sequences') && (

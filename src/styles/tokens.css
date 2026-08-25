@@ -249,6 +249,10 @@
   --c-presence-off: var(--c-text-faint);
   /* The setup panel's edge stripe, the way test mode wears the gold one. */
   --c-companion-border: var(--c-accent);
+  /* The player screen's stripe, one panel up from team devices. Its own token
+     so the two can be told apart without touching a component; the deeper
+     accent keeps them a family. Goes green once the room is really watching. */
+  --c-projector-border: var(--c-accent-dark);
 
   /* Depth. Shadows on a light set are short and soft, never dramatic. */
   --c-shadow: color-mix(in srgb, var(--c-shadow-ink) 16%, transparent);

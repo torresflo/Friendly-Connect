@@ -5,6 +5,7 @@ import {
   broadcastChannel,
   newSession,
   parsePlayerFrame,
+  type Envelope,
   type ScreenChannel,
 } from './channel'
 
@@ -47,9 +48,19 @@ const WINDOW_NAME = 'oc-player'
 
 export function useProjector(
   state: MatchState,
-  muted: boolean,
+  envelope: Envelope,
   makeChannel: () => ScreenChannel = broadcastChannel,
 ): Projector {
+  /*
+   * Broken down to primitives and put back together, so a caller building the
+   * envelope inline in its render cannot make this post a snapshot on every
+   * render just by handing over a new object each time.
+   */
+  const { muted } = envelope
+  const room = envelope.join?.room ?? null
+  const origin = envelope.join?.origin ?? null
+  const join = useMemo(() => (room && origin ? { room, origin } : null), [room, origin])
+
   const session = useMemo(() => newSession(), [])
   const [status, setStatus] = useState<ProjectorStatus>('closed')
   /*
@@ -66,13 +77,8 @@ export function useProjector(
      window reconnects, so a reloaded player is sent the game again. */
   const gameSentRef = useRef(false)
 
-  /* The state and mute flag the snapshot effect should send, held in refs so
-     the channel is not torn down and rebuilt on every tick of the clock. */
-  const stateRef = useRef(state)
-  stateRef.current = state
-  const mutedRef = useRef(muted)
-  mutedRef.current = muted
-
+  /* Held in a ref so the channel is not torn down and rebuilt on every tick of
+     the clock - only the effect below reads it, and only to open a channel. */
   const makeChannelRef = useRef(makeChannel)
   makeChannelRef.current = makeChannel
 
@@ -127,8 +133,8 @@ export function useProjector(
       sendGame(channel, session, state)
       gameSentRef.current = true
     }
-    sendState(channel, session, ++revRef.current, muted, state)
-  }, [state, muted, status, handshake, session])
+    sendState(channel, session, ++revRef.current, { muted, join }, state)
+  }, [state, muted, join, status, handshake, session])
 
   const open = useCallback(() => {
     const opened = window.open(`${PLAYER_URL}#${session}`, WINDOW_NAME)
@@ -160,9 +166,9 @@ function sendState(
   channel: ScreenChannel,
   session: string,
   rev: number,
-  muted: boolean,
+  envelope: Envelope,
   state: MatchState,
 ): void {
   const { game: _game, ...snapshot } = state
-  channel.post({ t: 'state', session, rev, muted, state: snapshot })
+  channel.post({ t: 'state', session, rev, ...envelope, state: snapshot })
 }

@@ -7,6 +7,7 @@ import {
   isRealSession,
   parseHostFrame,
   sessionFromHash,
+  type JoinInfo,
   type ScreenChannel,
   type StateSnapshot,
 } from './channel'
@@ -32,6 +33,8 @@ export type PlayerLink = {
   status: LinkStatus
   state: MatchState | null
   muted: boolean
+  /** Where teams point their phones, once the host has asked for devices. */
+  join: JoinInfo | null
 }
 
 /** The session named in the URL, when the host opened this window itself. */
@@ -51,6 +54,7 @@ export function usePlayerLink(
   const [status, setStatus] = useState<LinkStatus>('waiting')
   const [state, setState] = useState<MatchState | null>(null)
   const [muted, setMuted] = useState(false)
+  const [join, setJoin] = useState<JoinInfo | null>(null)
 
   /* The game file arrives once and is then re-attached to every snapshot. A
      snapshot that lands before it is kept here until it can be assembled. */
@@ -98,6 +102,7 @@ export function usePlayerLink(
 
       if (frame.t === 'state') {
         setMuted(frame.muted)
+        setJoin(frame.join)
         const game = gameRef.current
         if (!game) {
           pendingRef.current = frame.state
@@ -114,6 +119,7 @@ export function usePlayerLink(
       if (frame.t === 'bye') {
         gameRef.current = null
         pendingRef.current = null
+        setJoin(null)
         setStatus('ended')
       }
     })
@@ -133,5 +139,5 @@ export function usePlayerLink(
     }
   }, [session])
 
-  return { status, state, muted }
+  return { status, state, muted, join }
 }

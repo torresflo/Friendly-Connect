@@ -1,0 +1,91 @@
+/*
+ * Read from the back of the room, not from a desk. Everything here is a size
+ * step up from CompanionPanel's copy, and the codes are given the width they
+ * need - a phone camera at an angle in a dim hall is the operating condition.
+ */
+
+.codes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/*
+ * The gap is wide on purpose. Two QR codes side by side are two targets for a
+ * camera that only has to be pointed roughly, and a team joining as the other
+ * team is a mistake nobody notices until the first buzz. Space between them is
+ * what makes a wrong scan take a deliberate aim rather than a careless one.
+ */
+.teams {
+  display: grid;
+  /* minmax(0, ...), not 1fr: the track must be free to give way, or a code at
+     its minimum size pushes the pair off the side of a small window. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(2.5rem, 14vw, 12rem);
+}
+
+/*
+ * The host opens this window before dragging it onto the projector, so it
+ * spends a moment at whatever size the browser gave it. Below the width the
+ * pair needs, they stack - the same breakpoint the host's own panel uses.
+ * Two codes one above the other are no harder to tell apart than side by side.
+ */
+@media (width < 34rem) {
+  .teams {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem;
+  border-top: 4px solid var(--c-team-a);
+  border-radius: var(--radius);
+  background: var(--c-panel-bg);
+}
+
+.team[data-side='b'] {
+  border-top-color: var(--c-team-b);
+}
+
+/* Scales with the code above it: a big target needs a big label, or the pair
+   is easy to tell apart only once you are close enough not to need them. */
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2.6vw, 1.9rem);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.qr {
+  /* Bounded by the viewport's shorter side, so the pair still fits a wide
+     projector and a tall one without the codes leaving the screen. Sized for
+     a phone held at the back of a room, not for a desk. */
+  width: clamp(10rem, 32vmin, 26rem);
+  /* Square by ratio rather than by a matching height, so the max-width below
+     can shrink it without letterboxing the modules inside. */
+  aspect-ratio: 1;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+.room {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: clamp(0.8rem, 1.4vw, 1rem);
+  letter-spacing: 0.08em;
+}
+
+.room strong {
+  color: var(--c-text);
+  font-family: var(--font-mono);
+  letter-spacing: 0.2em;
+}

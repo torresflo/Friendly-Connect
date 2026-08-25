@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Host } from '@/ui/routes/Host'
+import { linkedRelay } from '@/companion/__tests__/link'
+import { formatJoinHash } from '@/companion/protocol'
 import { parseGameFile } from '@/storage/file'
 import type { GameFile } from '@/engine/schema'
 import { PlayerScreen } from '../PlayerScreen'
@@ -64,7 +66,8 @@ describe('the handshake', () => {
 
   it('tells the host the room is watching', () => {
     const { host } = pair()
-    expect(host.getByText(/player screen is on/i)).toBeDefined()
+    // The setup panel switches from an invitation to a way back to the window.
+    expect(host.getByRole('button', { name: /bring it to the front/i })).toBeDefined()
     // And the standing warning is gone.
     expect(host.queryByText(/the room sees nothing yet/i)).toBeNull()
   })
@@ -149,6 +152,108 @@ describe('when one end goes away', () => {
 
     // A full snapshot, not a diff, so it opens straight onto the live board.
     expect(player.getByText('Ceres')).toBeDefined()
+  })
+})
+
+describe('the join codes', () => {
+  /** The device relay defers its socket by a macrotask, as the real one does. */
+  const flush = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+  it('shows nothing until the host asks for team devices', () => {
+    const { player, bus } = pair()
+    expect(player!.queryByLabelText(/join link/i)).toBeNull()
+    // A phone-free match never even puts the field on the wire.
+    const last = bus.frames.filter((f) => (f as { t: string }).t === 'state').at(-1)
+    expect(last).toMatchObject({ join: null })
+  })
+
+  it('puts a code per team on the projector once devices are on', async () => {
+    const relay = linkedRelay()
+    const bus = channelBus()
+    const hostView = render(
+      <Host
+        game={game}
+        onExit={() => {}}
+        makeChannel={bus.make}
+        makeTransport={() => relay.host}
+      />,
+    )
+    const host = within(hostView.container)
+
+    const playerView = render(<PlayerScreen session={null} makeChannel={bus.make} />)
+    const player = within(playerView.container)
+    fireEvent.click(player.getByRole('button', { name: /^start$/i }))
+
+    fireEvent.click(host.getByRole('button', { name: /connect team devices/i }))
+    await flush()
+    act(() => relay.connect())
+    await flush()
+
+    // One scannable code per team, named so a team knows which is theirs.
+    fireEvent.change(host.getByLabelText('Team A'), { target: { value: 'The Owls' } })
+    expect(player.getByLabelText('Join link for The Owls')).toBeDefined()
+    expect(player.getByLabelText('Join link for Team B')).toBeDefined()
+
+    // The room code the host is reading out is up there with them.
+    expect(player.getAllByText(relay.room).length).toBeGreaterThan(0)
+  })
+
+  it('sends where to point a phone, never the relay socket itself', async () => {
+    const relay = linkedRelay()
+    const bus = channelBus()
+    const hostView = render(
+      <Host
+        game={game}
+        onExit={() => {}}
+        makeChannel={bus.make}
+        makeTransport={() => relay.host}
+      />,
+    )
+    const host = within(hostView.container)
+    render(<PlayerScreen session={null} makeChannel={bus.make} />)
+
+    fireEvent.click(host.getByRole('button', { name: /connect team devices/i }))
+    await flush()
+    act(() => relay.connect())
+    await flush()
+
+    const last = bus.frames.filter((f) => (f as { t: string }).t === 'state').at(-1) as {
+      join: { room: string; origin: string } | null
+    }
+    expect(last.join).toMatchObject({ room: relay.room })
+    expect(last.join!.origin).toMatch(/^https?:\/\//)
+    // The hash a phone lands on is built on the player side from these two -
+    // the envelope carries no per-slot links of its own.
+    expect(JSON.stringify(last)).not.toContain(formatJoinHash(relay.room, 0))
+  })
+
+  it('takes the codes down once the match starts, so the board has the room', async () => {
+    const relay = linkedRelay()
+    const bus = channelBus()
+    const hostView = render(
+      <Host
+        game={game}
+        onExit={() => {}}
+        makeChannel={bus.make}
+        makeTransport={() => relay.host}
+      />,
+    )
+    const host = within(hostView.container)
+    const playerView = render(<PlayerScreen session={null} makeChannel={bus.make} />)
+    const player = within(playerView.container)
+    fireEvent.click(player.getByRole('button', { name: /^start$/i }))
+
+    fireEvent.click(host.getByRole('button', { name: /connect team devices/i }))
+    await flush()
+    act(() => relay.connect())
+    await flush()
+    expect(player.getByLabelText(/join link for team a/i)).toBeDefined()
+
+    fireEvent.click(host.getByRole('button', { name: /start the match/i }))
+    expect(player.queryByLabelText(/join link/i)).toBeNull()
   })
 })
 

@@ -60,7 +60,17 @@
   justify-content: center;
   gap: 0.75rem;
   height: 100%;
+  padding: 1.5rem;
+  overflow-y: auto;
   text-align: center;
+}
+
+/* The title gives way once there are codes under it - the codes are the thing
+   the room needs at that moment, and they must not push off the bottom. The
+   flag is set in the markup rather than sniffed with :has, because the codes
+   come from another CSS module and this file cannot name their classes. */
+.waiting[data-joining] .gameTitle {
+  font-size: clamp(1.4rem, 3.5vw, 2.5rem);
 }
 
 .gameTitle {

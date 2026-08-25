@@ -64,7 +64,22 @@ export function Host({
   /* Opens no socket until the host asks for phones, so a match without them
      touches the network exactly as much as it did before: not at all. */
   const companions = useCompanions(state, dispatch, makeTransport)
-  const projector = useProjector(state, muted, makeChannel)
+  /*
+   * What the room is told besides the match. The join codes go with it so the
+   * player screen can put them up on the projector - a team scanning from its
+   * own table beats four people leaning over the host's laptop.
+   */
+  const projector = useProjector(
+    state,
+    {
+      muted,
+      join:
+        companions.status === 'ready' && companions.room && companions.origin
+          ? { room: companions.room, origin: companions.origin }
+          : null,
+    },
+    makeChannel,
+  )
 
   const testMode = state.testMode
 

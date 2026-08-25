@@ -79,20 +79,43 @@
 /*
  * The player-screen call to action. First thing on the setup screen after the
  * teams, because a match without it is a match the room cannot see.
+ *
+ * Same 1rem/1.25rem padding and 3px left stripe as team devices and test mode,
+ * so the three read as one column of sections rather than three unrelated
+ * boxes. The stripe is the only thing that says which is which.
  */
 .projector {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.projectorText {
-  display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--c-projector-border);
 }
 
+/* Once the room is watching, the stripe says so - the same green presence
+   colour a connected phone wears. */
 .projector[data-live] {
-  border-color: var(--c-presence-on);
+  border-left-color: var(--c-presence-on);
+}
+
+/* Title and blurb on the left, the button held to the right, wrapping under
+   on a narrow window rather than squeezing the words. */
+.projectorHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.projectorHead > div:first-child {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.panelTitle {
+  margin: 0 0 0.15rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  font-weight: 600;
 }

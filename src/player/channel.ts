@@ -34,9 +34,30 @@ export type ScreenChannel = {
  */
 export type StateSnapshot = Omit<MatchState, 'game'>
 
+/**
+ * Where teams point their phones, when the host has asked for devices.
+ *
+ * It rides the envelope rather than `MatchState` for the same reason `muted`
+ * does: nothing in the rulebook reads it. The player screen turns it into two
+ * QR codes so a team can join from across the room instead of crowding the
+ * host's laptop.
+ */
+export type JoinInfo = { room: string; origin: string }
+
+/**
+ * What the room is told besides the match itself. Neither field is a rule, so
+ * neither belongs on `MatchState`.
+ */
+export type Envelope = {
+  /** The room's speakers - the host window plays nothing. */
+  muted: boolean
+  /** Non-null only once team devices are up. */
+  join: JoinInfo | null
+}
+
 export type HostFrame =
   | { t: 'game'; session: string; game: GameFile }
-  | { t: 'state'; session: string; rev: number; muted: boolean; state: StateSnapshot }
+  | ({ t: 'state'; session: string; rev: number; state: StateSnapshot } & Envelope)
   | { t: 'bye'; session: string }
 
 /**
@@ -84,11 +105,21 @@ export function parseHostFrame(frame: unknown): HostFrame | null {
       session,
       rev: frame.rev,
       muted: frame.muted === true,
+      join: parseJoin(frame.join),
       state: frame.state as StateSnapshot,
     }
   }
   if (frame.t === 'bye') return { t: 'bye', session }
   return null
+}
+
+/** Absent, half-written or the wrong shape all mean the same: no codes to show. */
+function parseJoin(value: unknown): JoinInfo | null {
+  if (!isRecord(value)) return null
+  const { room, origin } = value
+  if (typeof room !== 'string' || room === '') return null
+  if (typeof origin !== 'string' || origin === '') return null
+  return { room, origin }
 }
 
 export function parsePlayerFrame(frame: unknown): PlayerFrame | null {
