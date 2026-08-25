@@ -29,12 +29,20 @@
   color: var(--c-text-dim);
 }
 
-/* The category, kept on screen while its clues are played. */
-.category2 {
-  color: var(--c-accent);
-  font-size: var(--fs-title);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+/*
+ * The category, kept on screen while its clues are played. It is the answer
+ * plate from rounds 1 to 3 - `.answer-plate` in app.css - shrunk to its text
+ * so it reads as a plate above the clue rather than a band across the board,
+ * and set larger than a revealed answer because here it is the headline.
+ */
+.categoryPlate {
+  width: auto;
+  max-width: min(100%, 60rem);
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+}
+
+.categoryPlate :global(.answer-plate__text) {
+  font-size: clamp(1.6rem, 4vw, 3.2rem);
 }
 
 .stage {

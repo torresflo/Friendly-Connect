@@ -95,9 +95,15 @@ export function MissingVowelsRound({ state, sound }: RoundProps) {
 
   return (
     <div className={styles.round}>
-      <p className={styles.category2}>{group?.category}</p>
-
       <div className={styles.stage}>
+        {/* The category is this round's connection, so it wears the same plate
+            a named connection wears in rounds 1 to 3 - and rides with the clue
+            rather than hanging at the top of the screen, because the room has
+            to read the pair together. */}
+        <div className={`answer-plate ${styles.categoryPlate}`}>
+          <p className="answer-plate__text">{group?.category}</p>
+        </div>
+
         <p className={styles.clue} data-revealed={revealed || undefined}>
           {revealed ? item?.answer : display}
         </p>
