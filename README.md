@@ -1,6 +1,6 @@
-# Only Connect
+# Friendly Connect
 
-A local app for hosting a game of *Only Connect* — all four rounds, plus an
+A local app for hosting a game of *Friendly Connect* — all four rounds, plus an
 editor for writing your own.
 
 ```bash

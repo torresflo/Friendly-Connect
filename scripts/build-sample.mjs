@@ -73,7 +73,7 @@ const text = (value) => ({ kind: 'text', text: value })
 
 const game = {
   schemaVersion: 1,
-  id: 'sample-only-connect',
+  id: 'sample-friendly-connect',
   title: 'Sample Game',
   createdAt: '2026-01-01T00:00:00.000Z',
   author: 'Bundled with the app',

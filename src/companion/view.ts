@@ -19,7 +19,7 @@ import type { Slot } from './protocol'
  * three round states; `deviceView` never reads `state.game` at all.
  *
  * It lives here rather than in `src/engine/` deliberately. The engine is the
- * rulebook, and what a phone may see is not a rule of Only Connect - the match
+ * rulebook, and what a phone may see is not a rule of Friendly Connect - the match
  * plays identically with no devices attached. The one thing that *is* a rule,
  * "only the team whose wall it is may touch it", lives in `machine/wall.ts`.
  */

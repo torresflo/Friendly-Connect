@@ -66,7 +66,7 @@ export function PlayerScreen({
   if (!started) {
     return (
       <div className={styles.splash}>
-        <p className="eyebrow">Only Connect</p>
+        <p className="eyebrow">Friendly Connect</p>
         <h1 className={styles.splashTitle}>Player screen</h1>
         <p className="muted">
           Press start, then drag this window to the screen the room can see.
@@ -90,7 +90,7 @@ export function PlayerScreen({
   if (!state || link.status !== 'live') {
     return (
       <div className={styles.splash}>
-        <p className="eyebrow">Only Connect</p>
+        <p className="eyebrow">Friendly Connect</p>
         <h1 className={styles.splashTitle}>
           {link.status === 'ended' ? 'Match ended' : 'Waiting for the host'}
         </h1>

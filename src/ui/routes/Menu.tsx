@@ -60,7 +60,7 @@ export function Menu({
       <header className={styles.header}>
         <div>
           <p className="eyebrow">Quiz Night</p>
-          <h1 className={styles.title}>Only Connect</h1>
+          <h1 className={styles.title}>Friendly Connect</h1>
         </div>
         <div className="row">
           <button type="button" className="btn" onClick={handleImport}>

@@ -41,7 +41,7 @@ export function parseGameFile(text: string): ImportResult {
     return {
       ok: false,
       error:
-        `This file does not look like an Only Connect game:\n${lines.join('\n')}` +
+        `This file does not look like an Friendly Connect game:\n${lines.join('\n')}` +
         (more > 0 ? `\n  ...and ${more} more problem${more === 1 ? '' : 's'}` : ''),
     }
   }
