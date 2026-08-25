@@ -5,6 +5,12 @@
  * How tall a card gets is --clue-card-h, set in styles/tokens.css. Nothing
  * here decides its own height; the media caps below are derived from it so
  * an image clue can never push the card past that.
+ *
+ * It clips - a card is a fixed box and there is nowhere for anything to spill
+ * to on a projected board - which is why everything in it is fitted to it. A
+ * text clue is fitted by measurement, in ClueCard.tsx; an image by
+ * --clue-media-max-h; the "?" by a share of --clue-card-h. All three come back
+ * to that one token, so the card really is the only thing deciding its size.
  */
 .card {
   display: grid;
@@ -43,6 +49,16 @@
   }
 }
 
+/*
+ * --fs-clue is the *ceiling* here, not the size: what a clue gets if it fits,
+ * and where `ClueText` in ClueCard.tsx starts measuring down from when it does
+ * not. How far down it may go is --clue-fit-min. Both are in tokens.css.
+ *
+ * Nothing below breaks a word. A clue is one piece of text, so a word too wide
+ * for the card is a reason to set the clue smaller, never to hyphenate it or
+ * snap it in half - which means no `overflow-wrap`, no `word-break` and no
+ * `hyphens`, and the defaults are already all three.
+ */
 .text {
   font-family: var(--font-display);
   font-size: var(--fs-clue);
@@ -53,8 +69,10 @@
 
 .placeholder {
   color: var(--c-card-question-mark);
-  /* The "?" gets the whole card, so it reads as a slot waiting to be filled. */
-  font-size: calc(var(--fs-clue) * 2);
+  /* The "?" gets the whole card, so it reads as a slot waiting to be filled -
+     but "the whole card" is the card's own height once the card is a short
+     one, not twice a clue size it no longer has the room for. */
+  font-size: min(calc(var(--fs-clue) * 2), calc(var(--clue-card-h) * 0.55));
   font-weight: 700;
   line-height: 1;
 }

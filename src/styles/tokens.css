@@ -283,6 +283,15 @@
 
   /* Fluid sizes: the board scales with the screen it is projected on */
   --fs-clue: clamp(1.35rem, 2.9vw, 2.9rem);
+  /*
+   * ...but a clue card is a fixed box that clips what will not fit, so for
+   * clue text --fs-clue is the *ceiling*: what a clue that fits is set at, and
+   * what a clue that does not is measured down from until it does. This is how
+   * far down that may go, as a share of --fs-clue - the point past which a
+   * clue is too long for the board and wants shortening rather than shrinking.
+   * The measuring is `ClueText` in ui/components/ClueCard.tsx.
+   */
+  --clue-fit-min: 0.4;
   --fs-tile: clamp(0.95rem, 1.55vw, 1.65rem);
   --fs-vowels: clamp(2rem, 7vw, 6rem);
   --fs-score: clamp(1.8rem, 4vw, 3.5rem);

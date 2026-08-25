@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render, within } from '@testing-library/react'
+import { ClueCard, fitFontSize } from '../components/ClueCard'
+
+/**
+ * A clue card is a fixed box that clips, so how a clue is *sized* is part of
+ * whether the room can read it - and the rule is that the size gives way and
+ * the words never do.
+ *
+ * jsdom computes no layout, so the measuring half cannot be exercised here.
+ * What can is the search that drives it, which is where the interesting way to
+ * be wrong lives: returning a size that was never measured, or one measured
+ * and rejected. `fits` below stands in for the browser.
+ */
+
+afterEach(cleanup)
+
+describe('fitFontSize', () => {
+  /** A card that takes anything up to `limit`px of font. */
+  function upTo(limit: number) {
+    const probes: number[] = []
+    const fits = (size: number) => {
+      probes.push(size)
+      return size <= limit
+    }
+    return { fits, probes }
+  }
+
+  it('leaves a clue that already fits at the ceiling', () => {
+    const card = upTo(40)
+    expect(fitFontSize(16, 40, card.fits)).toBe(40)
+    // One probe: a clue that fits must not cost a search.
+    expect(card.probes).toEqual([40])
+  })
+
+  it('shrinks a clue that does not fit until it does', () => {
+    const size = fitFontSize(16, 40, upTo(25).fits)
+    expect(size).toBeLessThanOrEqual(25)
+    expect(size).toBeGreaterThan(24.5)
+  })
+
+  it('only ever returns a size it measured as fitting', () => {
+    for (const limit of [16, 17.3, 20, 25, 31.9, 39, 40, 100]) {
+      const card = upTo(limit)
+      const size = fitFontSize(16, 40, card.fits)
+      expect(card.probes).toContain(size)
+      expect(size).toBeLessThanOrEqual(Math.max(limit, 16))
+    }
+  })
+
+  /* Below the floor a clue is too long for the board, and shrinking further
+     would only trade a clipped clue for an unreadable one. */
+  it('stops at the floor when even that will not fit', () => {
+    expect(fitFontSize(16, 40, upTo(4).fits)).toBe(16)
+  })
+
+  it('converges rather than searching a size at a time', () => {
+    const card = upTo(25)
+    fitFontSize(16, 40, card.fits)
+    expect(card.probes.length).toBeLessThan(12)
+  })
+})
+
+describe('ClueCard', () => {
+  it('shows a text clue whole, however long', () => {
+    const clue = 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch'
+    const view = render(<ClueCard clue={{ kind: 'text', text: clue }} state="shown" index={0} />)
+    expect(within(view.container).getByText(clue)).toBeDefined()
+  })
+
+  /* Fitting is for text. An image is capped by --clue-media-max-h instead, and
+     must not have a font size put on it. */
+  it('leaves image clues alone', () => {
+    const view = render(
+      <ClueCard
+        clue={{ kind: 'image', dataUrl: 'data:image/png;base64,', alt: 'a map' }}
+        state="shown"
+        index={0}
+      />,
+    )
+    expect(within(view.container).getByAltText('a map').style.fontSize).toBe('')
+  })
+
+  /* With no layout to measure, the fitter has to leave the stylesheet's size
+     in place rather than fall through to something arbitrary. */
+  it('sets no size of its own when there is nothing to measure', () => {
+    const view = render(<ClueCard clue={{ kind: 'text', text: 'Vesta' }} state="shown" index={0} />)
+    expect(within(view.container).getByText('Vesta').style.fontSize).toBe('')
+  })
+})

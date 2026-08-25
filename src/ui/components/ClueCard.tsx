@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
 import type { Clue } from '@/engine/schema'
 import styles from './ClueCard.module.css'
 
@@ -25,7 +27,7 @@ export function ClueCard({
 
   return (
     <div className={styles.card} data-state="shown" style={{ animationDelay: `${index * 40}ms` }}>
-      {clue.kind === 'text' && <span className={styles.text}>{clue.text}</span>}
+      {clue.kind === 'text' && <ClueText text={clue.text} />}
 
       {clue.kind === 'image' && (
         <img className={styles.image} src={clue.dataUrl} alt={clue.alt ?? ''} />
@@ -39,4 +41,123 @@ export function ClueCard({
       )}
     </div>
   )
+}
+
+/**
+ * The clue, set as large as its card will take it.
+ *
+ * A card is a fixed box - --clue-card-h - and it clips rather than scrolls, so
+ * a size that suits "Vesta" loses the tail of a sentence off the bottom edge
+ * and loses a long word off the right. The rule is that the words are never
+ * broken: a clue is one piece of text and a hyphen dropped into the middle of
+ * it would read, from the back of the room, as part of the clue. So the *size*
+ * gives way instead, and keeps giving until the whole thing fits.
+ *
+ * Fitting is measured rather than estimated. Character counts would be a
+ * guess: they cannot tell "Vesta" from "Llanfairpwllgwyngyll", and a card's
+ * proportions change with --clue-card-h, the column count and the window.
+ * Measuring costs a handful of reflows when a clue lands, which is once a
+ * clue, and is right every time instead of usually.
+ */
+function ClueText({ text }: { text: string }) {
+  const box = useRef<HTMLSpanElement>(null)
+  useFitToCard(box, text)
+  return (
+    <span ref={box} className={styles.text}>
+      {text}
+    </span>
+  )
+}
+
+/**
+ * Keeps the text sized to the card it is in, re-fitting when either changes.
+ *
+ * The observer watches the *card*, not the window: every way the box can move
+ * arrives there - the window resizing, --clue-card-h stepping at a breakpoint,
+ * a round going from two columns to four. --fs-clue, where the fit starts
+ * from, is a share of the window, so a resize moves that too; the same
+ * observation covers both because the card is a share of the window as well.
+ */
+function useFitToCard(box: RefObject<HTMLSpanElement | null>, text: string) {
+  useLayoutEffect(() => {
+    const element = box.current
+    const card = element?.parentElement
+    if (!element || !card) return
+
+    const refit = () => fitToCard(element, card)
+    refit()
+
+    // jsdom has no ResizeObserver, and no layout for one to report on.
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(refit)
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [box, text])
+}
+
+/**
+ * How small the fitter is allowed to go if the card still says no, as a share
+ * of --fs-clue. Read from --clue-fit-min so the knob stays in tokens.css with
+ * the rest of the sizes; this is only what to do if the token is missing.
+ */
+const FIT_MIN = 0.4
+
+/** Sets `text`'s font size to the largest one that fits inside `card`. */
+function fitToCard(text: HTMLElement, card: HTMLElement) {
+  // Back to the size the stylesheet asks for, which is both the ceiling and
+  // the answer whenever the clue is short enough not to need this at all.
+  text.style.removeProperty('font-size')
+
+  const style = getComputedStyle(card)
+  const width = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  const height = card.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+  // No layout yet, or no layout at all - leave the stylesheet's size alone.
+  if (!(width > 0) || !(height > 0)) return
+
+  const ceiling = parseFloat(getComputedStyle(text).fontSize)
+  if (!(ceiling > 0)) return
+  const share = parseFloat(style.getPropertyValue('--clue-fit-min'))
+  const floor = ceiling * (share > 0 ? share : FIT_MIN)
+
+  const size = fitFontSize(floor, ceiling, (px) => {
+    text.style.fontSize = `${px}px`
+    // offsetWidth/Height are layout, so the reveal animation's scale() does
+    // not creep into the measurement the way a bounding rect would.
+    return text.offsetWidth <= width && text.offsetHeight <= height
+  })
+  text.style.fontSize = `${size}px`
+}
+
+/** Close enough: half a pixel of font size is not visible on a projector. */
+const TOLERANCE = 0.5
+
+/**
+ * The largest size between `floor` and `ceiling` that `fits` accepts.
+ *
+ * Text that fits at a size fits at every smaller one, so the range splits:
+ * eight or so probes rather than the fifty a pixel-at-a-time walk would take,
+ * and each probe costs a reflow. `small` is always a size known to fit and
+ * `large` always one known not to, so whatever the search does the answer it
+ * returns has been measured and not inferred.
+ *
+ * `floor` is returned when even that does not fit. At that point the clue is
+ * too long for the board and wants shortening - shrinking it further would
+ * only trade a clipped clue for an unreadable one.
+ */
+export function fitFontSize(
+  floor: number,
+  ceiling: number,
+  fits: (size: number) => boolean,
+): number {
+  if (fits(ceiling)) return ceiling
+  if (!fits(floor)) return floor
+
+  let small = floor
+  let large = ceiling
+  while (large - small > TOLERANCE) {
+    const middle = (small + large) / 2
+    if (fits(middle)) small = middle
+    else large = middle
+  }
+  return small
 }
