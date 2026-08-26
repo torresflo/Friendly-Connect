@@ -13,10 +13,12 @@ function run(state: MatchState, actions: MatchAction[]): MatchState {
   return actions.reduce(matchReducer, state)
 }
 
+/** On the first question of Connections, past the card that introduces it. */
 function started(): MatchState {
   return run(initMatch(game), [
     { type: 'SET_TEST_MODE', enabled: true },
     { type: 'START_MATCH', firstTeam: 0 },
+    { type: 'NEXT_ROUND' },
   ])
 }
 
@@ -254,6 +256,9 @@ describe('agreement with the engine', () => {
     ])
     return [
       ['setup', initMatch(game)],
+      // Nothing is playable while a round is being introduced, and a phone has
+      // to be told so rather than left with a live-looking buzzer.
+      ['round card', matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 0 })],
       ['picking', started()],
       ['revealing', revealing()],
       ['revealed nothing yet', run(started(), [{ type: 'PICK_GLYPH', glyph: 'two-reeds' }])],

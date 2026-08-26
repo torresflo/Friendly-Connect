@@ -100,6 +100,9 @@ function tilesOn(phone: Screen): HTMLElement[] {
 async function toFirstClue(host: Screen) {
   fireEvent.click(host.getByRole('button', { name: /start the match/i }))
   await flush()
+  // Connections is introduced before it is played; Space opens it.
+  fireEvent.keyDown(window, { key: ' ' })
+  await flush()
   fireEvent.keyDown(window, { key: '1' })
   await flush()
   fireEvent.keyDown(window, { key: ' ' })
@@ -285,6 +288,7 @@ describe('playing with no phones at all', () => {
 
     fireEvent.click(host.getByRole('button', { name: /start the match/i }))
     await flush()
+    fireEvent.keyDown(window, { key: ' ' }) // past the round's title card
     fireEvent.keyDown(window, { key: '1' })
     fireEvent.keyDown(window, { key: ' ' })
     fireEvent.keyDown(window, { key: 'b' })

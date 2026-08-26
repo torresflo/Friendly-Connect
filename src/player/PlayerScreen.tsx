@@ -4,6 +4,7 @@ import { ROUND_TITLES } from '@/engine/machine/match'
 import { ClueSetRound } from '@/ui/play/ClueSetRound'
 import { FinalScores } from '@/ui/play/FinalScores'
 import { MissingVowelsRound } from '@/ui/play/MissingVowelsRound'
+import { RoundIntro } from '@/ui/play/RoundIntro'
 import { Countdown, Scoreboard } from '@/ui/play/Scoreboard'
 import { TiebreakRound } from '@/ui/play/TiebreakRound'
 import { WallRound } from '@/ui/play/WallRound'
@@ -56,10 +57,12 @@ export function PlayerScreen({
    */
   useHotkeys({ f: toggleFullscreen }, started)
 
-  /* Nothing plays over the setup card or the final scores, the same rule the
-     single screen had. */
+  /* Nothing plays over the setup card, a round's title card or the final
+     scores, the same rule the single screen had. Music belongs to a clock, and
+     none of the three has one. */
   const phase = link.state?.phase
-  const inRound = phase !== undefined && phase !== 'setup' && phase !== 'final'
+  const inRound =
+    phase !== undefined && phase !== 'setup' && phase !== 'intro' && phase !== 'final'
   useEffect(() => {
     if (!inRound) sound.stopMusic()
   }, [inRound, sound])
@@ -107,7 +110,11 @@ export function PlayerScreen({
       ? state.game.title
       : state.phase === 'final'
         ? 'Final scores'
-        : ROUND_TITLES[state.phase]
+        : // The title card below is already saying which round it is, and
+          // saying it far louder than the header can.
+          state.phase === 'intro'
+          ? 'Coming up'
+          : ROUND_TITLES[state.phase]
 
   const rounds = { state, sound }
 
@@ -160,6 +167,7 @@ export function PlayerScreen({
             )}
           </div>
         )}
+        {state.phase === 'intro' && <RoundIntro {...rounds} />}
         {(state.phase === 'connections' || state.phase === 'sequences') && (
           <ClueSetRound {...rounds} />
         )}

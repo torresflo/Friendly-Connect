@@ -19,11 +19,34 @@ export type RoundId = 'connections' | 'sequences' | 'wall' | 'missingVowels'
 /**
  * Which screen the match is on. `setup` is before kickoff, `final` is after.
  *
+ * `intro` is the card in front of a round: its name and what it is, up on the
+ * projector while the host explains the rules. Every round in `ROUND_ORDER`
+ * gets one and nothing else does - sudden death least of all, which is round
+ * 4's rules carried on rather than a round of its own.
+ *
  * `tiebreak` is not a `RoundId`: it is not in `ROUND_ORDER`, nothing schedules
  * it and test mode cannot jump to it. It happens, or it does not, depending on
  * the scores when round 4 ends.
  */
-export type MatchPhase = 'setup' | RoundId | 'tiebreak' | 'final'
+export type MatchPhase = 'setup' | 'intro' | RoundId | 'tiebreak' | 'final'
+
+/* --------------------------------------------- the card before a round */
+
+/**
+ * The round about to be played, held while its title card is up.
+ *
+ * It carries `firstTeam` because the card sits between deciding whose turn it
+ * is and the round finding out: the answer is worked out when the round before
+ * ends, and has to survive the card to reach `enterRound`.
+ *
+ * The words on the card are not here. They are the same for every game and
+ * every match - `ROUND_INTROS` in `match.ts` - so storing a copy per match
+ * would only be a copy that could go stale.
+ */
+export type IntroState = {
+  round: RoundId
+  firstTeam: TeamIndex
+}
 
 /* ------------------------------------------------ rounds 1 & 2 (shared) */
 
@@ -211,6 +234,8 @@ export type MatchState = {
   settings: MatchSettings
   teams: [Team, Team]
   phase: MatchPhase
+  /** Live only while `phase` is 'intro' - the round whose card is up. */
+  intro: IntroState | null
   /** Live only while `phase` is 'connections' or 'sequences'. */
   clueSet: ClueSetState | null
   wall: WallRoundState | null

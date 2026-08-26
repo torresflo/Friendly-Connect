@@ -20,10 +20,12 @@ function run(state: MatchState, actions: MatchAction[]): MatchState {
   return actions.reduce(matchReducer, state)
 }
 
+/** On the first question of Connections, past the card that introduces it. */
 function started(): MatchState {
   return run(initMatch(game), [
     { type: 'SET_TEST_MODE', enabled: true },
     { type: 'START_MATCH', firstTeam: 0 },
+    { type: 'NEXT_ROUND' },
   ])
 }
 
@@ -43,6 +45,17 @@ describe('signed', () => {
     expect(signed(5)).toBe('+5')
     expect(signed(1)).toBe('+1')
     expect(signed(-1)).toBe('−1')
+  })
+})
+
+describe('the card in front of a round', () => {
+  it('offers one button, which names the round it is about to open', () => {
+    const card = matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 0 })
+    const { ids, labels, keys } = bar(card)
+    expect(ids).toEqual(['start-round'])
+    expect(labels).toEqual(['Start Connections'])
+    // Space, where every "on with it" in the match is.
+    expect(keys).toEqual([' '])
   })
 })
 
@@ -235,6 +248,7 @@ describe('every phase', () => {
 
   it('never binds one key to two buttons', () => {
     const states: MatchState[] = [
+      matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 0 }),
       started(),
       run(started(), [{ type: 'PICK_GLYPH', glyph: 'two-reeds' }, { type: 'REVEAL_NEXT' }]),
       run(started(), [

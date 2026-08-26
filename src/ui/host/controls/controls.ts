@@ -1,6 +1,7 @@
 import type { MatchAction, MatchState } from '@/engine/machine/types'
 import type { HostControl } from '../HostBar'
 import { clueSetControls } from './clueSet'
+import { introControls } from './intro'
 import { tiebreakControls } from './tiebreak'
 import { vowelsControls } from './vowels'
 import { wallControls } from './wall'
@@ -28,6 +29,8 @@ export function signed(points: number): string {
 
 export function controlsFor(state: MatchState, dispatch: Dispatch): HostControl[] {
   switch (state.phase) {
+    case 'intro':
+      return introControls(state, dispatch)
     case 'connections':
     case 'sequences':
       return clueSetControls(state, dispatch)
@@ -42,4 +45,4 @@ export function controlsFor(state: MatchState, dispatch: Dispatch): HostControl[
   }
 }
 
-export { clueSetControls, tiebreakControls, vowelsControls, wallControls }
+export { clueSetControls, introControls, tiebreakControls, vowelsControls, wallControls }

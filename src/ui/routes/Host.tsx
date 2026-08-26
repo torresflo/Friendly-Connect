@@ -11,6 +11,7 @@ import { useHotkeys, type HotkeyMap } from '../hooks/useHotkeys'
 import { controlsFor } from '../host/controls/controls'
 import { HostBar } from '../host/HostBar'
 import { HostClueSet } from '../host/HostClueSet'
+import { HostIntro } from '../host/HostIntro'
 import { HostTiebreak } from '../host/HostTiebreak'
 import { HostVowels } from '../host/HostVowels'
 import { HostWall } from '../host/HostWall'
@@ -138,7 +139,11 @@ export function Host({
       ? 'Set up'
       : state.phase === 'final'
         ? 'Final scores'
-        : ROUND_TITLES[state.phase]
+        : // The card in front of a round says the round's name in letters a
+          // foot high; the header would only be saying it a second time.
+          state.phase === 'intro'
+          ? 'Coming up'
+          : ROUND_TITLES[state.phase]
 
   const rounds = { state, dispatch }
 
@@ -194,6 +199,7 @@ export function Host({
         {state.phase === 'setup' && (
           <Setup {...rounds} companions={companions} projector={projector} />
         )}
+        {state.phase === 'intro' && <HostIntro {...rounds} />}
         {(state.phase === 'connections' || state.phase === 'sequences') && (
           <HostClueSet {...rounds} />
         )}

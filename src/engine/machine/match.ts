@@ -1,7 +1,13 @@
 import {
   CLUE_SET_SECONDS,
+  CONNECTIONS_POINTS,
+  MISSING_VOWELS_CORRECT,
+  MISSING_VOWELS_INCORRECT,
   MISSING_VOWELS_SECONDS,
+  SEQUENCES_POINTS,
+  WALL_LIVES,
   WALL_SECONDS,
+  maxClues,
 } from '../scoring'
 import type { GameFile } from '../schema'
 import { clueSetReducer, initClueSet } from './clueSet'
@@ -46,6 +52,48 @@ export const ROUND_TITLES: Record<RoundId | 'tiebreak', string> = {
   tiebreak: 'Sudden death',
 }
 
+/** "5, 3, 2 then 1" - a point ladder the way a host reads one out. */
+function ladder(points: readonly number[]): string {
+  const last = points[points.length - 1]
+  const rest = points.slice(0, -1).join(', ')
+  return rest === '' ? String(last) : `${rest} then ${last}`
+}
+
+/**
+ * What each round is, in the two sentences that go up in front of it. This is
+ * the host's script for explaining the rules before a ball is bowled, so it is
+ * addressed to the room rather than to the host.
+ *
+ * There is one entry per `RoundId` and there is deliberately no entry for
+ * sudden death: to the room that is round 4 continuing, and a rules card at
+ * that point would be explaining a round they have just played.
+ *
+ * Not a number in here is typed out. Every one is read from `scoring.ts`, so a
+ * retimed or rescored round explains itself correctly without anyone
+ * remembering that these strings exist - the same reason no component spells a
+ * point value. The shape of the wall is the exception, and it is not a knob:
+ * sixteen tiles in four groups is what `schema.ts` will parse and nothing else.
+ */
+export const ROUND_INTROS: Record<RoundId, string> = {
+  connections: `${maxClues('connections')} clues, one connection.`,
+  sequences: `What's come next?`,
+  wall: `4 groups to find.`,
+  missingVowels: `One category, no vowels and spaces moved.`,
+}
+
+/**
+ * Everything that belongs to one round, cleared. Whatever comes next fills in
+ * its own slot; every other one has to go, or a snapshot of the round just
+ * finished would still be hanging off the state the next screen renders.
+ */
+const NO_ROUND = {
+  intro: null,
+  clueSet: null,
+  wall: null,
+  vowels: null,
+  tiebreak: null,
+} as const
+
 export function initMatch(game: GameFile, settings: Partial<MatchSettings> = {}): MatchState {
   return {
     game,
@@ -55,10 +103,7 @@ export function initMatch(game: GameFile, settings: Partial<MatchSettings> = {})
       { name: 'Team B', score: 0 },
     ],
     phase: 'setup',
-    clueSet: null,
-    wall: null,
-    vowels: null,
-    tiebreak: null,
+    ...NO_ROUND,
     testMode: false,
   }
 }
@@ -71,6 +116,15 @@ function addScore(state: MatchState, team: TeamIndex, points: number): MatchStat
   return { ...state, teams }
 }
 
+/**
+ * Puts a round's title card up, holding whose turn it will be until the host
+ * has finished explaining and presses on. Every round is reached through one
+ * of these in a real match; the test-mode jumper is the one thing that is not.
+ */
+export function enterIntro(state: MatchState, round: RoundId, firstTeam: TeamIndex): MatchState {
+  return { ...state, ...NO_ROUND, phase: 'intro', intro: { round, firstTeam } }
+}
+
 /** Sets up whichever round comes after the current one. */
 export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamIndex): MatchState {
   switch (round) {
@@ -78,11 +132,9 @@ export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamInd
     case 'sequences':
       return {
         ...state,
+        ...NO_ROUND,
         phase: round,
         clueSet: initClueSet(round, firstTeam, state.settings.clueSetSeconds),
-        wall: null,
-        vowels: null,
-        tiebreak: null,
       }
     case 'wall':
       // `firstTeam` says whose turn it is, not which wall they get - the team
@@ -90,20 +142,16 @@ export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamInd
       // to open the second team's turn without playing the first.
       return {
         ...state,
+        ...NO_ROUND,
         phase: 'wall',
-        clueSet: null,
         wall: initWall(firstTeam, state.settings.wallSeconds),
-        vowels: null,
-        tiebreak: null,
       }
     case 'missingVowels':
       return {
         ...state,
+        ...NO_ROUND,
         phase: 'missingVowels',
-        clueSet: null,
-        wall: null,
         vowels: initVowels(state.settings.missingVowelsSeconds),
-        tiebreak: null,
       }
   }
 }
@@ -138,7 +186,7 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
       return { ...state, settings: { ...state.settings, ...action.settings } }
 
     case 'START_MATCH':
-      return enterRound(state, 'connections', action.firstTeam)
+      return enterIntro(state, 'connections', action.firstTeam)
 
     case 'ADJUST_SCORE':
       return addScore(state, action.team, action.delta)
@@ -151,26 +199,33 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
       // engine, so the guard lives here rather than in whichever screen
       // happens to offer the button.
       if (!state.testMode) return state
+      // Straight into the round, past its title card. The card is part of the
+      // running order and this button exists to leave the running order.
       return enterRound(state, action.round, action.firstTeam ?? 0)
     }
 
     case 'NEXT_ROUND': {
+      // A title card is left by playing the round it introduces. It is the same
+      // action because it is the same move: on to the next thing.
+      if (state.phase === 'intro' && state.intro !== null) {
+        return enterRound(state, state.intro.round, state.intro.firstTeam)
+      }
       const next = nextRoundAfter(state.phase)
       if (next === 'final') {
-        const blank = { clueSet: null, wall: null, vowels: null }
         // A level match does not reach the final scores: it goes to the spare
         // clue first. `phase` is checked so the tiebreak itself cannot send the
         // match back into another one - by then it has produced a winner, and
         // if the host somehow left it level, a second attempt would be a loop.
         if (state.phase !== 'tiebreak' && needsTiebreak(state)) {
-          return { ...state, ...blank, phase: 'tiebreak', tiebreak: initTiebreak() }
+          return { ...state, ...NO_ROUND, phase: 'tiebreak', tiebreak: initTiebreak() }
         }
-        return { ...state, ...blank, phase: 'final', tiebreak: null }
+        return { ...state, ...NO_ROUND, phase: 'final' }
       }
       // Sequences starts with whoever did not pick first in Connections; the
-      // wall and vowels rounds do not have a picking team.
+      // wall and vowels rounds do not have a picking team. Worked out here, at
+      // the end of the round before, and carried by the card that comes next.
       const firstTeam: TeamIndex = state.phase === 'connections' ? 1 : 0
-      return enterRound(state, next, firstTeam)
+      return enterIntro(state, next, firstTeam)
     }
 
     case 'NEXT_WALL': {

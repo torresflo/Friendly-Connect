@@ -259,8 +259,18 @@ export function deviceView(state: MatchState, slot: Slot): DeviceView {
   const { teams, settings, phase } = state
   const teamName = teams[slot]?.name ?? ''
   const otherTeamName = teams[other(slot)]?.name ?? ''
+  // A title card names the round it is introducing, so a phone says what the
+  // room is reading rather than "Coming up" - it is a header, not a headline.
   const roundTitle =
-    phase === 'setup' ? 'Set up' : phase === 'final' ? 'Final scores' : ROUND_TITLES[phase]
+    phase === 'setup'
+      ? 'Set up'
+      : phase === 'final'
+        ? 'Final scores'
+        : phase === 'intro'
+          ? state.intro
+            ? ROUND_TITLES[state.intro.round]
+            : 'Coming up'
+          : ROUND_TITLES[phase]
 
   const common = {
     slot,

@@ -11,8 +11,16 @@ function run(state: MatchState, actions: MatchAction[]): MatchState {
   return actions.reduce(matchReducer, state)
 }
 
+/**
+ * A match on the first question of Connections. Two actions, not one: starting
+ * a match puts the round's title card up, and the round itself opens when the
+ * host has finished reading it out.
+ */
 function start(): MatchState {
-  return matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 0 })
+  return run(initMatch(game), [
+    { type: 'START_MATCH', firstTeam: 0 },
+    { type: 'NEXT_ROUND' },
+  ])
 }
 
 /** Shows each of the wall's four connections in turn and marks it right. */
@@ -35,7 +43,10 @@ describe('match setup', () => {
   })
 
   it('opens on Connections with the chosen team picking', () => {
-    const state = matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 1 })
+    const state = run(initMatch(game), [
+      { type: 'START_MATCH', firstTeam: 1 },
+      { type: 'NEXT_ROUND' }, // past the round's title card
+    ])
     expect(state.phase).toBe('connections')
     expect(state.clueSet?.activeTeam).toBe(1)
     expect(state.clueSet?.stage.kind).toBe('picking')
@@ -227,7 +238,10 @@ describe('the clue-set clock', () => {
 })
 
 describe('round transitions', () => {
-  /** Plays all six puzzles of the current clue-set round, all answered wrong. */
+  /**
+   * Plays all six puzzles of the current clue-set round, all answered wrong,
+   * and goes on through the title card the round after puts up.
+   */
   function playOutClueSet(state: MatchState): MatchState {
     for (const glyph of GLYPH_IDS) {
       state = run(state, [
@@ -238,7 +252,7 @@ describe('round transitions', () => {
         { type: 'NEXT_QUESTION' },
       ])
     }
-    return state
+    return matchReducer(state, { type: 'NEXT_ROUND' })
   }
 
   it('moves to Sequences once all six Connections are played', () => {
@@ -270,18 +284,70 @@ describe('round transitions', () => {
     // Whatever the first team took is off the board for the second.
     expect(state.wall?.taken).toEqual(['water'])
 
+    // The second wall hands straight on to round 4 - and so to round 4's card,
+    // because the wall being played twice is one round, not two.
     state = matchReducer(state, { type: 'NEXT_WALL' })
+    expect(state.phase).toBe('intro')
+    expect(state.intro?.round).toBe('missingVowels')
+
+    state = matchReducer(state, { type: 'NEXT_ROUND' })
     expect(state.phase).toBe('missingVowels')
     expect(state.vowels?.stage).toBe('category')
+  })
+})
+
+describe('the card in front of a round', () => {
+  it('is where starting a match lands, one press short of the first question', () => {
+    const state = matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 1 })
+    expect(state.phase).toBe('intro')
+    expect(state.intro).toEqual({ round: 'connections', firstTeam: 1 })
+    // Nothing of the round exists yet, so nothing can be played over the card.
+    expect(state.clueSet).toBeNull()
+
+    const opened = matchReducer(state, { type: 'NEXT_ROUND' })
+    expect(opened.phase).toBe('connections')
+    expect(opened.intro).toBeNull()
+  })
+
+  /*
+   * The card sits between working out whose turn it is and the round finding
+   * out, so it has to carry the answer across. Sequences is where that bites:
+   * its picking team is decided by who went first in Connections, a round that
+   * is over by the time the round it decides for actually opens.
+   */
+  it('carries whose turn it is across to the round', () => {
+    const state = matchReducer(start(), { type: 'NEXT_ROUND' })
+
+    expect(state.intro).toEqual({ round: 'sequences', firstTeam: 1 })
+    expect(matchReducer(state, { type: 'NEXT_ROUND' }).clueSet?.activeTeam).toBe(1)
+  })
+
+  it('ignores everything a round would answer to', () => {
+    const card = matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 0 })
+    for (const action of [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'BUZZ', team: 0 },
+      { type: 'TICK' },
+    ] satisfies MatchAction[]) {
+      expect(matchReducer(card, action)).toEqual(card)
+    }
+  })
+
+  /* Sudden death is round 4 carried on, not a fifth round, so it has none. */
+  it('is not put up in front of sudden death', () => {
+    const level = { ...start(), phase: 'missingVowels' as const, clueSet: null }
+    expect(matchReducer(level, { type: 'NEXT_ROUND' }).phase).toBe('tiebreak')
   })
 })
 
 describe('missing vowels', () => {
   function atVowels(): MatchState {
     let state = start()
-    // Skip ahead rather than replaying three rounds.
+    // Skip ahead rather than replaying three rounds. Two NEXT_ROUNDs: one out
+    // of the wall onto round 4's title card, one to open the round itself.
     state = { ...state, phase: 'wall', clueSet: null }
-    state = matchReducer(state, { type: 'NEXT_ROUND' })
+    state = run(state, [{ type: 'NEXT_ROUND' }, { type: 'NEXT_ROUND' }])
     return state
   }
 
@@ -381,7 +447,10 @@ describe('missing vowels', () => {
     const longer = makeGame()
     longer.rounds.missingVowels.push(makeVowelsGroup(4))
     let state = matchReducer(initMatch(longer), { type: 'START_MATCH', firstTeam: 0 })
-    state = matchReducer({ ...state, phase: 'wall', clueSet: null }, { type: 'NEXT_ROUND' })
+    state = run({ ...state, phase: 'wall', clueSet: null }, [
+      { type: 'NEXT_ROUND' }, // onto round 4's title card
+      { type: 'NEXT_ROUND' }, // and into the round
+    ])
 
     // Two presses a clue, a fifth category card in the middle - and the round
     // is not over where a four-category one would have ended.
@@ -424,6 +493,10 @@ describe('a full match', () => {
         : run(state, [{ type: 'WRONG' }, { type: 'CORRECT' }])
       state = matchReducer(state, { type: 'NEXT_QUESTION' })
     }
+    // Each round is introduced before it is played, so every handover in this
+    // match is two presses: the card goes up, then the round opens behind it.
+    expect(state.phase).toBe('intro')
+    state = matchReducer(state, { type: 'NEXT_ROUND' })
     expect(state.phase).toBe('sequences')
     expect(state.teams[0].score).toBe(18)
     expect(state.teams[1].score).toBe(0)
@@ -442,6 +515,7 @@ describe('a full match', () => {
         : run(state, [{ type: 'WRONG' }, { type: 'WRONG' }])
       state = matchReducer(state, { type: 'NEXT_QUESTION' })
     }
+    state = matchReducer(state, { type: 'NEXT_ROUND' })
     expect(state.phase).toBe('wall')
     expect(state.teams[1].score).toBe(9)
 
@@ -472,7 +546,7 @@ describe('a full match', () => {
     expect(state.wall?.awarded).toBe(4)
     expect(state.teams[1].score).toBe(13)
 
-    state = matchReducer(state, { type: 'NEXT_WALL' })
+    state = run(state, [{ type: 'NEXT_WALL' }, { type: 'NEXT_ROUND' }])
     expect(state.phase).toBe('missingVowels')
 
     // Missing Vowels: team 1 takes all sixteen. 28 - 13+16 = 29.
@@ -530,11 +604,15 @@ describe('test mode', () => {
 
   it("opens the second team's wall directly, and finishing it moves on", () => {
     let state = matchReducer(initMatch(game), { type: 'SET_TEST_MODE', enabled: true })
+    // The jumper lands in the round rather than on its card: it exists to skip
+    // the running order, and the card is part of the running order.
     state = matchReducer(state, { type: 'GO_TO_ROUND', round: 'wall', firstTeam: 1 })
     expect(state.wall?.team).toBe(1)
 
+    // Playing on out of it is the ordinary route, though, card and all.
     state = matchReducer(state, { type: 'NEXT_WALL' })
-    expect(state.phase).toBe('missingVowels')
+    expect(state.intro?.round).toBe('missingVowels')
+    expect(matchReducer(state, { type: 'NEXT_ROUND' }).phase).toBe('missingVowels')
   })
 
   it('leaves scores and the rules alone', () => {

@@ -9,7 +9,7 @@ import { channelBus } from '@/player/__tests__/fakeChannel'
 import { timerFillFraction } from '../play/ClueSetRound'
 import { parseGameFile } from '@/storage/file'
 import { missingVowelsDisplay } from '@/engine/vowels'
-import { formatClock } from '@/engine/machine/match'
+import { formatClock, ROUND_INTROS } from '@/engine/machine/match'
 import { CLUE_SET_SECONDS, MISSING_VOWELS_SECONDS, WALL_SECONDS } from '@/engine/scoring'
 import type { GameFile } from '@/engine/schema'
 
@@ -109,6 +109,17 @@ function click(name: RegExp) {
 }
 
 /**
+ * Leaves the card that introduces a round, opening the round behind it.
+ *
+ * Every round in the running order is reached through one of these, so a test
+ * that plays a match presses it four times. Space, because that is where the
+ * host's "on with it" always is - and it is the only button on that screen.
+ */
+function startRound() {
+  fireEvent.keyDown(window, { key: ' ' })
+}
+
+/**
  * A tile on the host's grid - the only place tiles are pressed. Its accessible
  * name is just the clue: the connection labels test mode grows belong to the
  * projected board, not to this one.
@@ -134,6 +145,7 @@ describe('play mode', () => {
   it('runs a Connections question from pick to answer', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
 
     // The hieroglyph picker.
     expect(player.getByText(/choose a hieroglyph/i)).toBeDefined()
@@ -159,6 +171,7 @@ describe('play mode', () => {
   it('shows every clue to the opposition after a wrong buzz', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
     click(/two reeds/i)
     click(/reveal first clue/i)
     click(/buzz \(\+5\)/i)
@@ -175,6 +188,7 @@ describe('play mode', () => {
   it('keeps the clock in the header, and off the picker', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
 
     // No question up yet, so no clock.
     expect(player.queryByText(formatClock(CLUE_SET_SECONDS))).toBeNull()
@@ -186,6 +200,7 @@ describe('play mode', () => {
   it('shows the clock and the value of the question on the newest clue', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
     click(/two reeds/i)
 
     // Nothing revealed yet, so there is no clock riding on a clue.
@@ -212,6 +227,7 @@ describe('play mode', () => {
   it('moves the points plate onto the "?" for a Sequences bonus', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
 
     // Play Connections out so Sequences opens.
     for (let question = 0; question < 6; question++) {
@@ -221,6 +237,7 @@ describe('play mode', () => {
       fireEvent.keyDown(window, { key: 'x' }) // no bonus
       fireEvent.keyDown(window, { key: ' ' }) // next question
     }
+    startRound() // Sequences is introduced before it is played
 
     fireEvent.keyDown(window, { key: '1' })
     fireEvent.keyDown(window, { key: ' ' }) // reveal the first clue
@@ -239,6 +256,7 @@ describe('play mode', () => {
   it('puts every clue and the answer in front of the host from the start', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
     click(/two reeds/i)
 
     // Not a card has been turned over for the room, and the host already has
@@ -256,6 +274,7 @@ describe('play mode', () => {
 
     renderMatch()
     click(/start the match/i)
+    startRound()
     click(/two reeds/i)
     click(/reveal first clue/i)
     click(/buzz \(\+5\)/i)
@@ -271,6 +290,7 @@ describe('play mode', () => {
   it('keeps the keyboard shortcuts working', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
 
     // 1 picks the first hieroglyph, Space reveals.
     fireEvent.keyDown(window, { key: '1' })
@@ -281,6 +301,49 @@ describe('play mode', () => {
     fireEvent.keyDown(window, { key: 'b' })
     fireEvent.keyDown(window, { key: 'c' })
     expect(player.getByText('The first four asteroids to be discovered')).toBeDefined()
+  })
+})
+
+/**
+ * The card that introduces a round. It is the one screen where both windows
+ * are meant to be showing the same words: the host is reading the rules out,
+ * and the room is reading them along.
+ */
+describe('the card in front of a round', () => {
+  it('names the round and puts its rules up on both screens', () => {
+    renderMatch()
+    click(/start the match/i)
+
+    expect(player.getByRole('heading', { name: 'Connections' })).toBeDefined()
+    expect(player.getByText(ROUND_INTROS.connections)).toBeDefined()
+    expect(host.getByText(ROUND_INTROS.connections)).toBeDefined()
+    // Nothing of the round is behind it yet - not even the picker.
+    expect(player.queryByText(/choose a hieroglyph/i)).toBeNull()
+  })
+
+  it('opens the round on one press, taking its own rules down with it', () => {
+    renderMatch()
+    click(/start the match/i)
+    click(/start connections$/i)
+
+    expect(player.getByText(/choose a hieroglyph/i)).toBeDefined()
+    expect(player.queryByText(ROUND_INTROS.connections)).toBeNull()
+  })
+
+  it('is silent, and has no clock on it to name a track by', () => {
+    renderMatch()
+    click(/start the match/i)
+    expect(audioSince()).toEqual([])
+    expect(player.queryByRole('progressbar')).toBeNull()
+  })
+
+  it('is not what the test-mode jumper lands on - that skips the running order', () => {
+    renderMatch()
+    fireEvent.click(host.getByLabelText(/test mode/i))
+    click(/missing vowels/i)
+
+    expect(player.getByText('Board games')).toBeDefined()
+    expect(player.queryByText(ROUND_INTROS.missingVowels)).toBeNull()
   })
 })
 
@@ -323,6 +386,7 @@ describe('the connecting wall', () => {
   function reachWall() {
     renderMatch()
     click(/start the match/i)
+    startRound()
     for (let round = 0; round < 2; round++) {
       for (let question = 0; question < 6; question++) {
         fireEvent.keyDown(window, { key: String(question + 1) })
@@ -331,6 +395,9 @@ describe('the connecting wall', () => {
         fireEvent.keyDown(window, { key: 'x' }) // no bonus
         fireEvent.keyDown(window, { key: ' ' }) // next question
       }
+      // The last question of a round hands on to the next round's card:
+      // Sequences after Connections, then the wall's.
+      startRound()
     }
   }
 
@@ -511,6 +578,7 @@ describe('missing vowels', () => {
   it('shows a stripped clue and scores a buzz', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
 
     // Play out both clue-set rounds, failing every question.
     for (let round = 0; round < 2; round++) {
@@ -521,6 +589,7 @@ describe('missing vowels', () => {
         fireEvent.keyDown(window, { key: 'x' }) // no bonus
         fireEvent.keyDown(window, { key: ' ' }) // next question
       }
+      startRound() // onto Sequences, then onto the wall
     }
 
     // Solve both walls: three groups resolves the fourth and ends the stage.
@@ -536,6 +605,7 @@ describe('missing vowels', () => {
       nameAllConnections()
       fireEvent.keyDown(window, { key: ' ' }) // on to the next wall / round
     }
+    startRound() // and past the last card of the four
 
     // The first category card.
     expect(player.getByText('Board games')).toBeDefined()
@@ -635,6 +705,8 @@ describe('sudden death', () => {
     playToATie()
 
     // Its own category, on both screens - and the answer on the host's alone.
+    // Straight onto it, too: sudden death gets no rules card, because to the
+    // room it is round 4 carrying on rather than a round of its own.
     expect(player.getByText(tiebreak.category)).toBeDefined()
     expect(host.getAllByText(/sudden death/i).length).toBeGreaterThan(0)
     expect(player.queryByText(tiebreak.item.answer)).toBeNull()
@@ -789,6 +861,7 @@ describe('sound', () => {
   it('starts the question music on the first clue and cues each one after it', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
     click(/two reeds/i)
     // The picker is silent - nothing has a clock yet.
     expect(audioSince()).toEqual([])
@@ -804,6 +877,7 @@ describe('sound', () => {
   it('cuts the music on a buzz, and marks the board filling up', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
     click(/two reeds/i)
     click(/reveal first clue/i)
     audioSince()
@@ -819,6 +893,7 @@ describe('sound', () => {
   it('marks the board filling up for the opposition too, and only once', () => {
     renderMatch()
     click(/start the match/i)
+    startRound()
     click(/two reeds/i)
     click(/reveal first clue/i)
     audioSince()
@@ -1029,6 +1104,7 @@ describe('sound', () => {
     try {
       renderMatch()
       click(/start the match/i)
+      startRound()
       click(/two reeds/i)
       click(/reveal first clue/i)
       audioSince()

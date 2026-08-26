@@ -289,6 +289,7 @@ function Body({
 
 function idleDetail(view: DeviceView): string {
   if (view.phase === 'setup') return 'Waiting for the host to start the match.'
+  if (view.phase === 'intro') return 'The host is explaining this round.'
   if (view.phase === 'final') return 'That is the match.'
   if (view.screen === 'spectate' && view.wall) {
     if (!view.wall.yours) return `${view.otherTeamName} is on the wall.`

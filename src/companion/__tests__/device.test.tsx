@@ -15,10 +15,12 @@ function run(state: MatchState, actions: MatchAction[]): MatchState {
   return actions.reduce(matchReducer, state)
 }
 
+/** On the first question of Connections, past the card that introduces it. */
 function started(): MatchState {
   return run(initMatch(game), [
     { type: 'SET_TEST_MODE', enabled: true },
     { type: 'START_MATCH', firstTeam: 0 },
+    { type: 'NEXT_ROUND' },
   ])
 }
 

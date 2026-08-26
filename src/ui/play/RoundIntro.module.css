@@ -1,0 +1,67 @@
+/*
+ * The card in front of a round. Nothing is being played, so the board is given
+ * over to one title read from the back of the room and a paragraph read from
+ * the middle of it. Sizes are the display face and the same fluid clamps the
+ * rest of the projected board uses; every colour is a token.
+ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 100%;
+  padding: clamp(0.75rem, 2vw, 2rem);
+  text-align: center;
+  animation: intro-fade var(--t-med) ease-out both;
+}
+
+.number {
+  color: var(--c-text-dim);
+  font-size: var(--fs-title);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* The headline of the whole screen - larger than a category card's, which is
+   announcing one puzzle rather than a quarter of the match. */
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 9vw, 7rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/*
+ * The rules, in a measure that stays readable however wide the projector is -
+ * a line of this across a 4K screen would be unreadable from the floor.
+ */
+.blurb {
+  max-width: 32ch;
+  color: var(--c-text-dim);
+  font-size: clamp(1.1rem, 2.6vw, 2.1rem);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.blurb::before {
+  content: '';
+  display: block;
+  width: 4rem;
+  margin: 0 auto 1.25rem;
+  border-top: 2px solid var(--c-rule);
+}
+
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -80,7 +80,9 @@ export function TestModeBar({ state, dispatch }: Props) {
           key={round}
           type="button"
           className={`btn btn--ghost ${styles.jump}`}
-          data-current={state.phase === round || undefined}
+          data-current={
+            state.phase === round || state.intro?.round === round || undefined
+          }
           onClick={() =>
             dispatch({ type: 'GO_TO_ROUND', round, firstTeam: round === 'sequences' ? 1 : 0 })
           }

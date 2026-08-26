@@ -12,10 +12,12 @@ function run(state: MatchState, actions: MatchAction[]): MatchState {
   return actions.reduce(matchReducer, state)
 }
 
+/** On the first question of Connections, past the card that introduces it. */
 function started(): MatchState {
   return run(initMatch(game), [
     { type: 'SET_TEST_MODE', enabled: true },
     { type: 'START_MATCH', firstTeam: 0 },
+    { type: 'NEXT_ROUND' },
   ])
 }
 
@@ -61,6 +63,9 @@ describe('the spoiler boundary', () => {
 
   const states: [string, MatchState][] = [
     ['setup', initMatch(game)],
+    // A round's title card carries the rules and nothing anybody wrote, so
+    // there is nothing on it to leak - which is worth pinning, not assuming.
+    ['round card', matchReducer(initMatch(game), { type: 'START_MATCH', firstTeam: 0 })],
     ['connections', run(started(), [{ type: 'PICK_GLYPH', glyph: 'two-reeds' }, { type: 'REVEAL_NEXT' }])],
     ['connections answer', run(started(), [
       { type: 'PICK_GLYPH', glyph: 'two-reeds' },

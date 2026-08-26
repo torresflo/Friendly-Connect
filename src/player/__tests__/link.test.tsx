@@ -82,6 +82,7 @@ describe('what crosses the wire', () => {
   it('sends the game exactly once, however much the match moves', () => {
     const { bus, host } = pair()
     fireEvent.click(host.getByRole('button', { name: /start the match/i }))
+    fireEvent.keyDown(window, { key: ' ' }) // past the round's title card
     fireEvent.keyDown(window, { key: '1' })
     fireEvent.keyDown(window, { key: ' ' })
     fireEvent.keyDown(window, { key: 'b' })
@@ -121,6 +122,7 @@ describe('when one end goes away', () => {
   it('puts the board back to waiting when the host quits', () => {
     const { host, hostView, player } = pair()
     fireEvent.click(host.getByRole('button', { name: /start the match/i }))
+    fireEvent.keyDown(window, { key: ' ' }) // past the round's title card
     expect(player!.getByText(/choose a hieroglyph/i)).toBeDefined()
 
     act(() => hostView.unmount())
@@ -143,6 +145,7 @@ describe('when one end goes away', () => {
 
     // The whole first question is played with no room watching at all.
     fireEvent.click(host.getByRole('button', { name: /start the match/i }))
+    fireEvent.keyDown(window, { key: ' ' }) // past the round's title card
     fireEvent.keyDown(window, { key: '1' })
     fireEvent.keyDown(window, { key: ' ' })
 
