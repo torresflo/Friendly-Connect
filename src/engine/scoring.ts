@@ -27,7 +27,7 @@ export const WALL_LIVES_START_AFTER_GROUPS = 2
 export const WALL_PERFECT_BONUS = 2
 
 /** Default clock for the whole Missing Vowels round. */
-export const MISSING_VOWELS_SECONDS = 60
+export const MISSING_VOWELS_SECONDS = 180
 export const MISSING_VOWELS_CORRECT = 1
 export const MISSING_VOWELS_INCORRECT = -1
 
