@@ -67,15 +67,14 @@
 }
 
 /*
- * The revealed answer wears the caps the puzzle was in: the room reads it as
- * the same string with its vowels put back, not as a different piece of text.
- * Uppercasing here rather than in `missingVowelsDisplay` keeps the authored
- * answer intact for the host's screen and for anything matching against it.
+ * The revealed answer is set exactly as the clue was - same face, same size,
+ * same wide letter-spacing, and the caps the puzzle was in - so the room reads
+ * it as the same string with its vowels put back rather than as a different
+ * piece of text. Only the fade marks the change. Uppercasing here rather than
+ * in `missingVowelsDisplay` keeps the authored answer intact for the host's
+ * screen and for anything matching against it.
  */
 .clue[data-revealed] {
-  color: var(--c-good);
-  font-family: var(--font-display);
-  letter-spacing: normal;
   text-transform: uppercase;
   animation: fade var(--t-med) ease-out both;
 }
