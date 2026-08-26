@@ -6,6 +6,7 @@ import {
   gameFileSchema,
   type GameFile,
   type MissingVowelsGroup,
+  type Tiebreak,
 } from '@/engine/schema'
 
 /**
@@ -142,6 +143,9 @@ export function createEmptyGame(title = 'Untitled game'): GameFile {
       })),
       walls: [emptyWall(), emptyWall()],
       missingVowels: Array.from({ length: MIN_MISSING_VOWELS_GROUPS }, emptyVowelsGroup),
+      // Present and blank, so the editor asks for it by name rather than
+      // reporting a missing field. A game that ends level needs it.
+      tiebreak: emptyTiebreak(),
     },
   } as GameFile
 }
@@ -157,6 +161,15 @@ export function emptyVowelsGroup(): MissingVowelsGroup {
     category: '',
     items: Array.from({ length: 4 }, () => ({ id: uid('mvi'), answer: '' })),
   } as MissingVowelsGroup
+}
+
+/**
+ * A blank tiebreak clue. Exported for the same reason: the editor offers to add
+ * one to a game written before sudden death existed, and the two ways in have
+ * to agree.
+ */
+export function emptyTiebreak(): Tiebreak {
+  return { id: uid('tb'), category: '', item: { id: uid('tbi'), answer: '' } }
 }
 
 function emptyWall() {

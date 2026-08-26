@@ -1,6 +1,7 @@
 import type { MatchAction, MatchState } from '@/engine/machine/types'
 import type { HostControl } from '../HostBar'
 import { clueSetControls } from './clueSet'
+import { tiebreakControls } from './tiebreak'
 import { vowelsControls } from './vowels'
 import { wallControls } from './wall'
 
@@ -34,9 +35,11 @@ export function controlsFor(state: MatchState, dispatch: Dispatch): HostControl[
       return wallControls(state, dispatch)
     case 'missingVowels':
       return vowelsControls(state, dispatch)
+    case 'tiebreak':
+      return tiebreakControls(state, dispatch)
     default:
       return []
   }
 }
 
-export { clueSetControls, vowelsControls, wallControls }
+export { clueSetControls, tiebreakControls, vowelsControls, wallControls }

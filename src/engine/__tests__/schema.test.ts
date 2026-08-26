@@ -42,6 +42,36 @@ describe('missing vowels categories', () => {
   })
 })
 
+describe('the tiebreak clue', () => {
+  it('is required to play', () => {
+    const game = makeGame()
+    delete game.rounds.tiebreak
+    const issues = validateGame(game)
+    expect(issues.some((issue) => /tiebreak clue is required/i.test(issue.message))).toBe(true)
+    expect(issues.every((issue) => issue.section === 'missingVowels')).toBe(true)
+  })
+
+  /*
+   * The rule is deliberately not in the Zod schema: every .oc.json written
+   * before sudden death existed has to keep importing, and land in the editor
+   * with one thing to fix rather than being turned away at the door.
+   */
+  it('does not stop a game written before it from being read', () => {
+    const game = makeGame()
+    delete game.rounds.tiebreak
+    const result = parseGameFile(JSON.stringify(game))
+    expect(result.ok).toBe(true)
+  })
+
+  it('is reported field by field once it is there', () => {
+    const game = makeGame()
+    game.rounds.tiebreak = { id: 'tb', category: '', item: { id: 'tbi', answer: '' } }
+    const paths = validateGame(game).map((issue) => issue.path)
+    expect(paths).toContain('rounds.tiebreak.category')
+    expect(paths).toContain('rounds.tiebreak.item.answer')
+  })
+})
+
 describe('cross-field rules', () => {
   it('catches a clue used in two wall groups', () => {
     const game = makeGame()

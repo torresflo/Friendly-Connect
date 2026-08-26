@@ -105,6 +105,17 @@ export const missingVowelsGroupSchema = z.object({
   ]),
 })
 
+/**
+ * The spare clue, for a match that ends level. One Missing Vowels clue with a
+ * category all of its own - a category of four would be a fifth round-4 group,
+ * and sudden death needs exactly one question.
+ */
+export const tiebreakSchema = z.object({
+  id: z.string().min(1),
+  category: z.string().min(1, 'A category is required'),
+  item: missingVowelsItemSchema,
+})
+
 /* ------------------------------------------------------------- game file */
 
 export const roundsSchema = z.object({
@@ -121,6 +132,13 @@ export const roundsSchema = z.object({
   missingVowels: z
     .array(missingVowelsGroupSchema)
     .min(MIN_MISSING_VOWELS_GROUPS, 'At least four categories are required'),
+  /**
+   * Optional in the *shape*, required to play - `crossFieldIssues` reports its
+   * absence. Every .oc.json written before sudden death existed is still a
+   * valid file and still imports; it is simply not playable until the clue is
+   * written, exactly like a game with a blank answer in it.
+   */
+  tiebreak: tiebreakSchema.optional(),
 })
 
 export const gameFileSchema = z.object({
@@ -142,6 +160,7 @@ export type WallGroup = z.infer<typeof wallGroupSchema>
 export type Wall = z.infer<typeof wallSchema>
 export type MissingVowelsItem = z.infer<typeof missingVowelsItemSchema>
 export type MissingVowelsGroup = z.infer<typeof missingVowelsGroupSchema>
+export type Tiebreak = z.infer<typeof tiebreakSchema>
 export type Rounds = z.infer<typeof roundsSchema>
 export type GameFile = z.infer<typeof gameFileSchema>
 
@@ -161,7 +180,9 @@ function sectionForPath(path: (string | number)[]): ValidationIssue['section'] {
     if (round === 'connections') return 'connections'
     if (round === 'sequences') return 'sequences'
     if (round === 'walls') return 'walls'
-    if (round === 'missingVowels') return 'missingVowels'
+    // The tiebreak is a Missing Vowels clue, so it is edited - and reported -
+    // with the rest of round 4.
+    if (round === 'missingVowels' || round === 'tiebreak') return 'missingVowels'
   }
   return 'info'
 }
@@ -192,7 +213,11 @@ export function validateGame(game: unknown): ValidationIssue[] {
 }
 
 /**
- * Rules that need more than one field to check, and that Zod cannot express.
+ * Rules that need more than one field to check, and that Zod cannot express -
+ * plus the one rule Zod is deliberately not given, the tiebreak clue. A file
+ * written before sudden death existed has to keep importing, so the field is
+ * optional in the schema and required here instead.
+ *
  * Takes `unknown` and navigates defensively so it also works on a game that is
  * still being typed in.
  */
@@ -200,6 +225,16 @@ export function crossFieldIssues(game: unknown): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   const rounds = (game as { rounds?: unknown })?.rounds
   if (typeof rounds !== 'object' || rounds === null) return issues
+
+  // Every match has to end with a winner, so every game carries the spare clue
+  // that produces one. An empty one is the schema's business, not this rule's.
+  if ((rounds as Record<string, unknown>).tiebreak === undefined) {
+    issues.push({
+      path: 'rounds.tiebreak',
+      message: 'A tiebreak clue is required - it decides a match that ends level',
+      section: 'missingVowels',
+    })
+  }
 
   // Each hieroglyph must be used exactly once per round, or the picker breaks.
   for (const round of ['connections', 'sequences'] as const) {

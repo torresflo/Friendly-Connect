@@ -11,6 +11,7 @@ import { useHotkeys, type HotkeyMap } from '../hooks/useHotkeys'
 import { controlsFor } from '../host/controls/controls'
 import { HostBar } from '../host/HostBar'
 import { HostClueSet } from '../host/HostClueSet'
+import { HostTiebreak } from '../host/HostTiebreak'
 import { HostVowels } from '../host/HostVowels'
 import { HostWall } from '../host/HostWall'
 import { Setup } from '../host/Setup'
@@ -198,6 +199,7 @@ export function Host({
         )}
         {state.phase === 'wall' && <HostWall {...rounds} />}
         {state.phase === 'missingVowels' && <HostVowels {...rounds} />}
+        {state.phase === 'tiebreak' && <HostTiebreak {...rounds} />}
         {state.phase === 'final' && <FinalScores state={state} onExit={onExit} />}
       </main>
 

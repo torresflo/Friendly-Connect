@@ -1,6 +1,6 @@
 import { MIN_MISSING_VOWELS_GROUPS, type GameFile } from '@/engine/schema'
 import { missingVowelsDisplay } from '@/engine/vowels'
-import { emptyVowelsGroup } from '@/storage/file'
+import { emptyTiebreak, emptyVowelsGroup } from '@/storage/file'
 import type { UpdateFn } from '../routes/Editor'
 import styles from './edit.module.css'
 
@@ -113,6 +113,104 @@ export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateF
         >
           Add a category
         </button>
+      </div>
+
+      <TiebreakCard game={game} update={update} />
+    </div>
+  )
+}
+
+/**
+ * The spare clue, for a match that ends level. It is a Missing Vowels clue, so
+ * it is written here - but it is one clue with a category of its own rather
+ * than a fifth category of four, because sudden death asks exactly one question.
+ */
+function TiebreakCard({ game, update }: { game: GameFile; update: UpdateFn }) {
+  const tiebreak = game.rounds.tiebreak
+
+  if (!tiebreak) {
+    return (
+      <div className={styles.tiebreak}>
+        <h3>Tiebreak</h3>
+        <p className="muted">
+          This game was written before sudden death and has no spare clue, so a
+          match that ends level would stay level.
+        </p>
+        <button
+          type="button"
+          className="btn"
+          onClick={() =>
+            update((draft) => {
+              draft.rounds.tiebreak = emptyTiebreak()
+            })
+          }
+        >
+          Add the tiebreak clue
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className={styles.tiebreak}>
+      <h3>Tiebreak</h3>
+      <p className="muted">
+        Played only if the scores are level after Missing Vowels, and played
+        until a team takes it — there is no clock and no way past it.
+      </p>
+
+      <div className={`panel ${styles.card} ${styles.tiebreakCard}`}>
+        <div className="field">
+          <label htmlFor="tiebreak-category">Category</label>
+          <input
+            id="tiebreak-category"
+            className="input"
+            value={tiebreak.category}
+            placeholder="Capital cities"
+            onChange={(event) =>
+              update((draft) => {
+                if (draft.rounds.tiebreak) draft.rounds.tiebreak.category = event.target.value
+              })
+            }
+          />
+        </div>
+
+        <div className={styles.vowelItem}>
+          <input
+            className="input"
+            value={tiebreak.item.answer}
+            placeholder="The clue"
+            onChange={(event) =>
+              update((draft) => {
+                if (draft.rounds.tiebreak) draft.rounds.tiebreak.item.answer = event.target.value
+              })
+            }
+          />
+
+          <p className={styles.vowelPreview}>
+            {tiebreak.item.answer ? (
+              missingVowelsDisplay(tiebreak.item)
+            ) : (
+              <span className="faint">—</span>
+            )}
+          </p>
+
+          <details className={styles.override}>
+            <summary className="faint">Override spacing</summary>
+            <input
+              className="input"
+              value={tiebreak.item.displayOverride ?? ''}
+              placeholder="Leave blank to use the automatic spacing"
+              onChange={(event) =>
+                update((draft) => {
+                  if (draft.rounds.tiebreak) {
+                    draft.rounds.tiebreak.item.displayOverride = event.target.value || undefined
+                  }
+                })
+              }
+            />
+          </details>
+        </div>
       </div>
     </div>
   )

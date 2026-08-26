@@ -27,10 +27,11 @@ export function FinalScores({ state, onExit }: { state: MatchState; onExit?: () 
         ))}
       </div>
 
+      {/* A tie can only get this far in a game with no spare clue: a match that
+          ends level goes to sudden death first, and sudden death has no way out
+          but a correct answer. */}
       <h1 className={styles.verdict}>
-        {tie
-          ? 'A tie — sudden death on a spare question'
-          : `${state.teams[winner ?? 0].name} win`}
+        {tie ? 'A tie' : `${state.teams[winner ?? 0].name} win`}
       </h1>
 
       {onExit && (

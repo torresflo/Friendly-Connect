@@ -6,6 +6,7 @@ import {
 import type { GameFile } from '../schema'
 import { clueSetReducer, initClueSet } from './clueSet'
 import { initVowels, vowelsReducer } from './missingVowels'
+import { initTiebreak, tiebreakClue, tiebreakReducer } from './tiebreak'
 import type {
   MatchAction,
   MatchSettings,
@@ -32,11 +33,17 @@ export const DEFAULT_SETTINGS: MatchSettings = {
 
 export const ROUND_ORDER: RoundId[] = ['connections', 'sequences', 'wall', 'missingVowels']
 
-export const ROUND_TITLES: Record<RoundId, string> = {
+/**
+ * What each phase of play is called, on both screens and on a phone. Sudden
+ * death is in here but not in `ROUND_ORDER`: it is a phase the match may reach,
+ * never a round anything schedules.
+ */
+export const ROUND_TITLES: Record<RoundId | 'tiebreak', string> = {
   connections: 'Connections',
   sequences: 'Sequences',
   wall: 'Connecting Wall',
   missingVowels: 'Missing Vowels',
+  tiebreak: 'Sudden death',
 }
 
 export function initMatch(game: GameFile, settings: Partial<MatchSettings> = {}): MatchState {
@@ -51,6 +58,7 @@ export function initMatch(game: GameFile, settings: Partial<MatchSettings> = {})
     clueSet: null,
     wall: null,
     vowels: null,
+    tiebreak: null,
     testMode: false,
   }
 }
@@ -74,6 +82,7 @@ export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamInd
         clueSet: initClueSet(round, firstTeam, state.settings.clueSetSeconds),
         wall: null,
         vowels: null,
+        tiebreak: null,
       }
     case 'wall':
       // `firstTeam` says whose turn it is, not which wall they get - the team
@@ -85,6 +94,7 @@ export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamInd
         clueSet: null,
         wall: initWall(firstTeam, state.settings.wallSeconds),
         vowels: null,
+        tiebreak: null,
       }
     case 'missingVowels':
       return {
@@ -93,8 +103,20 @@ export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamInd
         clueSet: null,
         wall: null,
         vowels: initVowels(state.settings.missingVowelsSeconds),
+        tiebreak: null,
       }
   }
+}
+
+/**
+ * Whether the match has to go to sudden death rather than to the final scores.
+ *
+ * Both halves are needed: the scores must be level, and the game must actually
+ * carry the spare clue. A game written before sudden death existed has none, and
+ * a tie in one simply stands - there is nothing to play.
+ */
+function needsTiebreak(state: MatchState): boolean {
+  return matchResult(state).tie && tiebreakClue(state.game) !== undefined
 }
 
 function nextRoundAfter(phase: MatchState['phase']): RoundId | 'final' {
@@ -135,7 +157,15 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
     case 'NEXT_ROUND': {
       const next = nextRoundAfter(state.phase)
       if (next === 'final') {
-        return { ...state, phase: 'final', clueSet: null, wall: null, vowels: null }
+        const blank = { clueSet: null, wall: null, vowels: null }
+        // A level match does not reach the final scores: it goes to the spare
+        // clue first. `phase` is checked so the tiebreak itself cannot send the
+        // match back into another one - by then it has produced a winner, and
+        // if the host somehow left it level, a second attempt would be a loop.
+        if (state.phase !== 'tiebreak' && needsTiebreak(state)) {
+          return { ...state, ...blank, phase: 'tiebreak', tiebreak: initTiebreak() }
+        }
+        return { ...state, ...blank, phase: 'final', tiebreak: null }
       }
       // Sequences starts with whoever did not pick first in Connections; the
       // wall and vowels rounds do not have a picking team.
@@ -177,6 +207,15 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
   if (state.vowels !== null && state.phase === 'missingVowels') {
     const result = vowelsReducer(state.vowels, action, state.game)
     let next: MatchState = { ...state, vowels: result.state }
+    if (result.award) next = addScore(next, result.award.team, result.award.points)
+    return next
+  }
+
+  if (state.tiebreak !== null && state.phase === 'tiebreak') {
+    // No clock, so nothing to hand it: the tiebreak needs no game file either -
+    // it holds an index into nothing, and the one clue is looked up for display.
+    const result = tiebreakReducer(state.tiebreak, action)
+    let next: MatchState = { ...state, tiebreak: result.state }
     if (result.award) next = addScore(next, result.award.team, result.award.points)
     return next
   }

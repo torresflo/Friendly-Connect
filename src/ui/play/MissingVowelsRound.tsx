@@ -1,30 +1,24 @@
 import { useEffect, useRef } from 'react'
 import { musicFile } from '@/assets/manifest'
 import { currentGroup, currentItem } from '@/engine/machine/missingVowels'
-import { missingVowelsDisplay } from '@/engine/vowels'
-import type { TeamIndex, VowelsStage } from '@/engine/machine/types'
+import type { VowelsStage } from '@/engine/machine/types'
 import type { RoundProps } from './RoundProps'
-import styles from './MissingVowelsRound.module.css'
+import { VowelsBoard } from './VowelsBoard'
+import styles from './VowelsBoard.module.css'
 
 /**
  * Round 4. A buzzer round. One clock runs the whole round and never stops;
  * like rounds 1 to 3, it hangs in the page header rather than over the board.
  *
- * This is the projected board. The buzzers on it are lamps, not buttons - the
- * room watches them light. They are pressed on the host screen (A and L) and on
- * the teams' phones.
+ * This is the projected board. What the room actually reads - the category, the
+ * stripped clue, the two lamps - is `VowelsBoard`, which sudden death draws too.
+ * What lives here is the round: its clock, its music, its category cards and the
+ * screen it ends on.
  */
 export function MissingVowelsRound({ state, sound }: RoundProps) {
   const vowels = state.vowels
   const group = vowels ? currentGroup(state.game, vowels) : undefined
   const item = vowels ? currentItem(state.game, vowels) : undefined
-
-  /*
-   * The team on the hook got there by buzzing, unless the other team has
-   * already missed - then the clue was passed to them and they answer with no
-   * buzz of their own.
-   */
-  const passed = (vowels?.lockedOut.length ?? 0) > 0
 
   /*
    * One clock runs the whole round and never stops, so the music is one track
@@ -90,49 +84,15 @@ export function MissingVowelsRound({ state, sound }: RoundProps) {
     )
   }
 
-  const display = item ? missingVowelsDisplay(item) : ''
-  const revealed = vowels.stage === 'revealed'
-
   return (
-    <div className={styles.round}>
-      <div className={styles.stage}>
-        {/* The category is this round's connection, so it wears the same plate
-            a named connection wears in rounds 1 to 3 - and rides with the clue
-            rather than hanging at the top of the screen, because the room has
-            to read the pair together. */}
-        <div className={`answer-plate ${styles.categoryPlate}`}>
-          <p className="answer-plate__text">{group?.category}</p>
-        </div>
-
-        <p className={styles.clue} data-revealed={revealed || undefined}>
-          {revealed ? item?.answer : display}
-        </p>
-
-        {vowels.stage === 'buzzed' && vowels.buzzed !== null && (
-          <p className={styles.buzz} data-side={vowels.buzzed === 0 ? 'a' : 'b'}>
-            {passed
-              ? `Over to ${state.teams[vowels.buzzed].name}`
-              : `${state.teams[vowels.buzzed].name} buzzed in`}
-          </p>
-        )}
-
-        {revealed && <p className={styles.stripped}>{display}</p>}
-      </div>
-
-      <div className={styles.buzzers}>
-        {([0, 1] as TeamIndex[]).map((team) => (
-          <div
-            key={team}
-            className={styles.buzzer}
-            data-side={team === 0 ? 'a' : 'b'}
-            data-active={vowels.buzzed === team || undefined}
-            data-dim={vowels.stage !== 'playing' || vowels.lockedOut.includes(team) || undefined}
-          >
-            {state.teams[team].name}
-            {vowels.lockedOut.includes(team) && <span className={styles.out}>out</span>}
-          </div>
-        ))}
-      </div>
-    </div>
+    <VowelsBoard
+      state={state}
+      category={group?.category ?? ''}
+      item={item}
+      revealed={vowels.stage === 'revealed'}
+      buzzed={vowels.buzzed}
+      lockedOut={vowels.lockedOut}
+      live={vowels.stage === 'playing'}
+    />
   )
 }

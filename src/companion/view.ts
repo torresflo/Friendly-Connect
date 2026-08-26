@@ -4,6 +4,7 @@ import type {
   ClueSetState,
   MatchPhase,
   MatchState,
+  TiebreakState,
   VowelsState,
   WallRoundState,
   WallStage,
@@ -175,6 +176,38 @@ function vowelsBuzzer(vowels: VowelsState, slot: Slot, total: number): DeviceBuz
 }
 
 /**
+ * Sudden death. The same buzzer, with no clock behind it - `totalSeconds` of 0
+ * is what tells the phone to draw none, because this round cannot run out.
+ */
+function tiebreakBuzzer(tiebreak: TiebreakState, slot: Slot): DeviceBuzzerView {
+  const base = {
+    buzzedBy: tiebreak.buzzed as Slot | null,
+    // Nobody is ever out for good here: a clue both teams have missed reopens.
+    lockedOut: tiebreak.lockedOut.includes(slot),
+    secondsLeft: 0,
+    running: false,
+    totalSeconds: 0,
+  }
+
+  if (tiebreak.stage === 'buzzed') {
+    const passed = tiebreak.lockedOut.length > 0
+    const yours = tiebreak.buzzed === slot
+    const reason = passed
+      ? yours
+        ? 'Over to you - answer now'
+        : 'Passed to them'
+      : yours
+        ? 'You buzzed in'
+        : 'They buzzed in'
+    return { ...base, armed: false, reason }
+  }
+  if (tiebreak.stage !== 'playing') {
+    return { ...base, armed: false, reason: null }
+  }
+  return { ...base, armed: true, reason: null }
+}
+
+/**
  * The device's name for a tile: its position in the shuffled board.
  *
  * Exported so `intents.ts` reverses exactly this and the two can never drift
@@ -263,6 +296,15 @@ export function deviceView(state: MatchState, slot: Slot): DeviceView {
       state.vowels.stage === 'playing'
         ? !state.vowels.lockedOut.includes(slot)
         : state.vowels.stage === 'buzzed' && state.vowels.buzzed === slot
+    return { ...common, yourTurn, screen: 'buzzer', buzzer, wall: null }
+  }
+
+  if (phase === 'tiebreak' && state.tiebreak) {
+    const buzzer = tiebreakBuzzer(state.tiebreak, slot)
+    // Everyone is on the hook in sudden death, whoever is holding the buzz.
+    const yourTurn =
+      state.tiebreak.stage === 'playing' ||
+      (state.tiebreak.stage === 'buzzed' && state.tiebreak.buzzed === slot)
     return { ...common, yourTurn, screen: 'buzzer', buzzer, wall: null }
   }
 

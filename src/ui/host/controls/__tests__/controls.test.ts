@@ -182,11 +182,51 @@ describe('missing vowels', () => {
   })
 })
 
+describe('sudden death', () => {
+  function atTiebreak(): MatchState {
+    return matchReducer(
+      { ...run(started(), [{ type: 'GO_TO_ROUND', round: 'missingVowels' }]), vowels: null },
+      { type: 'NEXT_ROUND' },
+    )
+  }
+
+  it('names the category on the button that puts the clue up', () => {
+    const state = atTiebreak()
+    expect(state.phase).toBe('tiebreak')
+    expect(bar(state).labels).toEqual(['Start "Tiebreak category"'])
+  })
+
+  it('offers two buzzers and no way past the clue', () => {
+    const state = run(atTiebreak(), [{ type: 'START_CATEGORY' }])
+    // Round 4 has a third button here - "nobody has it". Sudden death cannot
+    // afford one: skipping would leave the match level with nothing left.
+    expect(bar(state).ids).toEqual(['buzz-a', 'buzz-b'])
+    expect(bar(state).keys).toEqual(['a', 'l'])
+  })
+
+  it('offers the point only once a team is on the hook, and no penalty at all', () => {
+    const state = run(atTiebreak(), [{ type: 'START_CATEGORY' }, { type: 'BUZZ', team: 0 }])
+    expect(bar(state).labels).toEqual(['Correct - wins it (+1)', 'Wrong'])
+  })
+
+  it('ends on the final scores', () => {
+    const state = run(atTiebreak(), [
+      { type: 'START_CATEGORY' },
+      { type: 'BUZZ', team: 0 },
+      { type: 'VOWELS_VERDICT', correct: true },
+    ])
+    expect(bar(state).labels).toEqual(['Final scores'])
+  })
+})
+
 describe('every phase', () => {
   it('offers nothing at setup or at the final scores', () => {
     expect(bar(initMatch(game)).ids).toEqual([])
     const final = run(started(), [
       { type: 'GO_TO_ROUND', round: 'missingVowels' },
+      // Level scores would go to sudden death instead, which has a bar of its
+      // own; the final screen is only reached with a winner already decided.
+      { type: 'ADJUST_SCORE', team: 0, delta: 1 },
       { type: 'NEXT_ROUND' },
     ])
     expect(final.phase).toBe('final')

@@ -16,8 +16,14 @@ export type MatchSettings = {
 
 export type RoundId = 'connections' | 'sequences' | 'wall' | 'missingVowels'
 
-/** Which screen the match is on. `setup` is before kickoff, `final` is after. */
-export type MatchPhase = 'setup' | RoundId | 'final'
+/**
+ * Which screen the match is on. `setup` is before kickoff, `final` is after.
+ *
+ * `tiebreak` is not a `RoundId`: it is not in `ROUND_ORDER`, nothing schedules
+ * it and test mode cannot jump to it. It happens, or it does not, depending on
+ * the scores when round 4 ends.
+ */
+export type MatchPhase = 'setup' | RoundId | 'tiebreak' | 'final'
 
 /* ------------------------------------------------ rounds 1 & 2 (shared) */
 
@@ -174,6 +180,33 @@ export type VowelsState = {
   timedOut: boolean
 }
 
+/* ------------------------------------------------- sudden death (a tie) */
+
+export type TiebreakStage =
+  /** Announcing the category the spare clue belongs to. */
+  | 'category'
+  /** The clue is on the board and open to both teams. */
+  | 'playing'
+  /** A team is on the hook: they buzzed, or the miss was passed to them. */
+  | 'buzzed'
+  /** Somebody took it. The match has a winner. */
+  | 'done'
+
+/**
+ * One clue, and no clock: sudden death cannot run out with the match still
+ * level. It ends the only way it is allowed to end - a correct answer.
+ */
+export type TiebreakState = {
+  stage: TiebreakStage
+  buzzed: TeamIndex | null
+  /**
+   * Teams that have missed it. The first miss passes the clue straight over;
+   * when the second team misses too the list clears and the clue reopens to
+   * both, because the match still has no winner.
+   */
+  lockedOut: TeamIndex[]
+}
+
 /* ------------------------------------------------------------ the match */
 
 export type MatchState = {
@@ -185,6 +218,8 @@ export type MatchState = {
   clueSet: ClueSetState | null
   wall: WallRoundState | null
   vowels: VowelsState | null
+  /** Live only while `phase` is 'tiebreak' - which only a level match reaches. */
+  tiebreak: TiebreakState | null
   /**
    * Rehearsal mode. Off for a real match. It unlocks `GO_TO_ROUND`, so any
    * round can be opened without playing the ones before it. It changes no rule
@@ -232,7 +267,8 @@ export type MatchAction =
   | { type: 'REVEAL_CONNECTION' }
   | { type: 'NAME_VERDICT'; correct: boolean }
   | { type: 'NEXT_WALL' }
-  /* round 4 */
+  /* round 4 - and sudden death, which is one more clue of the same kind and so
+     announces, buzzes and is marked with the very same actions */
   | { type: 'START_CATEGORY' }
   | { type: 'BUZZ'; team: TeamIndex }
   | { type: 'VOWELS_VERDICT'; correct: boolean }

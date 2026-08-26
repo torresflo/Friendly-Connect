@@ -86,6 +86,12 @@ export function makeGame(): GameFile {
       })),
       walls: [makeWall('wall0'), makeWall('wall1')],
       missingVowels: Array.from({ length: 4 }, (_, g) => makeVowelsGroup(g)),
+      // The spare clue. A test that wants a game with none deletes it.
+      tiebreak: {
+        id: 'tb',
+        category: 'Tiebreak category',
+        item: { id: 'tb-item', answer: 'TIEBREAK ANSWER' },
+      },
     },
   }
 }

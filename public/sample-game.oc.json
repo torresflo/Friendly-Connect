@@ -474,6 +474,14 @@
           }
         ]
       }
-    ]
+    ],
+    "tiebreak": {
+      "id": "sample-tiebreak",
+      "category": "Rivers of Europe",
+      "item": {
+        "id": "sample-tiebreak-clue",
+        "answer": "THE DANUBE"
+      }
+    }
   }
 }

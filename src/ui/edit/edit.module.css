@@ -234,6 +234,25 @@
   overflow-wrap: anywhere;
 }
 
+/* The spare clue, kept apart from the categories above it: it is one question,
+   not a fifth group of four. */
+.tiebreak {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--c-border);
+}
+
+.tiebreak h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.tiebreakCard {
+  max-width: 34rem;
+}
+
 .override summary {
   font-size: 0.75rem;
   cursor: pointer;

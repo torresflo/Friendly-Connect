@@ -32,6 +32,13 @@ export const MISSING_VOWELS_CORRECT = 1
 export const MISSING_VOWELS_INCORRECT = -1
 
 /**
+ * Sudden death. The spare clue is worth a point to whoever takes it, which is
+ * all it takes to break a level match - and a miss costs nothing, because a
+ * penalty would decide the match without the other team ever answering.
+ */
+export const TIEBREAK_POINTS = 1
+
+/**
  * Points for answering after `revealed` clues have been shown.
  * `revealed` is 1-based: 1 clue shown = the full 5 points.
  * Returns 0 for out-of-range input so a miscount can never award points.

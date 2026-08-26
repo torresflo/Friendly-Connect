@@ -89,6 +89,7 @@ describe('the editor', () => {
       group.category = 'Filled'
       for (const item of group.items) item.answer = 'FILLED'
     }
+    game.rounds.tiebreak = { id: 'tb', category: 'Filled', item: { id: 'tbi', answer: 'FILLED' } }
 
     render(<Editor initialGame={game} onExit={() => {}} />)
     const nav = screen.getByRole('button', { name: /^Missing Vowels/ })
@@ -97,6 +98,36 @@ describe('the editor', () => {
     fireEvent.click(nav)
     fireEvent.click(screen.getByRole('button', { name: 'Add a category' }))
     expect(nav.textContent).not.toContain('✓')
+  })
+
+  it('asks for the tiebreak clue, and previews it like any other', () => {
+    render(<Editor initialGame={createEmptyGame()} onExit={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Missing Vowels/ }))
+
+    fireEvent.change(screen.getByPlaceholderText('The clue'), {
+      target: { value: 'THE DANUBE' },
+    })
+
+    const preview = screen.getAllByText((_, node) => {
+      const text = (node?.textContent ?? '').replace(/ /g, '')
+      return text === 'THDNB'
+    })
+    expect(preview.length).toBeGreaterThan(0)
+  })
+
+  it('offers to add a tiebreak to a game written before there was one', () => {
+    const game = createEmptyGame()
+    delete game.rounds.tiebreak
+
+    render(<Editor initialGame={game} onExit={() => {}} />)
+    expect(screen.getByText(/tiebreak clue is required/i)).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: /^Missing Vowels/ }))
+    fireEvent.click(screen.getByRole('button', { name: /add the tiebreak clue/i }))
+
+    // The blank one it adds is reported field by field instead.
+    expect(screen.queryByText(/tiebreak clue is required/i)).toBeNull()
+    expect(screen.getByPlaceholderText('The clue')).toBeDefined()
   })
 
   it('keeps a note on every wall connection, and out of the file when cleared', () => {

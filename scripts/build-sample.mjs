@@ -69,6 +69,9 @@ const MISSING_VOWELS = [
   ['Types of cloud', ['CUMULONIMBUS', 'CIRRUS', 'STRATUS', 'ALTOCUMULUS']],
 ]
 
+/** The spare clue: [category, answer]. Played only if the match ends level. */
+const TIEBREAK = ['Rivers of Europe', 'THE DANUBE']
+
 const text = (value) => ({ kind: 'text', text: value })
 
 const game = {
@@ -108,6 +111,11 @@ const game = {
       category,
       items: answers.map((answer, i) => ({ id: `sample-mv-${g}-${i}`, answer })),
     })),
+    tiebreak: {
+      id: 'sample-tiebreak',
+      category: TIEBREAK[0],
+      item: { id: 'sample-tiebreak-clue', answer: TIEBREAK[1] },
+    },
   },
 }
 

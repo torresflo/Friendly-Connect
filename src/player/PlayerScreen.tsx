@@ -5,6 +5,7 @@ import { ClueSetRound } from '@/ui/play/ClueSetRound'
 import { FinalScores } from '@/ui/play/FinalScores'
 import { MissingVowelsRound } from '@/ui/play/MissingVowelsRound'
 import { Countdown, Scoreboard } from '@/ui/play/Scoreboard'
+import { TiebreakRound } from '@/ui/play/TiebreakRound'
 import { WallRound } from '@/ui/play/WallRound'
 import { useFullscreen } from '@/ui/hooks/useFullscreen'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
@@ -164,6 +165,7 @@ export function PlayerScreen({
         )}
         {state.phase === 'wall' && <WallRound {...rounds} />}
         {state.phase === 'missingVowels' && <MissingVowelsRound {...rounds} />}
+        {state.phase === 'tiebreak' && <TiebreakRound {...rounds} />}
         {state.phase === 'final' && <FinalScores state={state} />}
       </main>
 

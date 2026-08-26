@@ -27,6 +27,12 @@ function atWall(): MatchState {
   ])
 }
 
+/** A level match at the spare clue, which is the only way to reach it. */
+function atTiebreak(): MatchState {
+  const level = { ...run(started(), [{ type: 'GO_TO_ROUND', round: 'missingVowels' }]), vowels: null }
+  return matchReducer(level, { type: 'NEXT_ROUND' })
+}
+
 /**
  * The security property, asserted rather than assumed.
  *
@@ -48,6 +54,9 @@ describe('the spoiler boundary', () => {
     ...game.rounds.walls.flatMap((wall) => wall.groups.map((group) => group.id)),
     ...game.rounds.missingVowels.flatMap((group) => group.items.map((item) => item.answer)),
     ...game.rounds.missingVowels.map((group) => group.category),
+    // The spare clue is one more answer nobody may read off a phone.
+    game.rounds.tiebreak!.item.answer,
+    game.rounds.tiebreak!.category,
   ]
 
   const states: [string, MatchState][] = [
@@ -82,6 +91,16 @@ describe('the spoiler boundary', () => {
       { type: 'GO_TO_ROUND', round: 'missingVowels' },
       { type: 'START_CATEGORY' },
       { type: 'BUZZ', team: 1 },
+      { type: 'VOWELS_VERDICT', correct: true },
+    ])],
+    ['sudden death', run(atTiebreak(), [{ type: 'START_CATEGORY' }])],
+    ['sudden death buzzed', run(atTiebreak(), [
+      { type: 'START_CATEGORY' },
+      { type: 'BUZZ', team: 0 },
+    ])],
+    ['sudden death won', run(atTiebreak(), [
+      { type: 'START_CATEGORY' },
+      { type: 'BUZZ', team: 0 },
       { type: 'VOWELS_VERDICT', correct: true },
     ])],
   ]
@@ -225,6 +244,33 @@ describe('the buzzer', () => {
       reason: 'Over to you - answer now',
     })
     expect(deviceView(missed, 1).yourTurn).toBe(true)
+  })
+
+  it('arms both phones in sudden death, and shows no clock behind them', () => {
+    const playing = run(atTiebreak(), [{ type: 'START_CATEGORY' }])
+    for (const slot of [0, 1] as Slot[]) {
+      expect(deviceView(playing, slot).buzzer).toMatchObject({
+        armed: true,
+        // No clock: totalSeconds of 0 is what tells the phone to draw none,
+        // because this round cannot run out.
+        totalSeconds: 0,
+        running: false,
+      })
+      expect(deviceView(playing, slot).roundTitle).toBe('Sudden death')
+    }
+  })
+
+  it('puts a team that missed the spare clue back in when the other misses too', () => {
+    const passed = run(atTiebreak(), [
+      { type: 'START_CATEGORY' },
+      { type: 'BUZZ', team: 0 },
+      { type: 'VOWELS_VERDICT', correct: false },
+    ])
+    expect(deviceView(passed, 0).buzzer).toMatchObject({ lockedOut: true, reason: 'Passed to them' })
+
+    const reopened = matchReducer(passed, { type: 'VOWELS_VERDICT', correct: false })
+    expect(deviceView(reopened, 0).buzzer).toMatchObject({ armed: true, lockedOut: false })
+    expect(deviceView(reopened, 1).buzzer).toMatchObject({ armed: true, lockedOut: false })
   })
 })
 

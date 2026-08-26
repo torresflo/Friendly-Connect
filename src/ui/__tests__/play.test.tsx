@@ -605,6 +605,90 @@ describe('missing vowels', () => {
   })
 })
 
+describe('sudden death', () => {
+  const tiebreak = game.rounds.tiebreak!
+
+  /**
+   * Opens round 4 and skips every clue in it, which leaves the match at 0-0 -
+   * and a level match does not end. The last press is the one that would
+   * normally put the final scores up.
+   */
+  function playToATie() {
+    renderMatch()
+    fireEvent.click(host.getByLabelText(/test mode/i))
+    click(/missing vowels/i)
+
+    for (const group of game.rounds.missingVowels) {
+      fireEvent.keyDown(window, { key: ' ' }) // start the category
+      for (const _ of group.items) {
+        fireEvent.keyDown(window, { key: ' ' }) // nobody has it
+        fireEvent.keyDown(window, { key: ' ' }) // and on
+      }
+    }
+
+    expect(host.getByLabelText('Team A score').textContent).toBe('0')
+    expect(host.getByLabelText('Team B score').textContent).toBe('0')
+    fireEvent.keyDown(window, { key: ' ' })
+  }
+
+  it('plays a spare clue rather than ending level, and never shows its answer', () => {
+    playToATie()
+
+    // Its own category, on both screens - and the answer on the host's alone.
+    expect(player.getByText(tiebreak.category)).toBeDefined()
+    expect(host.getAllByText(/sudden death/i).length).toBeGreaterThan(0)
+    expect(player.queryByText(tiebreak.item.answer)).toBeNull()
+    expect(host.getByText(tiebreak.item.answer)).toBeDefined()
+
+    // The clue goes up stripped, and stays stripped: revealing it would hand
+    // the match to whoever reads fastest.
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(player.getByText(missingVowelsDisplay(tiebreak.item))).toBeDefined()
+    expect(player.queryByText(tiebreak.item.answer)).toBeNull()
+  })
+
+  it('hands a miss over without taking a point, then settles the match', () => {
+    playToATie()
+    fireEvent.keyDown(window, { key: ' ' }) // put the clue up
+
+    fireEvent.keyDown(window, { key: 'a' })
+    expect(player.getByText(/team a buzzed in/i)).toBeDefined()
+    fireEvent.keyDown(window, { key: 'x' })
+
+    // Still level: a penalty here would settle it without Team B answering.
+    expect(host.getByLabelText('Team A score').textContent).toBe('0')
+    expect(player.getByText(/over to team b/i)).toBeDefined()
+
+    fireEvent.keyDown(window, { key: 'c' })
+    expect(host.getByLabelText('Team B score').textContent).toBe('1')
+    // Won, so the answer can go up at last.
+    expect(player.getByText(tiebreak.item.answer)).toBeDefined()
+    expect(player.getByText(/team b take it/i)).toBeDefined()
+
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(player.getByText(/team b win/i)).toBeDefined()
+    expect(player.queryByText(/a tie/i)).toBeNull()
+  })
+
+  it('has no clock in the header for a round that cannot run out', () => {
+    playToATie()
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(player.queryByRole('progressbar')).toBeNull()
+    expect(player.queryByText(formatClock(MISSING_VOWELS_SECONDS))).toBeNull()
+  })
+
+  it('cues the clue and the buzz, and plays no music against them', () => {
+    playToATie()
+    audioSince()
+
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(audioSince()).toEqual(['play vowels-clue.mp3'])
+
+    fireEvent.keyDown(window, { key: 'a' })
+    expect(audioSince()).toEqual(['play vowels-buzzer.mp3'])
+  })
+})
+
 describe('test mode', () => {
   /** Turns the switch on at setup and opens a round from the panel. */
   function launch(round: RegExp) {

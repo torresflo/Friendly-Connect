@@ -39,6 +39,16 @@ function vowelsPlaying(): MatchState {
   ])
 }
 
+/** Sudden death, reached the only way it can be: a level match ending round 4. */
+function atTiebreak(): MatchState {
+  const level = { ...run(started(), [{ type: 'GO_TO_ROUND', round: 'missingVowels' }]), vowels: null }
+  return matchReducer(level, { type: 'NEXT_ROUND' })
+}
+
+function tiebreakPlaying(): MatchState {
+  return run(atTiebreak(), [{ type: 'START_CATEGORY' }])
+}
+
 describe('buzzing', () => {
   it('lets the active team buzz once a clue is up', () => {
     expect(resolveIntent(revealing(), 0, { t: 'buzz', nonce: 1 })).toEqual({
@@ -106,6 +116,41 @@ describe('buzzing', () => {
     expect(resolveIntent(initMatch(game), 0, { t: 'buzz', nonce: 1 })).toEqual({
       kind: 'reject',
       reason: 'not-now',
+    })
+  })
+})
+
+describe('sudden death', () => {
+  it('lets either team buzz for the spare clue', () => {
+    for (const slot of [0, 1] as Slot[]) {
+      expect(resolveIntent(tiebreakPlaying(), slot, { t: 'buzz', nonce: 1 })).toEqual({
+        kind: 'dispatch',
+        action: { type: 'BUZZ', team: slot },
+      })
+    }
+  })
+
+  it('says nothing is open while the category is still up', () => {
+    expect(resolveIntent(atTiebreak(), 0, { t: 'buzz', nonce: 1 })).toEqual({
+      kind: 'reject',
+      reason: 'not-now',
+    })
+  })
+
+  it('holds a team out only until the other one misses too', () => {
+    const passed = run(tiebreakPlaying(), [
+      { type: 'BUZZ', team: 0 },
+      { type: 'VOWELS_VERDICT', correct: false },
+    ])
+    expect(resolveIntent(passed, 0, { t: 'buzz', nonce: 1 })).toEqual({
+      kind: 'reject',
+      reason: 'someone-buzzed',
+    })
+
+    const reopened = matchReducer(passed, { type: 'VOWELS_VERDICT', correct: false })
+    expect(resolveIntent(reopened, 0, { t: 'buzz', nonce: 1 })).toEqual({
+      kind: 'dispatch',
+      action: { type: 'BUZZ', team: 0 },
     })
   })
 })
@@ -227,6 +272,22 @@ describe('agreement with the engine', () => {
       ['vowels locked out', run(vowelsPlaying(), [
         { type: 'BUZZ', team: 0 },
         { type: 'VOWELS_VERDICT', correct: false },
+      ])],
+      ['tiebreak category', atTiebreak()],
+      ['tiebreak playing', tiebreakPlaying()],
+      ['tiebreak buzzed', run(tiebreakPlaying(), [{ type: 'BUZZ', team: 0 }])],
+      ['tiebreak passed', run(tiebreakPlaying(), [
+        { type: 'BUZZ', team: 0 },
+        { type: 'VOWELS_VERDICT', correct: false },
+      ])],
+      ['tiebreak reopened', run(tiebreakPlaying(), [
+        { type: 'BUZZ', team: 0 },
+        { type: 'VOWELS_VERDICT', correct: false },
+        { type: 'VOWELS_VERDICT', correct: false },
+      ])],
+      ['tiebreak done', run(tiebreakPlaying(), [
+        { type: 'BUZZ', team: 0 },
+        { type: 'VOWELS_VERDICT', correct: true },
       ])],
     ]
   }

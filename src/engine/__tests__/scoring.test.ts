@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { cluePoints, maxClues, wallLivesActive, wallScore } from '../scoring'
+import {
+  MISSING_VOWELS_CORRECT,
+  MISSING_VOWELS_INCORRECT,
+  TIEBREAK_POINTS,
+  cluePoints,
+  maxClues,
+  wallLivesActive,
+  wallScore,
+} from '../scoring'
 
 describe('cluePoints', () => {
   it('awards 5/3/2/1 in Connections', () => {
@@ -27,6 +35,19 @@ describe('maxClues', () => {
   it('shows four in Connections and three in Sequences', () => {
     expect(maxClues('connections')).toBe(4)
     expect(maxClues('sequences')).toBe(3)
+  })
+})
+
+describe('missing vowels', () => {
+  it('is a point on, a point off', () => {
+    expect(MISSING_VOWELS_CORRECT).toBe(1)
+    expect(MISSING_VOWELS_INCORRECT).toBe(-1)
+  })
+
+  it('breaks a tie with a point, and takes nothing back for a miss', () => {
+    // The spare clue only has to separate two level scores, so one point does
+    // it. There is no matching penalty on purpose - see machine/tiebreak.ts.
+    expect(TIEBREAK_POINTS).toBe(1)
   })
 })
 

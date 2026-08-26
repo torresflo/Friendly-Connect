@@ -74,11 +74,15 @@ export function Buzzer({
   return (
     <div className={styles.screen}>
       <ScoreLine view={view} />
-      <Clock
-        secondsLeft={buzzer.secondsLeft}
-        total={buzzer.totalSeconds}
-        running={buzzer.running}
-      />
+      {/* Sudden death runs against no clock, and a frozen 0:00 would read as
+          one that had run out. It sends no total, and the phone draws none. */}
+      {buzzer.totalSeconds > 0 && (
+        <Clock
+          secondsLeft={buzzer.secondsLeft}
+          total={buzzer.totalSeconds}
+          running={buzzer.running}
+        />
+      )}
       <button
         type="button"
         className={styles.buzzer}
