@@ -45,20 +45,20 @@ export function TiebreakRound({ state, sound }: RoundProps) {
       <div className={styles.centered}>
         <p className="eyebrow">Sudden death</p>
         <h2 className={styles.category}>{clue.category}</h2>
-        <p className={styles.doneText}>One clue. First team to take it wins.</p>
+        <p className={styles.doneText}>One clue. One buzz. It decides the match.</p>
       </div>
     )
   }
 
   if (tiebreak.stage === 'done') {
+    // The winner is read off the scores, which is all "won it" ever means -
+    // the team that buzzed took the point, or lost one and with it the match.
     const { winner } = matchResult(state)
     return (
       <div className={styles.centered}>
         <p className="eyebrow">Sudden death</p>
         <h2 className={styles.category}>{clue.item.answer}</h2>
-        {winner !== null && (
-          <p className={styles.doneText}>{state.teams[winner].name} take it</p>
-        )}
+        {winner !== null && <p className={styles.doneText}>{state.teams[winner].name} win</p>}
       </div>
     )
   }
@@ -70,7 +70,8 @@ export function TiebreakRound({ state, sound }: RoundProps) {
       item={clue.item}
       revealed={false}
       buzzed={tiebreak.buzzed}
-      lockedOut={tiebreak.lockedOut}
+      // Nobody is ever out: a team that misses has already lost the match.
+      lockedOut={[]}
       live={tiebreak.stage === 'playing'}
     />
   )

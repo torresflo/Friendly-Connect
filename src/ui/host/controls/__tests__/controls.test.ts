@@ -204,9 +204,9 @@ describe('sudden death', () => {
     expect(bar(state).keys).toEqual(['a', 'l'])
   })
 
-  it('offers the point only once a team is on the hook, and no penalty at all', () => {
+  it('says on both buttons that the verdict ends the match', () => {
     const state = run(atTiebreak(), [{ type: 'START_CATEGORY' }, { type: 'BUZZ', team: 0 }])
-    expect(bar(state).labels).toEqual(['Correct - wins it (+1)', 'Wrong'])
+    expect(bar(state).labels).toEqual(['Correct - wins it (+1)', 'Wrong - loses it (−1)'])
   })
 
   it('ends on the final scores', () => {

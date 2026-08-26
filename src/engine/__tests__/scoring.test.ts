@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   MISSING_VOWELS_CORRECT,
   MISSING_VOWELS_INCORRECT,
-  TIEBREAK_POINTS,
+  TIEBREAK_CORRECT,
+  TIEBREAK_INCORRECT,
   cluePoints,
   maxClues,
   wallLivesActive,
@@ -44,10 +45,11 @@ describe('missing vowels', () => {
     expect(MISSING_VOWELS_INCORRECT).toBe(-1)
   })
 
-  it('breaks a tie with a point, and takes nothing back for a miss', () => {
-    // The spare clue only has to separate two level scores, so one point does
-    // it. There is no matching penalty on purpose - see machine/tiebreak.ts.
-    expect(TIEBREAK_POINTS).toBe(1)
+  it('scores the spare clue exactly as round 4 does', () => {
+    // The scores are level when it goes up, so either verdict settles it: the
+    // point puts the team that buzzed ahead, the penalty puts them behind.
+    expect(TIEBREAK_CORRECT).toBe(1)
+    expect(TIEBREAK_INCORRECT).toBe(-1)
   })
 })
 

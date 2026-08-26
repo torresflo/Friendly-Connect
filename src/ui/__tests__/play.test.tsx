@@ -647,27 +647,41 @@ describe('sudden death', () => {
     expect(player.queryByText(tiebreak.item.answer)).toBeNull()
   })
 
-  it('hands a miss over without taking a point, then settles the match', () => {
+  it('settles the match on the buzzing team taking it', () => {
     playToATie()
     fireEvent.keyDown(window, { key: ' ' }) // put the clue up
 
     fireEvent.keyDown(window, { key: 'a' })
     expect(player.getByText(/team a buzzed in/i)).toBeDefined()
+    fireEvent.keyDown(window, { key: 'c' })
+
+    expect(host.getByLabelText('Team A score').textContent).toBe('1')
+    // Over, so the answer can go up at last.
+    expect(player.getByText(tiebreak.item.answer)).toBeDefined()
+    expect(player.getByText(/team a win/i)).toBeDefined()
+
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(player.getByText(/team a win/i)).toBeDefined()
+    expect(player.queryByText(/a tie/i)).toBeNull()
+  })
+
+  it('settles it just as firmly on a miss - the other team takes the match', () => {
+    playToATie()
+    fireEvent.keyDown(window, { key: ' ' }) // put the clue up
+
+    fireEvent.keyDown(window, { key: 'a' })
     fireEvent.keyDown(window, { key: 'x' })
 
-    // Still level: a penalty here would settle it without Team B answering.
-    expect(host.getByLabelText('Team A score').textContent).toBe('0')
-    expect(player.getByText(/over to team b/i)).toBeDefined()
-
-    fireEvent.keyDown(window, { key: 'c' })
-    expect(host.getByLabelText('Team B score').textContent).toBe('1')
-    // Won, so the answer can go up at last.
-    expect(player.getByText(tiebreak.item.answer)).toBeDefined()
-    expect(player.getByText(/team b take it/i)).toBeDefined()
+    // The penalty is the mechanism: Team A go a point down, so Team B are a
+    // point clear and the match is theirs without answering.
+    expect(host.getByLabelText('Team A score').textContent).toBe('-1')
+    expect(host.getByLabelText('Team B score').textContent).toBe('0')
+    expect(player.getByText(/team b win/i)).toBeDefined()
+    // No pass, so there is no second verdict to give - only the way out.
+    expect(host.queryByRole('button', { name: /correct/i })).toBeNull()
 
     fireEvent.keyDown(window, { key: ' ' })
     expect(player.getByText(/team b win/i)).toBeDefined()
-    expect(player.queryByText(/a tie/i)).toBeNull()
   })
 
   it('has no clock in the header for a round that cannot run out', () => {

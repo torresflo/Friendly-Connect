@@ -32,11 +32,13 @@ export const MISSING_VOWELS_CORRECT = 1
 export const MISSING_VOWELS_INCORRECT = -1
 
 /**
- * Sudden death. The spare clue is worth a point to whoever takes it, which is
- * all it takes to break a level match - and a miss costs nothing, because a
- * penalty would decide the match without the other team ever answering.
+ * Sudden death, scored exactly as round 4 is: a point on, a point off. Either
+ * verdict settles a level match on its own - the point puts the team that
+ * buzzed one ahead, the penalty puts them one behind - so the spare clue is
+ * decided by the first team to touch it, right or wrong.
  */
-export const TIEBREAK_POINTS = 1
+export const TIEBREAK_CORRECT = 1
+export const TIEBREAK_INCORRECT = -1
 
 /**
  * Points for answering after `revealed` clues have been shown.

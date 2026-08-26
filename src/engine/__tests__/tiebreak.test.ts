@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { initMatch, matchReducer, matchResult } from '../machine/match'
-import { TIEBREAK_POINTS } from '../scoring'
+import { TIEBREAK_CORRECT, TIEBREAK_INCORRECT } from '../scoring'
 import type { GameFile } from '../schema'
 import type { MatchAction, MatchState } from '../machine/types'
 import { makeGame } from './fixture'
@@ -9,8 +9,9 @@ import { makeGame } from './fixture'
  * Sudden death: the spare clue that turns a level match into a won one.
  *
  * What is really under test here is that it cannot end any other way. There is
- * no clock to run out, no penalty to settle it by default and no way past the
- * clue - so every path through this file has to arrive at a winner.
+ * no clock to run out and no way past the clue, and the first buzz settles it
+ * whichever way the verdict goes - so every path through this file has to
+ * arrive at a winner.
  */
 
 const game = makeGame()
@@ -82,47 +83,47 @@ describe('playing the spare clue', () => {
       { type: 'VOWELS_VERDICT', correct: true },
     ])
     expect(state.tiebreak?.stage).toBe('done')
-    expect(state.teams[1].score).toBe(12 + TIEBREAK_POINTS)
+    expect(state.teams[1].score).toBe(12 + TIEBREAK_CORRECT)
     expect(matchResult(state)).toEqual({ winner: 1, tie: false })
   })
 
-  it('hands a miss straight over, and takes nothing for it', () => {
+  it('gives the match to the other team on a wrong answer', () => {
     const state = run(opened(), [
       { type: 'START_CATEGORY' },
       { type: 'BUZZ', team: 0 },
       { type: 'VOWELS_VERDICT', correct: false },
     ])
-    // No second buzz, and no penalty: a point off here would settle the match
-    // before the other team had said a word.
-    expect(state.tiebreak?.stage).toBe('buzzed')
-    expect(state.tiebreak?.buzzed).toBe(1)
-    expect(state.teams.map((team) => team.score)).toEqual([12, 12])
+    // The penalty is the whole mechanism: level scores, minus one, and the
+    // team that stayed quiet is a point clear. There is no pass and no second
+    // buzz - the round is over the moment the verdict lands.
+    expect(state.tiebreak?.stage).toBe('done')
+    expect(state.teams.map((team) => team.score)).toEqual([12 + TIEBREAK_INCORRECT, 12])
+    expect(matchResult(state)).toEqual({ winner: 1, tie: false })
   })
 
-  it('reopens the clue to both teams when neither takes it', () => {
-    let state = run(opened(), [
+  it('produces a winner whichever team buzzes and whatever they say', () => {
+    for (const team of [0, 1] as const) {
+      for (const correct of [true, false]) {
+        const state = run(opened(), [
+          { type: 'START_CATEGORY' },
+          { type: 'BUZZ', team },
+          { type: 'VOWELS_VERDICT', correct },
+        ])
+        const { winner, tie } = matchResult(state)
+        expect(tie, `team ${team} answering ${correct} left it level`).toBe(false)
+        expect(winner).toBe(correct ? team : team === 0 ? 1 : 0)
+      }
+    }
+  })
+
+  it('takes no second buzz once the clue has been answered', () => {
+    const done = run(opened(), [
       { type: 'START_CATEGORY' },
       { type: 'BUZZ', team: 0 },
       { type: 'VOWELS_VERDICT', correct: false },
-      { type: 'VOWELS_VERDICT', correct: false },
     ])
-    // Still level, so still playing - nobody is out and the buzzers are live.
-    expect(state.tiebreak?.stage).toBe('playing')
-    expect(state.tiebreak?.lockedOut).toEqual([])
-    expect(state.teams.map((team) => team.score)).toEqual([12, 12])
-
-    state = run(state, [{ type: 'BUZZ', team: 0 }, { type: 'VOWELS_VERDICT', correct: true }])
-    expect(matchResult(state)).toEqual({ winner: 0, tie: false })
-  })
-
-  it('refuses a buzz from a team that has already missed', () => {
-    const passed = run(opened(), [
-      { type: 'START_CATEGORY' },
-      { type: 'BUZZ', team: 0 },
-      { type: 'VOWELS_VERDICT', correct: false },
-    ])
-    // Team 0 is out while team 1 answers, so their buzz changes nothing.
-    expect(matchReducer(passed, { type: 'BUZZ', team: 0 })).toEqual(passed)
+    expect(matchReducer(done, { type: 'BUZZ', team: 1 })).toEqual(done)
+    expect(matchReducer(done, { type: 'VOWELS_VERDICT', correct: true })).toEqual(done)
   })
 
   it('takes no verdict before a team is on the hook', () => {
@@ -151,7 +152,7 @@ describe('leaving sudden death', () => {
       { type: 'START_CATEGORY' },
       { type: 'BUZZ', team: 0 },
       { type: 'VOWELS_VERDICT', correct: true },
-      { type: 'ADJUST_SCORE', team: 1, delta: TIEBREAK_POINTS },
+      { type: 'ADJUST_SCORE', team: 1, delta: TIEBREAK_CORRECT },
     ])
     expect(matchResult(won).tie).toBe(true)
     expect(matchReducer(won, { type: 'NEXT_ROUND' }).phase).toBe('final')

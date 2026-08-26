@@ -28,10 +28,10 @@ server and no network — everything runs in the browser.
 Clock lengths are adjustable on the setup screen.
 
 If the scores are level after Missing Vowels the match does not end: one spare
-Missing Vowels clue, with a category of its own, goes up and is played until a
-team takes it. There is no clock on it and a miss costs nothing — the clue is
-simply handed to the other team, and if they miss it too it reopens to both.
-A correct answer is worth a point, which is all it takes to separate them.
+Missing Vowels clue, with a category of its own, goes up with no clock on it —
+and the first buzz decides the match. Scored exactly as round 4 is: +1 and the
+team that buzzed wins, −1 and the other team is a point clear and wins without
+answering. There is no pass and no second buzz.
 
 ### Keyboard
 

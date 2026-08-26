@@ -182,24 +182,16 @@ function vowelsBuzzer(vowels: VowelsState, slot: Slot, total: number): DeviceBuz
 function tiebreakBuzzer(tiebreak: TiebreakState, slot: Slot): DeviceBuzzerView {
   const base = {
     buzzedBy: tiebreak.buzzed as Slot | null,
-    // Nobody is ever out for good here: a clue both teams have missed reopens.
-    lockedOut: tiebreak.lockedOut.includes(slot),
+    // Never out: one buzz ends the match, so there is no second one to refuse.
+    lockedOut: false,
     secondsLeft: 0,
     running: false,
     totalSeconds: 0,
   }
 
   if (tiebreak.stage === 'buzzed') {
-    const passed = tiebreak.lockedOut.length > 0
     const yours = tiebreak.buzzed === slot
-    const reason = passed
-      ? yours
-        ? 'Over to you - answer now'
-        : 'Passed to them'
-      : yours
-        ? 'You buzzed in'
-        : 'They buzzed in'
-    return { ...base, armed: false, reason }
+    return { ...base, armed: false, reason: yours ? 'You buzzed in' : 'They buzzed in' }
   }
   if (tiebreak.stage !== 'playing') {
     return { ...base, armed: false, reason: null }
@@ -301,7 +293,8 @@ export function deviceView(state: MatchState, slot: Slot): DeviceView {
 
   if (phase === 'tiebreak' && state.tiebreak) {
     const buzzer = tiebreakBuzzer(state.tiebreak, slot)
-    // Everyone is on the hook in sudden death, whoever is holding the buzz.
+    // Everyone is on the hook while the clue is open; after the buzz it is the
+    // team holding it, and the match is one answer from over either way.
     const yourTurn =
       state.tiebreak.stage === 'playing' ||
       (state.tiebreak.stage === 'buzzed' && state.tiebreak.buzzed === slot)

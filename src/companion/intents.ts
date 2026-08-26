@@ -56,12 +56,10 @@ function resolveBuzz(state: MatchState, slot: Slot): IntentOutcome {
   if (state.phase === 'tiebreak') {
     const tiebreak = state.tiebreak
     if (!tiebreak) return reject('not-now')
+    // Nothing is ever locked out here: the first buzz decides the match, so
+    // there is no state in which one team may buzz and the other may not.
     if (tiebreak.stage === 'buzzed') return reject('someone-buzzed')
     if (tiebreak.stage !== 'playing') return reject('not-now')
-    // A team that missed is out until the other team misses too, which puts
-    // both of them back in - so this guard is temporary in a way round 4's
-    // never is, and says the same thing while it lasts.
-    if (tiebreak.lockedOut.includes(slot)) return reject('locked-out')
     return { kind: 'dispatch', action: { type: 'BUZZ', team: slot } }
   }
 

@@ -1,4 +1,4 @@
-import { TIEBREAK_POINTS } from '@/engine/scoring'
+import { TIEBREAK_CORRECT, TIEBREAK_INCORRECT } from '@/engine/scoring'
 import type { MatchState } from '@/engine/machine/types'
 import type { HostControl } from '../HostBar'
 import { signed, type Dispatch } from './controls'
@@ -9,8 +9,8 @@ import { signed, type Dispatch } from './controls'
  * already there.
  *
  * There is no "nobody has it" button. Skipping is what a round with sixteen
- * clues can afford; this one has to produce a winner, so the only way out of it
- * is a correct answer.
+ * clues can afford; this one has to produce a winner, and it does that with the
+ * first buzz - a verdict either way ends the match.
  */
 export function tiebreakControls(state: MatchState, dispatch: Dispatch): HostControl[] {
   const tiebreak = state.tiebreak
@@ -46,19 +46,19 @@ export function tiebreakControls(state: MatchState, dispatch: Dispatch): HostCon
       ]
 
     case 'buzzed':
+      // Both of these end the match, and both say so: the scores are level, so
+      // the point decides it whichever way it goes.
       return [
         {
           id: 'right',
-          label: `Correct - wins it (${signed(TIEBREAK_POINTS)})`,
+          label: `Correct - wins it (${signed(TIEBREAK_CORRECT)})`,
           hotkey: 'c',
           tone: 'good',
           onPress: () => dispatch({ type: 'VOWELS_VERDICT', correct: true }),
         },
         {
           id: 'wrong',
-          // Nothing is deducted: a penalty would settle the match before the
-          // other team had answered.
-          label: 'Wrong',
+          label: `Wrong - loses it (${signed(TIEBREAK_INCORRECT)})`,
           hotkey: 'x',
           tone: 'danger',
           onPress: () => dispatch({ type: 'VOWELS_VERDICT', correct: false }),

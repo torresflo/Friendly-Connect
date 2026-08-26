@@ -43,14 +43,12 @@ function stageLine(state: HostRoundProps['state']): string {
     return 'The scores are level. Read the category, then put the clue up'
   }
   if (tiebreak.stage === 'buzzed' && tiebreak.buzzed !== null) {
-    // Nobody buzzes for a pass - the other team simply missed it.
-    const passed = tiebreak.lockedOut.length > 0
-    return passed ? `Over to ${name(tiebreak.buzzed)}` : `${name(tiebreak.buzzed)} buzzed in`
+    // There is no pass to warn about: whichever way this verdict goes, it is
+    // the last one of the match.
+    return `${name(tiebreak.buzzed)} buzzed in - this answer decides it`
   }
   if (tiebreak.stage === 'playing') {
-    // Both teams having missed clears the lockouts, so the only honest thing to
-    // say here is that it is open again. Nobody is ever "out" in sudden death.
-    return 'Open to both teams - first correct answer wins the match'
+    return 'Open to both teams - the first buzz wins or loses the match'
   }
-  return 'Taken. The match has a winner'
+  return 'The match has a winner'
 }

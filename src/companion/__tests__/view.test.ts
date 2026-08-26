@@ -260,17 +260,25 @@ describe('the buzzer', () => {
     }
   })
 
-  it('puts a team that missed the spare clue back in when the other misses too', () => {
-    const passed = run(atTiebreak(), [
-      { type: 'START_CATEGORY' },
-      { type: 'BUZZ', team: 0 },
-      { type: 'VOWELS_VERDICT', correct: false },
-    ])
-    expect(deviceView(passed, 0).buzzer).toMatchObject({ lockedOut: true, reason: 'Passed to them' })
+  it('locks nobody out of the spare clue, because one buzz ends it', () => {
+    const buzzed = run(atTiebreak(), [{ type: 'START_CATEGORY' }, { type: 'BUZZ', team: 0 }])
+    expect(deviceView(buzzed, 0).buzzer).toMatchObject({
+      armed: false,
+      lockedOut: false,
+      reason: 'You buzzed in',
+    })
+    expect(deviceView(buzzed, 1).buzzer).toMatchObject({
+      armed: false,
+      lockedOut: false,
+      reason: 'They buzzed in',
+    })
 
-    const reopened = matchReducer(passed, { type: 'VOWELS_VERDICT', correct: false })
-    expect(deviceView(reopened, 0).buzzer).toMatchObject({ armed: true, lockedOut: false })
-    expect(deviceView(reopened, 1).buzzer).toMatchObject({ armed: true, lockedOut: false })
+    // A miss does not hand the clue on - it hands the match on - so there is
+    // no state where one phone is armed and the other is not.
+    const missed = matchReducer(buzzed, { type: 'VOWELS_VERDICT', correct: false })
+    for (const slot of [0, 1] as Slot[]) {
+      expect(deviceView(missed, slot).buzzer).toMatchObject({ armed: false, lockedOut: false })
+    }
   })
 })
 

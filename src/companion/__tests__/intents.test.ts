@@ -137,21 +137,22 @@ describe('sudden death', () => {
     })
   })
 
-  it('holds a team out only until the other one misses too', () => {
-    const passed = run(tiebreakPlaying(), [
-      { type: 'BUZZ', team: 0 },
-      { type: 'VOWELS_VERDICT', correct: false },
-    ])
-    expect(resolveIntent(passed, 0, { t: 'buzz', nonce: 1 })).toEqual({
+  it('turns away a second buzz, and never blames a lockout for it', () => {
+    const held = run(tiebreakPlaying(), [{ type: 'BUZZ', team: 0 }])
+    expect(resolveIntent(held, 1, { t: 'buzz', nonce: 1 })).toEqual({
       kind: 'reject',
       reason: 'someone-buzzed',
     })
 
-    const reopened = matchReducer(passed, { type: 'VOWELS_VERDICT', correct: false })
-    expect(resolveIntent(reopened, 0, { t: 'buzz', nonce: 1 })).toEqual({
-      kind: 'dispatch',
-      action: { type: 'BUZZ', team: 0 },
-    })
+    // Once the verdict is in the match is over, so there is nothing to buzz
+    // for - "not now" rather than "you're out on this one".
+    const over = matchReducer(held, { type: 'VOWELS_VERDICT', correct: false })
+    for (const slot of [0, 1] as Slot[]) {
+      expect(resolveIntent(over, slot, { t: 'buzz', nonce: 1 })).toEqual({
+        kind: 'reject',
+        reason: 'not-now',
+      })
+    }
   })
 })
 
@@ -276,16 +277,11 @@ describe('agreement with the engine', () => {
       ['tiebreak category', atTiebreak()],
       ['tiebreak playing', tiebreakPlaying()],
       ['tiebreak buzzed', run(tiebreakPlaying(), [{ type: 'BUZZ', team: 0 }])],
-      ['tiebreak passed', run(tiebreakPlaying(), [
+      ['tiebreak lost', run(tiebreakPlaying(), [
         { type: 'BUZZ', team: 0 },
         { type: 'VOWELS_VERDICT', correct: false },
       ])],
-      ['tiebreak reopened', run(tiebreakPlaying(), [
-        { type: 'BUZZ', team: 0 },
-        { type: 'VOWELS_VERDICT', correct: false },
-        { type: 'VOWELS_VERDICT', correct: false },
-      ])],
-      ['tiebreak done', run(tiebreakPlaying(), [
+      ['tiebreak won', run(tiebreakPlaying(), [
         { type: 'BUZZ', team: 0 },
         { type: 'VOWELS_VERDICT', correct: true },
       ])],

@@ -187,24 +187,21 @@ export type TiebreakStage =
   | 'category'
   /** The clue is on the board and open to both teams. */
   | 'playing'
-  /** A team is on the hook: they buzzed, or the miss was passed to them. */
+  /** A team has buzzed. Whatever they say next ends the match. */
   | 'buzzed'
-  /** Somebody took it. The match has a winner. */
+  /** The verdict is in. The match has a winner. */
   | 'done'
 
 /**
- * One clue, and no clock: sudden death cannot run out with the match still
- * level. It ends the only way it is allowed to end - a correct answer.
+ * One clue, one buzz, and no clock.
+ *
+ * There is no list of teams that have missed, because a team can only miss
+ * once: the penalty for a wrong answer hands the match to the other team on
+ * the spot. Nothing is ever passed on and nothing reopens.
  */
 export type TiebreakState = {
   stage: TiebreakStage
   buzzed: TeamIndex | null
-  /**
-   * Teams that have missed it. The first miss passes the clue straight over;
-   * when the second team misses too the list clears and the clue reopens to
-   * both, because the match still has no winner.
-   */
-  lockedOut: TeamIndex[]
 }
 
 /* ------------------------------------------------------------ the match */
