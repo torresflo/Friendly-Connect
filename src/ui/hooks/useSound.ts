@@ -32,8 +32,14 @@ function start(audio: HTMLAudioElement | null): void {
 export type SoundApi = {
   /** Fire and forget - short cues like the buzzer. */
   play: (id: SoundId) => void
-  /** Starts a track from the top, stopping whatever was playing. */
-  playMusic: (src: string) => void
+  /**
+   * Starts a track from the top, stopping whatever was playing.
+   *
+   * `loop` is for the one round whose length nobody knows in advance: a track
+   * is normally as long as the clock it was chosen for, and sudden death has no
+   * clock, so its track goes round until the verdict stops it.
+   */
+  playMusic: (src: string, options?: { loop?: boolean }) => void
   /** Cuts the music off. Nothing else does - a track left alone finishes. */
   stopMusic: () => void
 }
@@ -62,10 +68,13 @@ export function useSound(muted = false): SoundApi {
   }, [])
 
   const playMusic = useCallback(
-    (src: string) => {
+    (src: string, options: { loop?: boolean } = {}) => {
       stopMusic()
       wanted.current = true
       const audio = element(src)
+      // Set every time: elements are cached by src, so a track that once
+      // looped would go on looping for whoever asked for it next.
+      audio.loop = options.loop ?? false
       audio.currentTime = 0
       music.current = audio
       if (!isMuted.current) start(audio)

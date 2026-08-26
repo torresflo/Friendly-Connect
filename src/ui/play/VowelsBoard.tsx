@@ -20,28 +20,31 @@ export function VowelsBoard({
   category,
   item,
   revealed,
-  buzzed,
+  banner,
+  lit,
   lockedOut,
   live,
 }: {
   state: MatchState
   category: string
   item: MissingVowelsItem | undefined
-  /** True once the answer is up. Never during sudden death, until it is won. */
+  /** True once the answer is up, in place of the stripped clue. */
   revealed: boolean
-  buzzed: TeamIndex | null
+  /**
+   * The pill under the clue, in a team's colour: who buzzed, who the clue was
+   * passed to, who won the match on it. Each round words its own - the pass is
+   * round 4's rule and winning outright is sudden death's, and neither is any
+   * business of the board.
+   */
+  banner: { team: TeamIndex; text: string } | null
+  /** Which lamp is lit. Usually whoever the banner is about. */
+  lit: TeamIndex | null
   /** Teams that have already missed this clue. */
   lockedOut: TeamIndex[]
   /** Whether a buzz would be taken right now - both lamps dim when it would not. */
   live: boolean
 }) {
   const display = item ? missingVowelsDisplay(item) : ''
-  /*
-   * The team on the hook got there by buzzing, unless the other team has
-   * already missed - then the clue was passed to them and they answer with no
-   * buzz of their own.
-   */
-  const passed = lockedOut.length > 0
 
   return (
     <div className={styles.round}>
@@ -58,11 +61,9 @@ export function VowelsBoard({
           {revealed ? item?.answer : display}
         </p>
 
-        {buzzed !== null && (
-          <p className={styles.buzz} data-side={buzzed === 0 ? 'a' : 'b'}>
-            {passed
-              ? `Over to ${state.teams[buzzed].name}`
-              : `${state.teams[buzzed].name} buzzed in`}
+        {banner && (
+          <p className={styles.buzz} data-side={banner.team === 0 ? 'a' : 'b'}>
+            {banner.text}
           </p>
         )}
 
@@ -75,7 +76,7 @@ export function VowelsBoard({
             key={team}
             className={styles.buzzer}
             data-side={team === 0 ? 'a' : 'b'}
-            data-active={buzzed === team || undefined}
+            data-active={lit === team || undefined}
             data-dim={!live || lockedOut.includes(team) || undefined}
           >
             {state.teams[team].name}

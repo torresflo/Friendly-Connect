@@ -35,6 +35,8 @@ export const SOUND_IDS = [
   'vowels-clue',
   'vowels-buzzer',
   'vowels-timer-end',
+  /* sudden death - the end of a round no clock ever ends */
+  'tiebreak-end',
   /* shared */
   'buzzer',
 ] as const
@@ -60,3 +62,11 @@ export function musicFile(seconds: number): string {
   const whole = Math.max(0, Math.round(seconds))
   return `${AUDIO_DIR}/${MUSIC_PREFIX}${whole}${AUDIO_EXT}`
 }
+
+/**
+ * The one track not named by a clock, because sudden death has no clock to name
+ * it by. It plays under a clue that lasts exactly as long as it takes a team to
+ * buzz, so it is asked for on a loop rather than being cut to a length, and what
+ * ends it is the verdict.
+ */
+export const TIEBREAK_MUSIC = `${AUDIO_DIR}/tiebreak${AUDIO_EXT}`

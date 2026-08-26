@@ -656,8 +656,10 @@ describe('sudden death', () => {
     fireEvent.keyDown(window, { key: 'c' })
 
     expect(host.getByLabelText('Team A score').textContent).toBe('1')
-    // Over, so the answer can go up at last.
+    // Over, so the answer can go up at last - and it goes up the way round 4's
+    // answers do: in place of the clue, with the stripped board kept under it.
     expect(player.getByText(tiebreak.item.answer)).toBeDefined()
+    expect(player.getByText(missingVowelsDisplay(tiebreak.item))).toBeDefined()
     expect(player.getByText(/team a win/i)).toBeDefined()
 
     fireEvent.keyDown(window, { key: ' ' })
@@ -691,15 +693,34 @@ describe('sudden death', () => {
     expect(player.queryByText(formatClock(MISSING_VOWELS_SECONDS))).toBeNull()
   })
 
-  it('cues the clue and the buzz, and plays no music against them', () => {
+  it('plays its own track under the clue and cues the buzz over it', () => {
     playToATie()
     audioSince()
 
+    // Not a music<seconds> track: this is the one round with no clock to name
+    // one by, so it has a track of its own.
     fireEvent.keyDown(window, { key: ' ' })
-    expect(audioSince()).toEqual(['play vowels-clue.mp3'])
+    expect(audioSince()).toEqual(['play tiebreak.mp3', 'play vowels-clue.mp3'])
 
+    // The buzz does not disturb the track under it - the clue is still live.
     fireEvent.keyDown(window, { key: 'a' })
     expect(audioSince()).toEqual(['play vowels-buzzer.mp3'])
+  })
+
+  it('stops the track and sounds the end on the verdict, either way', () => {
+    for (const verdict of ['c', 'x']) {
+      cleanup()
+      playToATie()
+      fireEvent.keyDown(window, { key: ' ' })
+      fireEvent.keyDown(window, { key: 'a' })
+      audioSince()
+
+      fireEvent.keyDown(window, { key: verdict })
+      expect(audioSince(), `after ${verdict}`).toEqual([
+        'pause tiebreak.mp3',
+        'play tiebreak-end.mp3',
+      ])
+    }
   })
 })
 

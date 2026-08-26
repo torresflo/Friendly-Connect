@@ -10,11 +10,17 @@ number of seconds it runs for, and **cues**, named after what they mark.
 | `music45.mp3` | A Connections or Sequences question on a 45s clock |
 | `music180.mp3` | The Connecting Wall on a 180s clock |
 | `music60.mp3` | Missing Vowels on a 60s clock |
+| `tiebreak.mp3` | The sudden-death clue, if the match ends level |
 
 Every round starts its music on the beat that suits it: rounds 1 and 2 on the
 first clue of a question, the wall when the tiles go up, Missing Vowels when
 the host starts the first category. None of them is stopped by the clock
 running out — see **Length** below.
+
+`tiebreak.mp3` is the one exception to the naming, because sudden death is the
+one round with no clock: nobody knows how long the clue will be up, so it is
+named after the round instead and **loops** until the host marks the answer.
+Length does not matter for this one — write something that comes round cleanly.
 
 The number in the name is the round's clock, not the round's name — so a
 45-second question and a 45-second wall both play `music45.mp3`, and one
@@ -39,11 +45,18 @@ not `music045.mp3` or `music_45.mp3`. A length with no file is simply silent.
 | `vowels-clue.mp3` | A stripped clue goes up on Missing Vowels |
 | `vowels-buzzer.mp3` | A team buzzes in on Missing Vowels |
 | `vowels-timer-end.mp3` | The Missing Vowels clock reaching zero |
+| `tiebreak-end.mp3` | The sudden-death verdict — the match has a winner |
 | `buzzer.mp3` | A team buzzes in on Connections or Sequences |
+
+The sudden-death clue reuses `vowels-clue.mp3` and `vowels-buzzer.mp3`, because
+to the room it is one more Missing Vowels question.
 
 Only rounds 3 and 4 mark the end of their clock, and each has its own sound
 for it. A Connections or Sequences question runs out in silence - the buzz
 closing is already plain on screen, and what happens next is the host's move.
+`tiebreak-end.mp3` is not a clock ending: sudden death has no clock, and what
+it marks is the verdict that wins the match — right or wrong, it is the same
+moment to the room.
 
 `wall-select.mp3` plays on the fourth tile too, under the sound of the group
 resolving or being rejected, so keep it quiet and short.
@@ -63,7 +76,8 @@ is logged.
   being over rather than the time: a buzz or the question being handed on in
   rounds 1 and 2, and the wall coming out in round 3. A wall that runs out of
   time, or spends its lives, keeps its music through the naming, and round 4 -
-  one clock, one track - is never cut off at all.
+  one clock, one track - is never cut off at all. Sudden death is the one that
+  loops rather than running out, and the verdict cuts it.
 - **Cues** restart from zero on every play, so they can fire in quick
   succession — the buzzer over the last seconds of the music, for instance.
   Keep them short.

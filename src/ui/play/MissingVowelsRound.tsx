@@ -84,13 +84,29 @@ export function MissingVowelsRound({ state, sound }: RoundProps) {
     )
   }
 
+  /*
+   * The team on the hook got there by buzzing, unless the other team has
+   * already missed - then the clue was passed to them and they answer with no
+   * buzz of their own.
+   */
+  const passed = vowels.lockedOut.length > 0
+  const onTheHook = vowels.buzzed === null ? null : state.teams[vowels.buzzed].name
+
   return (
     <VowelsBoard
       state={state}
       category={group?.category ?? ''}
       item={item}
       revealed={vowels.stage === 'revealed'}
-      buzzed={vowels.buzzed}
+      banner={
+        vowels.buzzed === null
+          ? null
+          : {
+              team: vowels.buzzed,
+              text: passed ? `Over to ${onTheHook}` : `${onTheHook} buzzed in`,
+            }
+      }
+      lit={vowels.buzzed}
       lockedOut={vowels.lockedOut}
       live={vowels.stage === 'playing'}
     />
