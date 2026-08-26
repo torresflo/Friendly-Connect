@@ -51,7 +51,9 @@ one. The format is defined in [`src/engine/schema.ts`](src/engine/schema.ts).
 
 Missing Vowels clues are *derived* from the answers: type `SNAKES AND LADDERS`
 and the board shows `SNK SNDL DDRS`. The editor previews it live, and you can
-override the spacing per clue if the automatic one gives too much away.
+override the spacing per clue if the automatic one gives too much away. Four
+categories of four are the minimum; add as many more as you like and the round
+plays through them until the clock runs out.
 
 ## Artwork and sound
 

@@ -1,5 +1,5 @@
 import { GLYPH_IDS } from '../glyphs'
-import type { GameFile, Wall } from '../schema'
+import type { GameFile, MissingVowelsGroup, Wall } from '../schema'
 
 /**
  * A minimal but schema-valid game, built programmatically so tests state only
@@ -47,6 +47,21 @@ function makeWall(id: string): Wall {
   }
 }
 
+/**
+ * One Missing Vowels category. Exported because four is only the minimum, so a
+ * test that wants a longer round builds its fifth here.
+ */
+export function makeVowelsGroup(index: number): MissingVowelsGroup {
+  return {
+    id: `mv-${index}`,
+    category: `Category ${index}`,
+    items: Array.from({ length: 4 }, (_, i) => ({
+      id: `mv-${index}-${i}`,
+      answer: `ANSWER ${index}${i}`,
+    })) as MissingVowelsGroup['items'],
+  }
+}
+
 export function makeGame(): GameFile {
   return {
     schemaVersion: 1,
@@ -70,14 +85,7 @@ export function makeGame(): GameFile {
         notes: `Sequence note ${index}`,
       })),
       walls: [makeWall('wall0'), makeWall('wall1')],
-      missingVowels: Array.from({ length: 4 }, (_, g) => ({
-        id: `mv-${g}`,
-        category: `Category ${g}`,
-        items: Array.from({ length: 4 }, (_, i) => ({
-          id: `mv-${g}-${i}`,
-          answer: `ANSWER ${g}${i}`,
-        })) as GameFile['rounds']['missingVowels'][0]['items'],
-      })),
+      missingVowels: Array.from({ length: 4 }, (_, g) => makeVowelsGroup(g)),
     },
   }
 }

@@ -18,7 +18,9 @@ export function HostVowels({ state }: HostRoundProps) {
     <div className={styles.panel}>
       <header className={styles.questionHead}>
         <div>
-          <p className="eyebrow">Category {vowels.groupIndex + 1} of 4</p>
+          <p className="eyebrow">
+            Category {vowels.groupIndex + 1} of {state.game.rounds.missingVowels.length}
+          </p>
           <p className={styles.stageLine}>{group?.category ?? ''}</p>
         </div>
       </header>

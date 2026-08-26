@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { crossFieldIssues, validateGame } from '../schema'
 import { createEmptyGame, parseGameFile } from '@/storage/file'
-import { makeGame } from './fixture'
+import { makeGame, makeVowelsGroup } from './fixture'
 
 describe('validateGame', () => {
   it('passes a complete game', () => {
@@ -17,6 +17,28 @@ describe('validateGame', () => {
     game.rounds.connections[0]!.answer = ''
     const issues = validateGame(game)
     expect(issues.some((issue) => issue.section === 'connections')).toBe(true)
+  })
+})
+
+describe('missing vowels categories', () => {
+  it('takes as many categories as the writer cares to add', () => {
+    const game = makeGame()
+    game.rounds.missingVowels.push(makeVowelsGroup(4), makeVowelsGroup(5))
+    expect(validateGame(game)).toEqual([])
+  })
+
+  it('holds four as the floor', () => {
+    const game = makeGame()
+    game.rounds.missingVowels.pop()
+    expect(validateGame(game).some((issue) => /at least four/i.test(issue.message))).toBe(true)
+  })
+
+  it('still checks every category it is given', () => {
+    const game = makeGame()
+    game.rounds.missingVowels.push({ ...makeVowelsGroup(4), category: '' })
+    const issues = validateGame(game)
+    expect(issues.some((issue) => issue.path === 'rounds.missingVowels.4.category')).toBe(true)
+    expect(issues.every((issue) => issue.section === 'missingVowels')).toBe(true)
   })
 })
 

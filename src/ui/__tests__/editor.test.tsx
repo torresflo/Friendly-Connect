@@ -62,6 +62,43 @@ describe('the editor', () => {
     expect(preview.length).toBeGreaterThan(0)
   })
 
+  it('adds a fifth missing-vowels category, and takes it away again', () => {
+    render(<Editor initialGame={createEmptyGame()} onExit={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Missing Vowels/ }))
+
+    // Four is the minimum, so none of the four a new game starts with offers a
+    // way out - the round would stop being playable.
+    expect(screen.getAllByPlaceholderText('Answer 1')).toHaveLength(4)
+    expect(screen.queryAllByRole('button', { name: /^Remove category/ })).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add a category' }))
+    expect(screen.getAllByPlaceholderText('Answer 1')).toHaveLength(5)
+
+    // Above the floor every category can go, the new one included.
+    const removes = screen.getAllByRole('button', { name: /^Remove category/ })
+    expect(removes).toHaveLength(5)
+
+    fireEvent.click(removes[0]!)
+    expect(screen.getAllByPlaceholderText('Answer 1')).toHaveLength(4)
+    expect(screen.queryAllByRole('button', { name: /^Remove category/ })).toHaveLength(0)
+  })
+
+  it('counts a fifth category as a section that still needs filling in', () => {
+    const game = createEmptyGame()
+    for (const group of game.rounds.missingVowels) {
+      group.category = 'Filled'
+      for (const item of group.items) item.answer = 'FILLED'
+    }
+
+    render(<Editor initialGame={game} onExit={() => {}} />)
+    const nav = screen.getByRole('button', { name: /^Missing Vowels/ })
+    expect(nav.textContent).toContain('✓')
+
+    fireEvent.click(nav)
+    fireEvent.click(screen.getByRole('button', { name: 'Add a category' }))
+    expect(nav.textContent).not.toContain('✓')
+  })
+
   it('keeps a note on every wall connection, and out of the file when cleared', () => {
     const game = createEmptyGame()
     render(<Editor initialGame={game} onExit={() => {}} />)

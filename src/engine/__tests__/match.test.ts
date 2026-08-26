@@ -3,7 +3,7 @@ import { initMatch, matchReducer, matchResult } from '../machine/match'
 import type { MatchAction, MatchState } from '../machine/types'
 import { GLYPH_IDS } from '../glyphs'
 import { BONUS_POINTS, CLUE_SET_SECONDS } from '../scoring'
-import { groupTileIds, makeGame } from './fixture'
+import { groupTileIds, makeGame, makeVowelsGroup } from './fixture'
 
 const game = makeGame()
 
@@ -375,6 +375,29 @@ describe('missing vowels', () => {
       expect(state.vowels?.running).toBe(true)
     }
     expect(state.vowels?.secondsLeft).toBe(total - beats.length)
+  })
+
+  it('plays every category a game carries, not just four', () => {
+    const longer = makeGame()
+    longer.rounds.missingVowels.push(makeVowelsGroup(4))
+    let state = matchReducer(initMatch(longer), { type: 'START_MATCH', firstTeam: 0 })
+    state = matchReducer({ ...state, phase: 'wall', clueSet: null }, { type: 'NEXT_ROUND' })
+
+    // Two presses a clue, a fifth category card in the middle - and the round
+    // is not over where a four-category one would have ended.
+    state = matchReducer(state, { type: 'START_CATEGORY' })
+    for (let i = 0; i < 32; i++) {
+      state = matchReducer(state, { type: 'NEXT_CLUE' })
+      if (state.vowels?.stage === 'category') {
+        state = matchReducer(state, { type: 'START_CATEGORY' })
+      }
+    }
+    expect(state.vowels?.groupIndex).toBe(4)
+    expect(state.vowels?.stage).not.toBe('done')
+
+    for (let i = 0; i < 8; i++) state = matchReducer(state, { type: 'NEXT_CLUE' })
+    expect(state.vowels?.stage).toBe('done')
+    expect(state.vowels?.timedOut).toBe(false)
   })
 
   it('ends the round when the clock expires', () => {

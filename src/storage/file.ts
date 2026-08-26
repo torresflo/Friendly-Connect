@@ -1,6 +1,12 @@
 ﻿import { GLYPH_IDS } from '@/engine/glyphs'
 import { randomSeed } from '@/engine/rng'
-import { SCHEMA_VERSION, gameFileSchema, type GameFile } from '@/engine/schema'
+import {
+  MIN_MISSING_VOWELS_GROUPS,
+  SCHEMA_VERSION,
+  gameFileSchema,
+  type GameFile,
+  type MissingVowelsGroup,
+} from '@/engine/schema'
 
 /**
  * Import and export of .oc.json files. The schema in engine/schema.ts is the
@@ -135,13 +141,22 @@ export function createEmptyGame(title = 'Untitled game'): GameFile {
         answer: '',
       })),
       walls: [emptyWall(), emptyWall()],
-      missingVowels: Array.from({ length: 4 }, () => ({
-        id: uid('mv'),
-        category: '',
-        items: Array.from({ length: 4 }, () => ({ id: uid('mvi'), answer: '' })),
-      })),
+      missingVowels: Array.from({ length: MIN_MISSING_VOWELS_GROUPS }, emptyVowelsGroup),
     },
   } as GameFile
+}
+
+/**
+ * One blank Missing Vowels category. Exported because the editor adds them
+ * beyond the four a new game starts with, and both ways in have to mint the
+ * same shape and the same kind of ids.
+ */
+export function emptyVowelsGroup(): MissingVowelsGroup {
+  return {
+    id: uid('mv'),
+    category: '',
+    items: Array.from({ length: 4 }, () => ({ id: uid('mvi'), answer: '' })),
+  } as MissingVowelsGroup
 }
 
 function emptyWall() {

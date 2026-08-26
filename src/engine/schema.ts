@@ -81,6 +81,9 @@ export const wallSchema = z.object({
 
 /* ------------------------------------------------ round 4: missing vowels */
 
+/** The round the show plays is four categories; a game may carry more. */
+export const MIN_MISSING_VOWELS_GROUPS = 4
+
 export const missingVowelsItemSchema = z.object({
   id: z.string().min(1),
   answer: z.string().min(1, 'An answer is required'),
@@ -110,7 +113,14 @@ export const roundsSchema = z.object({
   sequences: z.array(sequencePuzzleSchema).length(6),
   /** Exactly two - one per team. */
   walls: z.tuple([wallSchema, wallSchema]),
-  missingVowels: z.array(missingVowelsGroupSchema).length(4),
+  /**
+   * Four categories is the round as it is played on the show, and the floor
+   * here - a host who wants a longer round can add as many as the clock will
+   * carry. The reducer walks the array, so nothing downstream counts them.
+   */
+  missingVowels: z
+    .array(missingVowelsGroupSchema)
+    .min(MIN_MISSING_VOWELS_GROUPS, 'At least four categories are required'),
 })
 
 export const gameFileSchema = z.object({

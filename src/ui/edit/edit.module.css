@@ -199,6 +199,22 @@
 
 /* --------------------------------------------------------- missing vowels */
 
+/* The category label with its Remove beside it - the same row the clue inputs
+   use, so the two read alike down the card. */
+.vowelGroupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.vowelGroupHead label {
+  color: var(--c-label);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
 .vowelItem {
   display: flex;
   flex-direction: column;

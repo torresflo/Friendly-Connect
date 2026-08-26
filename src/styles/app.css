@@ -68,6 +68,11 @@
   font-size: 1.1rem;
 }
 
+.btn--sm {
+  padding: 0.25em 0.6em;
+  font-size: 0.75rem;
+}
+
 /* A small monospace key hint inside a button label. */
 .key {
   display: inline-block;
