@@ -3,7 +3,9 @@ import { randomSeed } from '@/engine/rng'
 import {
   MIN_MISSING_VOWELS_GROUPS,
   SCHEMA_VERSION,
+  blankClueBody,
   gameFileSchema,
+  type ClueKind,
   type GameFile,
   type MissingVowelsGroup,
   type Tiebreak,
@@ -39,7 +41,7 @@ export function parseGameFile(text: string): ImportResult {
     }
   }
 
-  const result = gameFileSchema.safeParse(raw)
+  const result = gameFileSchema.safeParse(migrateGameFile(raw))
   if (!result.success) {
     const lines = result.error.issues
       .slice(0, 6)
@@ -54,6 +56,72 @@ export function parseGameFile(text: string): ImportResult {
   }
 
   return { ok: true, game: result.data }
+}
+
+/* ------------------------------------------------------------- migration */
+
+/**
+ * Brings an older file up to the current schema, so a game written last season
+ * still opens. Anything that is not a game object is handed straight back for
+ * the schema to turn away with its own message.
+ *
+ * Schema 1 wrote a `kind` on every clue of rounds 1 and 2; schema 2 writes one
+ * on the question instead, because a question is all words, all pictures or all
+ * music. A version 1 puzzle takes the kind of its first clue, which is what
+ * every unmixed one already was, and every unmixed one comes through whole.
+ *
+ * The mixture is the one thing schema 1 could say that schema 2 cannot, and
+ * there is nothing that turns a sentence into a photograph - so a clue of some
+ * other kind arrives blank, and is then reported by name, in the same words a
+ * clue nobody ever wrote gets.
+ *
+ * Exported because the library holds parsed games too: a game already in
+ * IndexedDB has never been through `parseGameFile` and needs the same lift.
+ */
+export function migrateGameFile(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return raw
+  const version = (raw as { schemaVersion?: unknown }).schemaVersion
+  if (typeof version !== 'number' || version >= SCHEMA_VERSION) return raw
+
+  const game = structuredClone(raw) as Record<string, unknown>
+  const rounds = game.rounds
+  if (typeof rounds === 'object' && rounds !== null) {
+    for (const round of ['connections', 'sequences'] as const) {
+      const puzzles = (rounds as Record<string, unknown>)[round]
+      if (Array.isArray(puzzles)) puzzles.forEach(liftPuzzleKind)
+    }
+  }
+
+  game.schemaVersion = SCHEMA_VERSION
+  return game
+}
+
+/** One version 1 puzzle, in place: the clues' kind moves up onto the question. */
+function liftPuzzleKind(puzzle: unknown): void {
+  if (typeof puzzle !== 'object' || puzzle === null) return
+  const target = puzzle as Record<string, unknown>
+  if (typeof target.kind === 'string') return
+
+  const clues = Array.isArray(target.clues) ? target.clues : []
+  const kind = kindOf(clues[0])
+  target.kind = kind
+  target.clues = clues.map((clue) => bodyOf(clue, kind))
+  if ('fourth' in target) target.fourth = bodyOf(target.fourth, kind)
+}
+
+function kindOf(clue: unknown): ClueKind {
+  const kind = (clue as { kind?: unknown })?.kind
+  return kind === 'image' || kind === 'audio' ? kind : 'text'
+}
+
+/** A version 1 clue with its `kind` removed - or a blank, if it was the odd one out. */
+function bodyOf(clue: unknown, kind: ClueKind): unknown {
+  if (typeof clue !== 'object' || clue === null || kindOf(clue) !== kind) {
+    return blankClueBody(kind)
+  }
+  const body = { ...(clue as Record<string, unknown>) }
+  delete body.kind
+  return body
 }
 
 /** Opens the file picker and returns the chosen game, or null if cancelled. */
@@ -119,7 +187,9 @@ function uid(prefix: string): string {
  * to fill in.
  */
 export function createEmptyGame(title = 'Untitled game'): GameFile {
-  const blankClue = () => ({ kind: 'text' as const, text: '' })
+  // A new question is a question in words; the editor's kind selector is how
+  // it becomes one in pictures or in music.
+  const blankClue = () => blankClueBody('text')
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -131,12 +201,14 @@ export function createEmptyGame(title = 'Untitled game'): GameFile {
       connections: GLYPH_IDS.map((glyph) => ({
         id: uid('conn'),
         glyph,
+        kind: 'text',
         clues: [blankClue(), blankClue(), blankClue(), blankClue()],
         answer: '',
       })),
       sequences: GLYPH_IDS.map((glyph) => ({
         id: uid('seq'),
         glyph,
+        kind: 'text',
         clues: [blankClue(), blankClue(), blankClue()],
         fourth: blankClue(),
         answer: '',

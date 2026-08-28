@@ -3,7 +3,7 @@ import { musicFile } from '@/assets/manifest'
 import { GLYPH_IDS } from '@/engine/glyphs'
 import { puzzleFor } from '@/engine/machine/clueSet'
 import { BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
-import type { Clue, SequencePuzzle } from '@/engine/schema'
+import { cluesOf, fourthClue, type Clue, type SequencePuzzle } from '@/engine/schema'
 import { ClueCard } from '../components/ClueCard'
 import { GlyphTile } from '../components/Glyph'
 import type { RoundProps } from './RoundProps'
@@ -84,7 +84,8 @@ export function ClueSetRound({ state, sound }: RoundProps) {
   if (!puzzle) return <p className="muted">That puzzle is missing from the game file.</p>
 
   const isSequence = clueSet.round === 'sequences'
-  const fourth = isSequence ? (puzzle as SequencePuzzle).fourth : undefined
+  const clues = cluesOf(puzzle)
+  const fourth = isSequence ? fourthClue(puzzle as SequencePuzzle) : undefined
   const showing = stage.kind === 'answer' ? maxClues(clueSet.round) : stage.revealed
   const revealAnswer = stage.kind === 'answer'
 
@@ -112,7 +113,7 @@ export function ClueSetRound({ state, sound }: RoundProps) {
   const cells: { clue?: Clue; state: 'hidden' | 'shown' | 'question' }[] = []
   for (let i = 0; i < maxClues(clueSet.round); i++) {
     cells.push({
-      clue: puzzle.clues[i],
+      clue: clues[i],
       state: i < showing ? 'shown' : 'hidden',
     })
   }

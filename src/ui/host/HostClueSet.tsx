@@ -1,7 +1,13 @@
 import { GLYPH_IDS, glyphLabel } from '@/engine/glyphs'
 import { puzzleFor } from '@/engine/machine/clueSet'
 import { cluePoints, maxClues } from '@/engine/scoring'
-import type { Clue, ConnectionPuzzle, SequencePuzzle } from '@/engine/schema'
+import {
+  cluesOf,
+  fourthClue,
+  type Clue,
+  type ClueSetPuzzle,
+  type SequencePuzzle,
+} from '@/engine/schema'
 import { Glyph, GlyphButton } from '../components/Glyph'
 import { HostNotes } from './HostNotes'
 import type { HostRoundProps } from './HostRoundProps'
@@ -73,7 +79,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
       </header>
 
       <ol className={styles.clueList}>
-        {puzzle.clues.map((clue, index) => (
+        {cluesOf(puzzle).map((clue, index) => (
           <li
             key={index}
             className={styles.clueRow}
@@ -91,7 +97,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
           <li className={styles.clueRow} data-fourth>
             <span className={styles.cluePoints}>?</span>
             <span className={styles.clueText}>
-              {clueLabel((puzzle as SequencePuzzle).fourth)}
+              {clueLabel(fourthClue(puzzle as SequencePuzzle))}
             </span>
           </li>
         )}
@@ -106,7 +112,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
   )
 }
 
-function notesOf(puzzle: ConnectionPuzzle | SequencePuzzle): string | undefined {
+function notesOf(puzzle: ClueSetPuzzle): string | undefined {
   return puzzle.notes
 }
 

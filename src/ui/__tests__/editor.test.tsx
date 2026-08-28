@@ -164,6 +164,56 @@ describe('the editor', () => {
     }
   })
 
+  /*
+   * The kind belongs to the question, so the card asks for it once and every
+   * clue on it follows. There is nothing per clue to get out of step.
+   */
+  it('sets the clue type once per question, for all of its clues at once', () => {
+    render(<Editor initialGame={createEmptyGame()} onExit={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Connections/ }))
+
+    // Six questions, six selectors - not twenty-four.
+    const kinds = screen.getAllByRole('combobox', { name: /clue type$/ })
+    expect(kinds).toHaveLength(6)
+
+    // A new question is one in words, so every card starts as text fields.
+    expect(screen.getAllByPlaceholderText('The hardest clue first')).toHaveLength(6)
+    expect(document.querySelectorAll('input[type="file"]')).toHaveLength(0)
+
+    fireEvent.change(kinds[0]!, { target: { value: 'image' } })
+
+    // The whole card turned over: four file pickers, and one text card fewer.
+    expect(document.querySelectorAll('input[type="file"]')).toHaveLength(4)
+    expect(screen.getAllByPlaceholderText('The hardest clue first')).toHaveLength(5)
+  })
+
+  it('asks before a change of type throws away clues already written', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<Editor initialGame={createEmptyGame()} onExit={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Connections/ }))
+
+    const first = screen.getAllByPlaceholderText('The hardest clue first')[0]!
+    fireEvent.change(first, { target: { value: 'Ceres' } })
+
+    const kinds = screen.getAllByRole('combobox', { name: /clue type$/ })
+    fireEvent.change(kinds[0]!, { target: { value: 'audio' } })
+
+    expect(confirm).toHaveBeenCalled()
+    expect(document.querySelectorAll('input[type="file"]')).toHaveLength(0)
+    expect(
+      (screen.getAllByPlaceholderText('The hardest clue first')[0] as HTMLInputElement).value,
+    ).toBe('Ceres')
+
+    // Said yes, and the card turns over with the clue gone.
+    confirm.mockReturnValue(true)
+    fireEvent.change(
+      screen.getAllByRole('combobox', { name: /clue type$/ })[0]!,
+      { target: { value: 'audio' } },
+    )
+    expect(document.querySelectorAll('input[type="file"]')).toHaveLength(4)
+    confirm.mockRestore()
+  })
+
   it('flags a clue used in two wall groups as unsolvable', () => {
     const game = createEmptyGame()
     const wall = game.rounds.walls[0]

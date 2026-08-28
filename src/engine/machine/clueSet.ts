@@ -1,7 +1,7 @@
 import type { GlyphId } from '../glyphs'
 import { GLYPH_IDS } from '../glyphs'
 import { BONUS_POINTS, cluePoints, maxClues } from '../scoring'
-import type { ConnectionPuzzle, GameFile, SequencePuzzle } from '../schema'
+import type { ClueSetPuzzle, GameFile } from '../schema'
 import type { ClueSetState, MatchAction, TeamIndex } from './types'
 
 /**
@@ -42,11 +42,11 @@ export function puzzleFor(
   game: GameFile,
   round: ClueSetRound,
   glyph: GlyphId,
-): ConnectionPuzzle | SequencePuzzle | undefined {
+): ClueSetPuzzle | undefined {
   const list =
     round === 'connections'
-      ? (game.rounds.connections as (ConnectionPuzzle | SequencePuzzle)[])
-      : (game.rounds.sequences as (ConnectionPuzzle | SequencePuzzle)[])
+      ? (game.rounds.connections as ClueSetPuzzle[])
+      : (game.rounds.sequences as ClueSetPuzzle[])
   return list.find((puzzle) => puzzle.glyph === glyph)
 }
 

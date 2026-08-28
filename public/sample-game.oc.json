@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "sample-friendly-connect",
   "title": "Sample Game",
   "createdAt": "2026-01-01T00:00:00.000Z",
@@ -9,21 +9,18 @@
       {
         "id": "sample-conn-0",
         "glyph": "two-reeds",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Ceres"
           },
           {
-            "kind": "text",
             "text": "Pallas"
           },
           {
-            "kind": "text",
             "text": "Juno"
           },
           {
-            "kind": "text",
             "text": "Vesta"
           }
         ],
@@ -33,21 +30,18 @@
       {
         "id": "sample-conn-1",
         "glyph": "lion",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Sole"
           },
           {
-            "kind": "text",
             "text": "Tongue"
           },
           {
-            "kind": "text",
             "text": "Heel"
           },
           {
-            "kind": "text",
             "text": "Eye"
           }
         ],
@@ -56,21 +50,18 @@
       {
         "id": "sample-conn-2",
         "glyph": "twisted-flax",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Copper"
           },
           {
-            "kind": "text",
             "text": "Silver"
           },
           {
-            "kind": "text",
             "text": "Gold"
           },
           {
-            "kind": "text",
             "text": "Roentgenium"
           }
         ],
@@ -79,21 +70,18 @@
       {
         "id": "sample-conn-3",
         "glyph": "horned-viper",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Excalibur"
           },
           {
-            "kind": "text",
             "text": "Sting"
           },
           {
-            "kind": "text",
             "text": "Glamdring"
           },
           {
-            "kind": "text",
             "text": "Andúril"
           }
         ],
@@ -103,21 +91,18 @@
       {
         "id": "sample-conn-4",
         "glyph": "water",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Lady Day"
           },
           {
-            "kind": "text",
             "text": "Midsummer"
           },
           {
-            "kind": "text",
             "text": "Michaelmas"
           },
           {
-            "kind": "text",
             "text": "Christmas"
           }
         ],
@@ -126,21 +111,18 @@
       {
         "id": "sample-conn-5",
         "glyph": "eye-of-horus",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Paper"
           },
           {
-            "kind": "text",
             "text": "Cotton"
           },
           {
-            "kind": "text",
             "text": "Leather"
           },
           {
-            "kind": "text",
             "text": "Fruit"
           }
         ],
@@ -151,22 +133,19 @@
       {
         "id": "sample-seq-0",
         "glyph": "two-reeds",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Mercury"
           },
           {
-            "kind": "text",
             "text": "Venus"
           },
           {
-            "kind": "text",
             "text": "Earth"
           }
         ],
         "fourth": {
-          "kind": "text",
           "text": "Mars"
         },
         "answer": "The planets in order from the Sun",
@@ -175,22 +154,19 @@
       {
         "id": "sample-seq-1",
         "glyph": "lion",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Doh"
           },
           {
-            "kind": "text",
             "text": "Ray"
           },
           {
-            "kind": "text",
             "text": "Me"
           }
         ],
         "fourth": {
-          "kind": "text",
           "text": "Fah"
         },
         "answer": "The solfège scale"
@@ -198,22 +174,19 @@
       {
         "id": "sample-seq-2",
         "glyph": "twisted-flax",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Aries"
           },
           {
-            "kind": "text",
             "text": "Taurus"
           },
           {
-            "kind": "text",
             "text": "Gemini"
           }
         ],
         "fourth": {
-          "kind": "text",
           "text": "Cancer"
         },
         "answer": "The signs of the zodiac in order"
@@ -221,22 +194,19 @@
       {
         "id": "sample-seq-3",
         "glyph": "horned-viper",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Bronze"
           },
           {
-            "kind": "text",
             "text": "Silver"
           },
           {
-            "kind": "text",
             "text": "Gold"
           }
         ],
         "fourth": {
-          "kind": "text",
           "text": "Platinum"
         },
         "answer": "Music sales certifications, ascending"
@@ -244,22 +214,19 @@
       {
         "id": "sample-seq-4",
         "glyph": "water",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "1"
           },
           {
-            "kind": "text",
             "text": "1"
           },
           {
-            "kind": "text",
             "text": "2"
           }
         ],
         "fourth": {
-          "kind": "text",
           "text": "3"
         },
         "answer": "The Fibonacci sequence"
@@ -267,22 +234,19 @@
       {
         "id": "sample-seq-5",
         "glyph": "eye-of-horus",
+        "kind": "text",
         "clues": [
           {
-            "kind": "text",
             "text": "Washington"
           },
           {
-            "kind": "text",
             "text": "Adams"
           },
           {
-            "kind": "text",
             "text": "Jefferson"
           }
         ],
         "fourth": {
-          "kind": "text",
           "text": "Madison"
         },
         "answer": "US Presidents in order"

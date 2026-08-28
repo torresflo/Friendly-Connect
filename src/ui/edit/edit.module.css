@@ -98,7 +98,10 @@
   letter-spacing: 0.06em;
 }
 
+/* The question's kind, up in the card head with the hieroglyph it belongs to -
+   one per card, because every clue below follows it. */
 .kind {
+  margin-left: auto;
   padding: 0.15rem 0.3rem;
   border: 1px solid var(--c-border);
   border-radius: 4px;

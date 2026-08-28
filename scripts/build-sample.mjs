@@ -72,10 +72,11 @@ const MISSING_VOWELS = [
 /** The spare clue: [category, answer]. Played only if the match ends level. */
 const TIEBREAK = ['Rivers of Europe', 'THE DANUBE']
 
-const text = (value) => ({ kind: 'text', text: value })
+/* A clue stores only its body; `kind` sits on the question above it. */
+const text = (value) => ({ text: value })
 
 const game = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   id: 'sample-friendly-connect',
   title: 'Sample Game',
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -84,6 +85,7 @@ const game = {
     connections: CONNECTIONS.map(([a, b, c, d, answer, notes], i) => ({
       id: `sample-conn-${i}`,
       glyph: GLYPHS[i],
+      kind: 'text',
       clues: [text(a), text(b), text(c), text(d)],
       answer,
       ...(notes ? { notes } : {}),
@@ -91,6 +93,7 @@ const game = {
     sequences: SEQUENCES.map(([a, b, c, fourth, answer, notes], i) => ({
       id: `sample-seq-${i}`,
       glyph: GLYPHS[i],
+      kind: 'text',
       clues: [text(a), text(b), text(c)],
       fourth: text(fourth),
       answer,

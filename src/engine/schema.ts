@@ -8,54 +8,83 @@ import { GLYPH_IDS } from './glyphs'
  * editor's validation panel.
  */
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 export const glyphIdSchema = z.enum(GLYPH_IDS)
 
 /* ------------------------------------------------------------------ clues */
 
+/** Words, the show's picture question, or its music question. */
+export const CLUE_KINDS = ['text', 'image', 'audio'] as const
+export const clueKindSchema = z.enum(CLUE_KINDS)
+
 /**
- * A clue is a tagged union so a puzzle can mix text with the show's picture
- * and music questions. Media is stored as a data URL to keep the game file a
- * single portable artefact.
+ * What one clue *stores*, per kind - and deliberately not which kind it is.
+ * The kind belongs to the question: a question is all words, all pictures or
+ * all music, never a mixture, so it is written down once, on the puzzle.
+ *
+ * Media is stored as a data URL to keep the game file a single portable
+ * artefact.
  */
-export const clueSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('text'),
-    text: z.string().min(1, 'Clue text is required'),
-  }),
-  z.object({
-    kind: z.literal('image'),
+const clueBodies = {
+  text: z.object({ text: z.string().min(1, 'Clue text is required') }),
+  image: z.object({
     dataUrl: z.string().startsWith('data:', 'Image must be an embedded data URL'),
     alt: z.string().optional(),
   }),
-  z.object({
-    kind: z.literal('audio'),
+  audio: z.object({
     dataUrl: z.string().startsWith('data:', 'Audio must be an embedded data URL'),
     label: z.string().optional(),
   }),
-])
+} as const
 
 /* ------------------------------------------ round 1 & 2: clue-set puzzles */
 
-export const connectionPuzzleSchema = z.object({
+const puzzleFields = {
   id: z.string().min(1),
   glyph: glyphIdSchema,
-  clues: z.tuple([clueSchema, clueSchema, clueSchema, clueSchema]),
   answer: z.string().min(1, 'An answer is required'),
   notes: z.string().optional(),
-})
+}
 
-export const sequencePuzzleSchema = z.object({
-  id: z.string().min(1),
-  glyph: glyphIdSchema,
-  /** Only three are shown; the team must say what comes fourth. */
-  clues: z.tuple([clueSchema, clueSchema, clueSchema]),
-  /** Revealed once the question is over. */
-  fourth: clueSchema,
-  answer: z.string().min(1, 'An answer is required'),
-  notes: z.string().optional(),
-})
+/**
+ * A puzzle is a union discriminated on `kind`, one variant per clue kind, so
+ * the shape itself refuses a picture dropped in among three words. That is the
+ * whole point of storing the kind up here: the editor asks once, per question,
+ * and every clue below follows.
+ */
+const connectionOf = <K extends ClueKind>(kind: K) => {
+  const body = clueBodies[kind]
+  return z.object({
+    ...puzzleFields,
+    kind: z.literal(kind),
+    clues: z.tuple([body, body, body, body]),
+  })
+}
+
+const sequenceOf = <K extends ClueKind>(kind: K) => {
+  const body = clueBodies[kind]
+  return z.object({
+    ...puzzleFields,
+    kind: z.literal(kind),
+    /** Only three are shown; the team must say what comes fourth. */
+    clues: z.tuple([body, body, body]),
+    /** Revealed once the question is over. */
+    fourth: body,
+  })
+}
+
+export const connectionPuzzleSchema = z.discriminatedUnion('kind', [
+  connectionOf('text'),
+  connectionOf('image'),
+  connectionOf('audio'),
+])
+
+export const sequencePuzzleSchema = z.discriminatedUnion('kind', [
+  sequenceOf('text'),
+  sequenceOf('image'),
+  sequenceOf('audio'),
+])
 
 /* ------------------------------------------------ round 3: connecting wall */
 
@@ -153,9 +182,20 @@ export const gameFileSchema = z.object({
 
 /* ------------------------------------------------------ inferred types */
 
-export type Clue = z.infer<typeof clueSchema>
+export type ClueKind = z.infer<typeof clueKindSchema>
+type ClueBody<K extends ClueKind> = z.infer<(typeof clueBodies)[K]>
+/** What a clue stores, whichever kind of question it belongs to. */
+export type ClueBodies = { [K in ClueKind]: ClueBody<K> }[ClueKind]
+/**
+ * A clue as the boards draw it: one stored body wearing its question's kind.
+ * Nothing stores this shape - `cluesOf` builds it - because a kind on every
+ * clue is exactly what the kind on the question replaced.
+ */
+export type Clue = { [K in ClueKind]: { kind: K } & ClueBody<K> }[ClueKind]
 export type ConnectionPuzzle = z.infer<typeof connectionPuzzleSchema>
 export type SequencePuzzle = z.infer<typeof sequencePuzzleSchema>
+/** A round 1 or round 2 question, whichever round it came from. */
+export type ClueSetPuzzle = ConnectionPuzzle | SequencePuzzle
 export type WallGroup = z.infer<typeof wallGroupSchema>
 export type Wall = z.infer<typeof wallSchema>
 export type MissingVowelsItem = z.infer<typeof missingVowelsItemSchema>
@@ -163,6 +203,45 @@ export type MissingVowelsGroup = z.infer<typeof missingVowelsGroupSchema>
 export type Tiebreak = z.infer<typeof tiebreakSchema>
 export type Rounds = z.infer<typeof roundsSchema>
 export type GameFile = z.infer<typeof gameFileSchema>
+
+/* ------------------------------------------------- reading a puzzle's clues */
+
+/*
+ * The one seam between what is stored and what is drawn. `cluesOf` joins the
+ * question's kind onto each body on the way out and `clueBody` takes it off
+ * again on the way in, so the join happens in one place rather than on every
+ * board. TypeScript cannot follow the correlation between a puzzle's kind and
+ * its clues' shape through the union, which is what the two casts here are
+ * for - and why they are here, once, rather than scattered.
+ */
+
+/** The clues of a puzzle, each carrying the puzzle's kind. */
+export function cluesOf(puzzle: ClueSetPuzzle): Clue[] {
+  const clues: Clue[] = []
+  for (const body of puzzle.clues) clues.push({ kind: puzzle.kind, ...body } as Clue)
+  return clues
+}
+
+/** Sequences' fourth clue - the one the team has to name. */
+export function fourthClue(puzzle: SequencePuzzle): Clue {
+  return { kind: puzzle.kind, ...puzzle.fourth } as Clue
+}
+
+/** The stored half of a clue: everything except the kind, which is the question's. */
+export function clueBody(clue: Clue): ClueBodies {
+  const { kind, ...body } = clue
+  return body
+}
+
+/** A clue with nothing in it yet, of the kind its question asks for. */
+export function blankClueBody(kind: ClueKind): ClueBodies {
+  return kind === 'text' ? { text: '' } : { dataUrl: '' }
+}
+
+/** True when a clue has had anything typed into it or dropped on it. */
+export function clueIsEmpty(clue: ClueBodies): boolean {
+  return 'text' in clue ? clue.text === '' : clue.dataUrl === ''
+}
 
 /* -------------------------------------------------------- validation API */
 

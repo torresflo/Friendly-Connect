@@ -7,11 +7,16 @@ import type { GameFile, MissingVowelsGroup, Wall } from '../schema'
  * is under test, not the questions.
  */
 
-function textClues(prefix: string, count: number) {
-  return Array.from({ length: count }, (_, i) => ({
-    kind: 'text' as const,
-    text: `${prefix} ${i + 1}`,
-  }))
+/*
+ * Bodies, not clues: rounds 1 and 2 store the kind once, up on the question,
+ * so a clue is only what it says. Every fixture question is a text one.
+ */
+type TextClue = { text: string }
+
+function textClues(prefix: string, count: 3): [TextClue, TextClue, TextClue]
+function textClues(prefix: string, count: 4): [TextClue, TextClue, TextClue, TextClue]
+function textClues(prefix: string, count: number): TextClue[] {
+  return Array.from({ length: count }, (_, i) => ({ text: `${prefix} ${i + 1}` }))
 }
 
 function makeWall(id: string): Wall {
@@ -64,7 +69,7 @@ export function makeVowelsGroup(index: number): MissingVowelsGroup {
 
 export function makeGame(): GameFile {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: 'test-game',
     title: 'Test Game',
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -72,15 +77,17 @@ export function makeGame(): GameFile {
       connections: GLYPH_IDS.map((glyph, index) => ({
         id: `conn-${index}`,
         glyph,
-        clues: textClues(`C${index}`, 4) as GameFile['rounds']['connections'][0]['clues'],
+        kind: 'text' as const,
+        clues: textClues(`C${index}`, 4),
         answer: `Connection ${index}`,
         notes: `Connection note ${index}`,
       })),
       sequences: GLYPH_IDS.map((glyph, index) => ({
         id: `seq-${index}`,
         glyph,
-        clues: textClues(`S${index}`, 3) as GameFile['rounds']['sequences'][0]['clues'],
-        fourth: { kind: 'text', text: `S${index} 4` },
+        kind: 'text' as const,
+        clues: textClues(`S${index}`, 3),
+        fourth: { text: `S${index} 4` },
         answer: `Sequence ${index}`,
         notes: `Sequence note ${index}`,
       })),

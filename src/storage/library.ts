@@ -1,6 +1,6 @@
 import { del, get, keys, set } from 'idb-keyval'
 import { gameFileSchema, validateGame, type GameFile } from '@/engine/schema'
-import { parseGameFile } from './file'
+import { migrateGameFile, parseGameFile } from './file'
 
 /**
  * The game library, persisted in IndexedDB. One key per game so saving a game
@@ -28,7 +28,9 @@ export async function listGames(): Promise<LibraryEntry[]> {
 
   const entries: LibraryEntry[] = []
   for (const key of gameKeys) {
-    const raw = await get(key)
+    // A game saved before a schema change never went through parseGameFile, so
+    // the same lift an imported file gets has to happen on the way out of here.
+    const raw = migrateGameFile(await get(key))
     const parsed = gameFileSchema.safeParse(raw)
     // A game may be saved mid-edit and fail validation; it still belongs in
     // the library so it can be finished. Only unreadable records are dropped.
@@ -56,8 +58,9 @@ function isGameShaped(raw: unknown): boolean {
 }
 
 export async function loadGame(id: string): Promise<GameFile | null> {
-  const raw = await get(keyFor(id))
-  if (raw === undefined) return null
+  const stored = await get(keyFor(id))
+  if (stored === undefined) return null
+  const raw = migrateGameFile(stored)
   const parsed = gameFileSchema.safeParse(raw)
   if (parsed.success) return parsed.data
   return isGameShaped(raw) ? (raw as GameFile) : null

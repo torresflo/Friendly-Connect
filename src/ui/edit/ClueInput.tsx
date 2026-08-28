@@ -2,10 +2,13 @@ import type { Clue } from '@/engine/schema'
 import styles from './edit.module.css'
 
 /**
- * One clue field. Text is the default; the kind selector switches to a file
- * picker for the show's picture and music questions. Media is embedded as a
- * data URL so the game file stays a single portable artefact - hence the size
- * warning.
+ * One clue field. Which field it is - a line of text, a picture, a sound - is
+ * the *question's* business: the kind arrives on the clue and this component
+ * never changes it, so there is no selector here. The one on the card above
+ * sets all of them at once.
+ *
+ * Media is embedded as a data URL so the game file stays a single portable
+ * artefact - hence the size warning.
  */
 
 const MAX_EMBED_BYTES = 2_000_000
@@ -21,13 +24,6 @@ export function ClueInput({
   placeholder?: string
   onChange: (clue: Clue) => void
 }) {
-  const handleKind = (kind: Clue['kind']) => {
-    if (kind === clue.kind) return
-    if (kind === 'text') onChange({ kind: 'text', text: '' })
-    else if (kind === 'image') onChange({ kind: 'image', dataUrl: '' })
-    else onChange({ kind: 'audio', dataUrl: '' })
-  }
-
   const handleFile = async (file: File | undefined) => {
     if (!file) return
     if (file.size > MAX_EMBED_BYTES) {
@@ -45,16 +41,6 @@ export function ClueInput({
     <div className={styles.clue}>
       <div className={styles.clueHead}>
         <label>{label}</label>
-        <select
-          className={styles.kind}
-          value={clue.kind}
-          onChange={(event) => handleKind(event.target.value as Clue['kind'])}
-          aria-label={`${label} type`}
-        >
-          <option value="text">Text</option>
-          <option value="image">Picture</option>
-          <option value="audio">Music</option>
-        </select>
       </div>
 
       {clue.kind === 'text' && (
@@ -62,6 +48,7 @@ export function ClueInput({
           className="input"
           value={clue.text}
           placeholder={placeholder}
+          aria-label={label}
           onChange={(event) => onChange({ kind: 'text', text: event.target.value })}
         />
       )}
@@ -71,6 +58,7 @@ export function ClueInput({
           <input
             type="file"
             accept={clue.kind === 'image' ? 'image/*' : 'audio/*'}
+            aria-label={label}
             onChange={(event) => void handleFile(event.target.files?.[0])}
           />
           {clue.dataUrl ? (

@@ -1,14 +1,40 @@
 import { glyphLabel } from '@/engine/glyphs'
-import type { Clue, GameFile } from '@/engine/schema'
+import {
+  CLUE_KINDS,
+  blankClueBody,
+  clueBody,
+  clueIsEmpty,
+  cluesOf,
+  fourthClue,
+  type Clue,
+  type ClueBodies,
+  type ClueKind,
+  type ConnectionPuzzle,
+  type GameFile,
+  type SequencePuzzle,
+} from '@/engine/schema'
 import { Glyph } from '../components/Glyph'
 import type { UpdateFn } from '../routes/Editor'
 import { ClueInput } from './ClueInput'
 import { NotesField } from './NotesField'
 import styles from './edit.module.css'
 
+/** What the kind selector calls each kind, in the order it offers them. */
+const KIND_LABELS: Record<ClueKind, string> = {
+  text: 'Text',
+  image: 'Pictures',
+  audio: 'Music',
+}
+
 /**
  * Rounds 1 and 2. Six cards, each pinned to a hieroglyph. Sequences shows
  * three clues plus the fourth the team has to name.
+ *
+ * The kind is asked once, at the top of the card, because it belongs to the
+ * question and not to the clues: a question is four pictures or four phrases,
+ * never three of one and one of the other. Switching it swaps every field on
+ * the card at once, which is also why it asks first if there is anything in
+ * them - a sentence cannot be carried over into a photograph.
  */
 export function ClueSetEditor({
   round,
@@ -25,7 +51,59 @@ export function ClueSetEditor({
   const setClue = (puzzleIndex: number, clueIndex: number, clue: Clue) => {
     update((draft) => {
       const target = draft.rounds[round][puzzleIndex]
-      if (target) target.clues[clueIndex] = clue
+      // The kind is the card's, so a clue can only ever be written back into a
+      // question of its own kind. `as` because TypeScript cannot see that.
+      if (!target || target.kind !== clue.kind) return
+      ;(target.clues as ClueBodies[])[clueIndex] = clueBody(clue)
+    })
+  }
+
+  const setFourth = (puzzleIndex: number, clue: Clue) => {
+    update((draft) => {
+      const target = draft.rounds.sequences[puzzleIndex]
+      if (!target || target.kind !== clue.kind) return
+      target.fourth = clueBody(clue) as typeof target.fourth
+    })
+  }
+
+  const setKind = (puzzleIndex: number, kind: ClueKind) => {
+    const puzzle = puzzles[puzzleIndex]
+    if (!puzzle || puzzle.kind === kind) return
+
+    const written = [...puzzle.clues, ...('fourth' in puzzle ? [puzzle.fourth] : [])]
+    if (
+      written.some((clue) => !clueIsEmpty(clue)) &&
+      !confirm(
+        `Changing this question to ${KIND_LABELS[kind].toLowerCase()} clears the clues it ` +
+          'already has. Nothing else on the card changes.',
+      )
+    ) {
+      return
+    }
+
+    // A whole new puzzle rather than a patched one: the kind and the clues move
+    // together, which is the union's whole point. The two rounds differ only in
+    // how many blanks that is, and whether there is a fourth.
+    const blank = () => blankClueBody(kind)
+    update((draft) => {
+      if (round === 'sequences') {
+        const target = draft.rounds.sequences[puzzleIndex]
+        if (!target) return
+        draft.rounds.sequences[puzzleIndex] = {
+          ...target,
+          kind,
+          clues: [blank(), blank(), blank()],
+          fourth: blank(),
+        } as SequencePuzzle
+      } else {
+        const target = draft.rounds.connections[puzzleIndex]
+        if (!target) return
+        draft.rounds.connections[puzzleIndex] = {
+          ...target,
+          kind,
+          clues: [blank(), blank(), blank(), blank()],
+        } as ConnectionPuzzle
+      }
     })
   }
 
@@ -46,9 +124,21 @@ export function ClueSetEditor({
             <header className={styles.cardHead}>
               <Glyph id={puzzle.glyph} size="sm" />
               <h3>{glyphLabel(puzzle.glyph)}</h3>
+              <select
+                className={styles.kind}
+                value={puzzle.kind}
+                aria-label={`${glyphLabel(puzzle.glyph)} clue type`}
+                onChange={(event) => setKind(index, event.target.value as ClueKind)}
+              >
+                {CLUE_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {KIND_LABELS[kind]}
+                  </option>
+                ))}
+              </select>
             </header>
 
-            {puzzle.clues.map((clue, clueIndex) => (
+            {cluesOf(puzzle).map((clue, clueIndex) => (
               <ClueInput
                 key={clueIndex}
                 clue={clue}
@@ -60,15 +150,10 @@ export function ClueSetEditor({
 
             {isSequence && 'fourth' in puzzle && (
               <ClueInput
-                clue={puzzle.fourth}
+                clue={fourthClue(puzzle)}
                 label="What comes fourth"
                 placeholder="Revealed after the answer"
-                onChange={(next) =>
-                  update((draft) => {
-                    const target = draft.rounds.sequences[index]
-                    if (target) target.fourth = next
-                  })
-                }
+                onChange={(next) => setFourth(index, next)}
               />
             )}
 
