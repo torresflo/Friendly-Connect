@@ -4,6 +4,7 @@ import { livesLeft, looseTiles, unresolvedRows, wallFor } from '@/engine/machine
 import { WALL_LIVES } from '@/engine/scoring'
 import type { WallGroup } from '@/engine/schema'
 import { GlyphButton } from '../components/Glyph'
+import { HostNotes } from './HostNotes'
 import type { HostRoundProps } from './HostRoundProps'
 import styles from './host.module.css'
 
@@ -141,7 +142,7 @@ export function HostWall({ state, dispatch }: HostRoundProps) {
             >
               <p className={styles.connectionName}>{group.connection}</p>
               <p className={styles.connectionClues}>{group.clues.join(' · ')}</p>
-              {group.notes && <p className={styles.notes}>{group.notes}</p>}
+              <HostNotes notes={group.notes} />
             </li>
           )
         })}

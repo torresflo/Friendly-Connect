@@ -162,12 +162,30 @@
   line-height: 1.2;
 }
 
-/* The host's crib. It exists on this screen and on no other. */
+/* The host's crib. It exists on this screen and on no other. Written as lines,
+   so it is set as lines: the note's own shape is what makes it readable at a
+   glance between a buzz and a verdict. */
 .notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
   margin: 0.35rem 0 0;
   color: var(--c-text-dim);
   font-size: 0.9rem;
   font-style: italic;
+  line-height: 1.35;
+}
+
+.notes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.notes li::marker {
+  color: var(--c-text-faint);
 }
 
 /* ---------------------------------------------------------------- wall */

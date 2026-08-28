@@ -141,11 +141,27 @@ describe('the editor', () => {
     expect(notes).toHaveLength(8)
 
     fireEvent.change(notes[0]!, { target: { value: 'Accept "ways of tying"' } })
-    expect((notes[0] as HTMLInputElement).value).toBe('Accept "ways of tying"')
+    expect((notes[0] as HTMLTextAreaElement).value).toBe('Accept "ways of tying"')
 
     // Cleared, it leaves the file rather than being stored as an empty string.
     fireEvent.change(notes[0]!, { target: { value: '' } })
-    expect((notes[0] as HTMLInputElement).value).toBe('')
+    expect((notes[0] as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('takes a note of several lines, on the wall and on a clue set alike', () => {
+    const crib = 'Accept:\n- a knot\n- a bend\n\nReject a hitch'
+
+    render(<Editor initialGame={createEmptyGame()} onExit={() => {}} />)
+
+    // A crib is a list, so the field has to hold the newlines that make it one.
+    for (const section of [/^Connecting Wall/, /^Connections/]) {
+      fireEvent.click(screen.getByRole('button', { name: section }))
+      const note = screen.getAllByPlaceholderText('Accept also…')[0]!
+      expect(note.tagName).toBe('TEXTAREA')
+
+      fireEvent.change(note, { target: { value: crib } })
+      expect((note as HTMLTextAreaElement).value).toBe(crib)
+    }
   })
 
   it('flags a clue used in two wall groups as unsolvable', () => {

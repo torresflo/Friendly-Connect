@@ -123,6 +123,22 @@
   object-fit: contain;
 }
 
+/* ----------------------------------------------------------- host notes */
+
+/* The note grows to fit what is typed into it - the height is set in
+   NotesField, so there is nothing to drag and nothing to scroll. */
+.notesInput {
+  min-height: 3.5rem;
+  line-height: 1.4;
+  resize: none;
+  overflow: hidden;
+}
+
+.notesHint {
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
 /* ------------------------------------------------------------------ wall */
 
 .wallBlock {

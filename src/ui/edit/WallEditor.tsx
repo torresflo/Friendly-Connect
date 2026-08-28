@@ -2,6 +2,7 @@ import { randomSeed } from '@/engine/rng'
 import { buildTiles } from '@/engine/machine/wall'
 import type { GameFile } from '@/engine/schema'
 import type { UpdateFn } from '../routes/Editor'
+import { NotesField } from './NotesField'
 import styles from './edit.module.css'
 
 const GROUP_COLOURS = ['--c-wall-1', '--c-wall-2', '--c-wall-3', '--c-wall-4']
@@ -65,20 +66,16 @@ export function WallEditor({ game, update }: { game: GameFile; update: UpdateFn 
                     />
                   </div>
 
-                  <div className="field">
-                    <label>Host notes (optional)</label>
-                    <input
-                      className="input"
-                      value={group.notes ?? ''}
-                      placeholder="Accept also…"
-                      onChange={(event) =>
-                        update((draft) => {
-                          const target = draft.rounds.walls[wallIndex]?.groups[groupIndex]
-                          if (target) target.notes = event.target.value || undefined
-                        })
-                      }
-                    />
-                  </div>
+                  <NotesField
+                    id={`${group.id}-notes`}
+                    value={group.notes}
+                    onChange={(next) =>
+                      update((draft) => {
+                        const target = draft.rounds.walls[wallIndex]?.groups[groupIndex]
+                        if (target) target.notes = next
+                      })
+                    }
+                  />
 
                   <div className={styles.clueRow}>
                     {group.clues.map((clue, clueIndex) => (

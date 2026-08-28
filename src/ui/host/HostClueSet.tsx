@@ -3,6 +3,7 @@ import { puzzleFor } from '@/engine/machine/clueSet'
 import { cluePoints, maxClues } from '@/engine/scoring'
 import type { Clue, ConnectionPuzzle, SequencePuzzle } from '@/engine/schema'
 import { Glyph, GlyphButton } from '../components/Glyph'
+import { HostNotes } from './HostNotes'
 import type { HostRoundProps } from './HostRoundProps'
 import styles from './host.module.css'
 
@@ -99,7 +100,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
       <div className={styles.answerBlock}>
         <p className="eyebrow">Answer</p>
         <p className={styles.answerText}>{puzzle.answer}</p>
-        {notesOf(puzzle) && <p className={styles.notes}>{notesOf(puzzle)}</p>}
+        <HostNotes notes={notesOf(puzzle)} />
       </div>
     </div>
   )

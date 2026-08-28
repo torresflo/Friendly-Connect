@@ -3,6 +3,7 @@ import type { Clue, GameFile } from '@/engine/schema'
 import { Glyph } from '../components/Glyph'
 import type { UpdateFn } from '../routes/Editor'
 import { ClueInput } from './ClueInput'
+import { NotesField } from './NotesField'
 import styles from './edit.module.css'
 
 /**
@@ -86,20 +87,16 @@ export function ClueSetEditor({
               />
             </div>
 
-            <div className="field">
-              <label>Host notes (optional)</label>
-              <input
-                className="input"
-                value={puzzle.notes ?? ''}
-                placeholder="Accept also…"
-                onChange={(event) =>
-                  update((draft) => {
-                    const target = draft.rounds[round][index]
-                    if (target) target.notes = event.target.value || undefined
-                  })
-                }
-              />
-            </div>
+            <NotesField
+              id={`${puzzle.id}-notes`}
+              value={puzzle.notes}
+              onChange={(next) =>
+                update((draft) => {
+                  const target = draft.rounds[round][index]
+                  if (target) target.notes = next
+                })
+              }
+            />
           </article>
         ))}
       </div>
