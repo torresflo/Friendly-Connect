@@ -243,14 +243,15 @@ describe('the clue-set clock', () => {
  * - so every assertion here is about the *live clue*, not about sound.
  */
 describe('the live clue', () => {
-  /** On the pass, with the whole board up and nothing left to reveal. */
-  function passed(): MatchState {
-    return run(start(), [
-      { type: 'PICK_GLYPH', glyph: 'lion' },
-      { type: 'REVEAL_NEXT' },
-      { type: 'REVEAL_NEXT' },
-      { type: 'WRONG' },
-    ])
+  /**
+   * On the pass, with the whole board up and nothing left to reveal, after the
+   * active team saw `heard` of the clues.
+   */
+  function passed(heard = 2): MatchState {
+    const reveals: MatchAction[] = Array.from({ length: heard }, () => ({
+      type: 'REVEAL_NEXT',
+    }))
+    return run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }, ...reveals, { type: 'WRONG' }])
   }
 
   it('has none before the first clue is revealed', () => {
@@ -274,18 +275,23 @@ describe('the live clue', () => {
     expect(state.clueSet?.audio).toBeNull()
   })
 
-  it('starts the pass from the first clue, whatever the active team reached', () => {
-    const state = passed()
-    expect(state.clueSet?.audio).toBeNull()
+  /*
+   * The pass picks up where the active team left off. The opposition was in
+   * the room for the clues that have already been played, so what the replay
+   * is for is the clues the board is about to show for the first time.
+   */
+  it('starts the pass at the first clue nobody has heard', () => {
+    const state = passed(2)
+    expect(state.clueSet?.audio).toEqual({ index: 1, playing: false })
     expect(matchReducer(state, { type: 'PLAY_CLUE_AUDIO' }).clueSet?.audio).toEqual({
-      index: 0,
+      index: 2,
       playing: true,
     })
   })
 
-  it('walks the clues in order on the pass, and stops at the last', () => {
-    let state = passed()
-    for (let index = 0; index < 4; index++) {
+  it('walks the rest of the clues in order, and stops at the last', () => {
+    let state = passed(1)
+    for (const index of [1, 2, 3]) {
       state = matchReducer(state, { type: 'PLAY_CLUE_AUDIO' })
       expect(state.clueSet?.audio).toEqual({ index, playing: true })
     }
@@ -296,13 +302,22 @@ describe('the live clue', () => {
     })
   })
 
+  it('offers nothing to replay when the team heard the whole board', () => {
+    const state = passed(4)
+    expect(state.clueSet?.audio).toEqual({ index: 3, playing: false })
+    expect(matchReducer(state, { type: 'PLAY_CLUE_AUDIO' }).clueSet?.audio).toEqual({
+      index: 3,
+      playing: false,
+    })
+  })
+
   it('keeps its place when the host cuts a clue short', () => {
-    let state = run(passed(), [{ type: 'PLAY_CLUE_AUDIO' }, { type: 'PLAY_CLUE_AUDIO' }])
+    let state = run(passed(1), [{ type: 'PLAY_CLUE_AUDIO' }, { type: 'PLAY_CLUE_AUDIO' }])
     state = matchReducer(state, { type: 'STOP_CLUE_AUDIO' })
-    expect(state.clueSet?.audio).toEqual({ index: 1, playing: false })
+    expect(state.clueSet?.audio).toEqual({ index: 2, playing: false })
     // ...so the next press carries on rather than starting over.
     expect(matchReducer(state, { type: 'PLAY_CLUE_AUDIO' }).clueSet?.audio).toEqual({
-      index: 2,
+      index: 3,
       playing: true,
     })
   })
@@ -317,7 +332,7 @@ describe('the live clue', () => {
   })
 
   it('goes quiet with the answer and stays quiet into the next question', () => {
-    let state = run(passed(), [{ type: 'PLAY_CLUE_AUDIO' }, { type: 'CORRECT' }])
+    let state = run(passed(1), [{ type: 'PLAY_CLUE_AUDIO' }, { type: 'CORRECT' }])
     expect(state.clueSet?.audio).toBeNull()
     state = matchReducer(state, { type: 'NEXT_QUESTION' })
     expect(state.clueSet?.audio).toBeNull()

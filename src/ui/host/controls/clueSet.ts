@@ -102,8 +102,10 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
       /*
        * The whole board went up with the pass, so there is nothing left to
        * reveal - and on a music question that would leave the opposition
-       * deciding on four clues they never heard. These walk them through the
-       * clues in order, each one played for as long as the host lets it run.
+       * deciding on clues nobody ever heard. These walk through the ones the
+       * board has just shown for the first time, each played for as long as
+       * the host lets it run. The clues the active team heard are behind the
+       * cursor and cannot be reached: the opposition was in the room for them.
        */
       const replay = clueSet.audio ? clueSet.audio.index + 1 : 0
       const played = replay >= maxClues(clueSet.round)

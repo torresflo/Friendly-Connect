@@ -975,30 +975,44 @@ describe('sound', () => {
 
   /*
    * The pass. Everything is on the board by then and there is nothing left to
-   * reveal, so the opposition would be deciding on four clues it never heard.
-   * The host walks them through instead, one press each, and cuts each one
-   * where they judge enough of it has been played.
+   * reveal, so the opposition would be deciding on clues nobody ever heard.
+   * The host plays those instead, one press each, and cuts each one where they
+   * judge enough of it has been played - starting after the clue the active
+   * team reached, because the opposition was in the room for that one.
    */
-  it('lets the host play the clues again for the opposition, and stop each one', () => {
+  it('plays the opposition the clues it has not heard, and lets the host cut each one', () => {
     openMusicQuestion()
     click(/reveal first clue/i)
-    click(/next clue/i)
     click(/out of time \/ pass/i)
     audioSince()
 
-    click(/play clue 1/i)
-    expect(audioSince()).toEqual(['play track-1'])
-
-    // Cut short: how long a clue runs for is the host's call.
-    click(/stop the music/i)
-    expect(audioSince()).toEqual(['pause track-1'])
-
-    // ...and the next press carries on rather than starting over.
+    // One clue was played before the pass, so the replay opens on the second.
     click(/play clue 2/i)
     expect(audioSince()).toEqual(['play track-2'])
 
-    click(/no bonus/i)
+    // Cut short: how long a clue runs for is the host's call.
+    click(/stop the music/i)
     expect(audioSince()).toEqual(['pause track-2'])
+
+    // ...and the next press carries on rather than starting over.
+    click(/play clue 3/i)
+    expect(audioSince()).toEqual(['play track-3'])
+
+    click(/no bonus/i)
+    expect(audioSince()).toEqual(['pause track-3'])
+  })
+
+  it('offers no replay when the team already heard the whole board', () => {
+    openMusicQuestion()
+    for (const label of [/reveal first clue/i, /next clue/i, /next clue/i, /next clue/i]) {
+      click(label)
+    }
+    click(/out of time \/ pass/i)
+
+    expect(host.getByRole('button', { name: /all clues played/i })).toHaveProperty(
+      'disabled',
+      true,
+    )
   })
 
   it('offers no replay on a question made of words', () => {

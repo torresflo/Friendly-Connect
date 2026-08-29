@@ -192,9 +192,14 @@ export function clueSetReducer(
           state: {
             ...state,
             running: false,
-            // Back to nothing heard, so the replay the opposition gets starts
-            // at the first clue however many the active team had reached.
-            audio: null,
+            /*
+             * Nothing is sounding, but the index stays where the active team
+             * left it, because that is what the room has already heard. The
+             * pass is worth playing for the clues the board is about to show
+             * for the first time, and replaying the earlier ones would only be
+             * playing them a second time to the same room.
+             */
+            audio: stage.revealed > 0 ? { index: stage.revealed - 1, playing: false } : null,
             stage: {
               kind: 'bonus',
               glyph: stage.glyph,
