@@ -74,6 +74,11 @@ export function ClueSetRound({ state, sound }: RoundProps) {
    * clue lands, when the team buzzes, and when the last hidden card turns
    * over: either the buzz was right and the answer is going up, or it was not
    * and the opposition is being shown the lot for its bonus point.
+   *
+   * It speaks once more, before any of that: a question whose clues are music
+   * says so as it opens. The room has to know the next thing it hears is a
+   * clue rather than a bed, and the pick is the moment to say it - the first
+   * clue arriving is too late to be a warning about the first clue.
    */
   const before = useRef<{ kind: string; revealed: number } | null>(null)
   useEffect(() => {
@@ -86,13 +91,16 @@ export function ClueSetRound({ state, sound }: RoundProps) {
     before.current = now
     if (!previous) return
 
+    if (now.kind === 'revealing' && previous.kind === 'picking' && isMusicQuestion) {
+      sound.play('music-question')
+    }
     if (now.kind === 'revealing' && now.revealed > previous.revealed) sound.play('clue')
     if (now.kind === 'buzzed' && previous.kind !== 'buzzed') sound.play('buzzer')
     const boardWasHalfUp = previous.kind === 'revealing' || previous.kind === 'buzzed'
     if (boardWasHalfUp && (now.kind === 'bonus' || now.kind === 'answer')) {
       sound.play('clues-complete')
     }
-  }, [stage, sound])
+  }, [isMusicQuestion, stage, sound])
 
   if (!clueSet || !stage) return null
 

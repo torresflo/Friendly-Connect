@@ -38,6 +38,8 @@ export const SOUND_IDS = [
   /* rounds 1 & 2 */
   'clue',
   'clues-complete',
+  /* the question just picked is music - a heads-up, before the first clue */
+  'music-question',
   /* round 3 */
   'wall-select',
   'wall-correct',

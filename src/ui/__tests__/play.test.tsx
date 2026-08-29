@@ -947,6 +947,34 @@ describe('sound', () => {
     audioSince()
   }
 
+  /*
+   * The pick is the moment to say it. By the time the first clue is playing,
+   * the room is already listening to the thing it should have been warned
+   * about - and a picker is silent on every other question, so the cue lands
+   * in a gap rather than over anything.
+   */
+  it('says a question is music as it opens, and only then', () => {
+    renderMatch({ game: musicGame() })
+    click(/start the match/i)
+    startRound()
+
+    click(/two reeds/i)
+    expect(audioSince()).toEqual(['play music-question.mp3'])
+
+    // Not again on the clues that follow - it is a heads-up, not a cue.
+    click(/reveal first clue/i)
+    expect(audioSince()).toEqual(['play track-1', 'play clue.mp3'])
+  })
+
+  it('says nothing extra when the question is made of words', () => {
+    renderMatch()
+    click(/start the match/i)
+    startRound()
+
+    click(/two reeds/i)
+    expect(audioSince()).toEqual([])
+  })
+
   it('plays the clue itself, with no bed under it', () => {
     openMusicQuestion()
 
