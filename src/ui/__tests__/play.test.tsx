@@ -38,6 +38,27 @@ function loadSample(): GameFile {
 const game = loadSample()
 
 /**
+ * The sample game with its first Connections question turned into music: same
+ * hieroglyph, same answer, four clues that are recordings rather than words.
+ *
+ * Nothing in the sample is music and nothing should be - a `.oc.json` carries
+ * its audio inline as a data URL, and four real tracks would be megabytes of
+ * base64 checked into the repo - so the one music question the tests need is
+ * built here, out of URLs short enough to read in the audio log.
+ */
+function musicGame(): GameFile {
+  const [first, ...rest] = game.rounds.connections
+  const clues = [1, 2, 3, 4].map((n) => ({ dataUrl: `data:audio/mpeg;base64,track-${n}` }))
+  return {
+    ...game,
+    rounds: {
+      ...game.rounds,
+      connections: [{ ...first!, kind: 'audio', clues }, ...rest],
+    },
+  } as GameFile
+}
+
+/**
  * What the speakers were asked to do, oldest first: `play music45.mp3`,
  * `pause buzzer.mp3`. jsdom implements neither method, so the stubs that keep
  * useSound alive here double as the only window onto what it asked for.
@@ -45,7 +66,11 @@ const game = loadSample()
 const audioLog: string[] = []
 
 function trackOf(element: HTMLMediaElement): string {
-  return element.src.split('/').pop() ?? ''
+  const src = element.src
+  // A clue's own audio is a data URL out of the game file rather than a file
+  // under public/assets, so name it by its payload and the log stays readable.
+  if (src.startsWith('data:')) return src.slice(src.lastIndexOf(',') + 1)
+  return src.split('/').pop() ?? ''
 }
 
 /** Reads the log and empties it, so each assertion covers one host action. */
@@ -86,11 +111,11 @@ let player: Queries
  * hello, and the player's splash is pressed straight away - in a real room that
  * press is what unlocks the audio, and here it is what puts the board up.
  */
-function renderMatch(options: { skipStart?: boolean } = {}) {
+function renderMatch(options: { skipStart?: boolean; game?: GameFile } = {}) {
   const bus = channelBus()
 
   const hostView = render(
-    <Host game={game} onExit={() => {}} makeChannel={bus.make} />,
+    <Host game={options.game ?? game} onExit={() => {}} makeChannel={bus.make} />,
   )
   host = within(hostView.container)
 
@@ -907,6 +932,96 @@ describe('sound', () => {
     // The bonus resolving shows nothing new, so it says nothing.
     click(/no bonus/i)
     expect(audioSince()).toEqual([])
+  })
+
+  /*
+   * A question whose clues are music. Nothing plays under it - the clue is the
+   * thing to listen to - and the clue itself starts when the clue lands, so
+   * the room hears a reveal rather than the host reaching for a player.
+   */
+  function openMusicQuestion() {
+    renderMatch({ game: musicGame() })
+    click(/start the match/i)
+    startRound()
+    click(/two reeds/i)
+    audioSince()
+  }
+
+  it('plays the clue itself, with no bed under it', () => {
+    openMusicQuestion()
+
+    click(/reveal first clue/i)
+    // No music45.mp3: the question's own clue is what the room is listening to.
+    expect(audioSince()).toEqual(['play track-1', 'play clue.mp3'])
+  })
+
+  it('cuts the clue playing when the next one lands', () => {
+    openMusicQuestion()
+    click(/reveal first clue/i)
+    audioSince()
+
+    click(/next clue/i)
+    expect(audioSince()).toEqual(['pause track-1', 'play track-2', 'play clue.mp3'])
+  })
+
+  it('cuts the clue on a buzz', () => {
+    openMusicQuestion()
+    click(/reveal first clue/i)
+    audioSince()
+
+    click(/buzz \(\+5\)/i)
+    expect(audioSince()).toEqual(['pause track-1', 'play buzzer.mp3'])
+  })
+
+  /*
+   * The pass. Everything is on the board by then and there is nothing left to
+   * reveal, so the opposition would be deciding on four clues it never heard.
+   * The host walks them through instead, one press each, and cuts each one
+   * where they judge enough of it has been played.
+   */
+  it('lets the host play the clues again for the opposition, and stop each one', () => {
+    openMusicQuestion()
+    click(/reveal first clue/i)
+    click(/next clue/i)
+    click(/out of time \/ pass/i)
+    audioSince()
+
+    click(/play clue 1/i)
+    expect(audioSince()).toEqual(['play track-1'])
+
+    // Cut short: how long a clue runs for is the host's call.
+    click(/stop the music/i)
+    expect(audioSince()).toEqual(['pause track-1'])
+
+    // ...and the next press carries on rather than starting over.
+    click(/play clue 2/i)
+    expect(audioSince()).toEqual(['play track-2'])
+
+    click(/no bonus/i)
+    expect(audioSince()).toEqual(['pause track-2'])
+  })
+
+  it('offers no replay on a question made of words', () => {
+    renderMatch()
+    click(/start the match/i)
+    startRound()
+    click(/two reeds/i)
+    click(/reveal first clue/i)
+    click(/out of time \/ pass/i)
+
+    expect(host.queryByRole('button', { name: /play clue/i })).toBeNull()
+    expect(host.queryByRole('button', { name: /stop the music/i })).toBeNull()
+  })
+
+  it('shows the room a picture for a music clue, never a player', () => {
+    openMusicQuestion()
+    click(/reveal first clue/i)
+
+    expect(player.getByAltText(/music clue/i)).toBeDefined()
+    // Neither screen carries a player element any more, which is why this one
+    // assertion is not scoped: the room must not be given a control, and the
+    // host runs the playback from the bar rather than from the board.
+    expect(document.querySelector('audio')).toBeNull()
   })
 
   /** Opens the wall from the test-mode panel and takes the Lion. */

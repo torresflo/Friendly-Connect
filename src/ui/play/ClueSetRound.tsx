@@ -21,21 +21,52 @@ export function ClueSetRound({ state, sound }: RoundProps) {
   const stage = clueSet?.stage
 
   /*
+   * Which question is up, needed before the effects rather than after them,
+   * because whether a bed plays under it turns on what kind of question it is.
+   */
+  const puzzle =
+    clueSet && stage && stage.kind !== 'picking'
+      ? puzzleFor(state.game, clueSet.round, stage.glyph)
+      : undefined
+  const isMusicQuestion = puzzle?.kind === 'audio'
+
+  /*
    * The music belongs to the question, not the round, and it is as long as the
    * clock is - the track is picked by `clueSetSeconds`. It starts with the
    * first clue, the same beat the clock does, and is then left alone: running
    * out of time does not cut it off, because the track is meant to arrive at
    * its own end at about the same moment. Only a buzz, or the question being
    * handed on, stops it early.
+   *
+   * A question whose clues *are* music gets none of it. There the clue is the
+   * thing to listen to, and a bed under it would be two tracks at once.
    */
   const seconds = state.settings.clueSetSeconds
-  const questionMusic = stage?.kind === 'revealing' && stage.revealed > 0
+  const questionMusic = !isMusicQuestion && stage?.kind === 'revealing' && stage.revealed > 0
 
   useEffect(() => {
     if (!questionMusic) return
     sound.playMusic(musicFile(seconds))
     return () => sound.stopMusic()
   }, [questionMusic, seconds, sound])
+
+  /*
+   * The clue itself, on those questions. `clueSet.audio` names the live clue
+   * and says whether it is sounding; everything that changes either - a reveal,
+   * a buzz, the host cutting a track, the host replaying one for the
+   * opposition - arrives here as a different track or as none, and the cleanup
+   * is what stops whatever was playing. Which is also the whole of "a new clue
+   * stops the one before it": the effect re-runs and its cleanup goes first.
+   */
+  const live = clueSet?.audio
+  const clueTrack =
+    isMusicQuestion && live?.playing ? audioSource(cluesOf(puzzle)[live.index]) : null
+
+  useEffect(() => {
+    if (!clueTrack) return
+    sound.playClue(clueTrack)
+    return () => sound.stopClue()
+  }, [clueTrack, sound])
 
   /*
    * Cues fire on what changed, not on what the stage is now, so a re-render -
@@ -80,7 +111,6 @@ export function ClueSetRound({ state, sound }: RoundProps) {
     )
   }
 
-  const puzzle = puzzleFor(state.game, clueSet.round, stage.glyph)
   if (!puzzle) return <p className="muted">That puzzle is missing from the game file.</p>
 
   const isSequence = clueSet.round === 'sequences'
@@ -160,6 +190,11 @@ export function ClueSetRound({ state, sound }: RoundProps) {
       </div>
     </div>
   )
+}
+
+/** The file behind a clue, when there is one to play. */
+function audioSource(clue: Clue | undefined): string | null {
+  return clue?.kind === 'audio' ? clue.dataUrl : null
 }
 
 /**

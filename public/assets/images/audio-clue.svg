@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" role="img" aria-label="Music clue">
+  <!--
+    The one picture every audio clue wears, referenced from src/assets/manifest.ts.
+
+    It carries its own ink rather than taking the card's, because an <img> does
+    not hand currentColor to the file it loads - an asset colours itself here
+    the same way a glyph PNG does. #12385c is --c-text, the clue card's own dark
+    blue; retheming the app means redrawing this the way it means redrawing a
+    glyph.
+  -->
+  <g fill="none" stroke="#12385c" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 148V44l84-18v104" stroke-width="12" />
+    <circle cx="72" cy="150" r="24" stroke-width="12" />
+    <circle cx="156" cy="130" r="24" stroke-width="12" />
+    <path d="M28 78h34M20 104h42M32 130h30" stroke-width="10" opacity="0.4" />
+  </g>
+</svg>

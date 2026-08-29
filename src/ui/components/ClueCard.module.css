@@ -84,20 +84,34 @@
   border-radius: var(--radius-sm);
 }
 
+/*
+ * A music clue is the picture from the manifest and, if the question carries
+ * one, its label. Same box as an image clue and the same cap on it, so a card
+ * holding music is exactly as tall as a card holding a photograph.
+ */
 .audio {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   align-items: center;
+  justify-content: center;
   width: 100%;
+  min-height: 0;
+}
+
+.audioImage {
+  max-width: 100%;
+  /* The label shares the card, so leave it room the image clue does not need. */
+  max-height: calc(var(--clue-media-max-h) - 1.5rem);
+  object-fit: contain;
+}
+
+.audioFallback {
+  font-size: min(calc(var(--fs-clue) * 2), calc(var(--clue-card-h) * 0.55));
+  line-height: 1;
 }
 
 .audioLabel {
   font-size: 0.85rem;
   opacity: 0.75;
-}
-
-.audio audio {
-  width: 100%;
-  max-width: 22rem;
 }

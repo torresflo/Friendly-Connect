@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, within } from '@testing-library/react'
+import { AUDIO_CLUE_IMAGE } from '@/assets/manifest'
 import { ClueCard, fitFontSize } from '../components/ClueCard'
 
 /**
@@ -80,6 +81,26 @@ describe('ClueCard', () => {
       />,
     )
     expect(within(view.container).getByAltText('a map').style.fontSize).toBe('')
+  })
+
+  /*
+   * A music clue is one picture and never a player. The board it is drawn on
+   * is projected at the room and nothing on it may be pressed, and playback
+   * belongs to the host's window - a second place it could be started from is
+   * exactly what this replaced.
+   */
+  it('draws a music clue as the one picture, with no player on it', () => {
+    const view = render(
+      <ClueCard
+        clue={{ kind: 'audio', dataUrl: 'data:audio/mpeg;base64,', label: 'Track one' }}
+        state="shown"
+        index={0}
+      />,
+    )
+    const image = view.container.querySelector('img')
+    expect(image?.getAttribute('src')).toBe(AUDIO_CLUE_IMAGE)
+    expect(view.container.querySelector('audio')).toBeNull()
+    expect(within(view.container).getByText('Track one')).toBeDefined()
   })
 
   /* With no layout to measure, the fitter has to leave the stylesheet's size

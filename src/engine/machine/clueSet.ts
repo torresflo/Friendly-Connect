@@ -35,6 +35,7 @@ export function initClueSet(
     secondsLeft: seconds,
     running: false,
     stage: { kind: 'picking' },
+    audio: null,
   }
 }
 
@@ -87,6 +88,7 @@ export function clueSetReducer(
           secondsLeft: seconds,
           running: false,
           stage: { kind: 'revealing', glyph: action.glyph, revealed: 0 },
+          audio: null,
         },
       }
     }
@@ -102,6 +104,10 @@ export function clueSetReducer(
           // The clock starts with the first clue, not with the pick.
           running: true,
           stage: { ...stage, revealed },
+          // The newest clue is the live one, whatever kind of clue it is. On a
+          // music question that is what the room hears, and the one before it
+          // stops; on a words question nothing reads this at all.
+          audio: { index: revealed - 1, playing: true },
         },
       }
     }
@@ -117,6 +123,8 @@ export function clueSetReducer(
         state: {
           ...state,
           running: false,
+          // A buzz stops the room hearing anything: the team is answering.
+          audio: null,
           stage: {
             kind: 'buzzed',
             glyph: stage.glyph,
@@ -143,6 +151,7 @@ export function clueSetReducer(
           state: {
             ...state,
             running: false,
+            audio: null,
             stage: {
               kind: 'answer',
               glyph: stage.glyph,
@@ -160,6 +169,7 @@ export function clueSetReducer(
           state: {
             ...state,
             running: false,
+            audio: null,
             stage: {
               kind: 'answer',
               glyph: stage.glyph,
@@ -182,6 +192,9 @@ export function clueSetReducer(
           state: {
             ...state,
             running: false,
+            // Back to nothing heard, so the replay the opposition gets starts
+            // at the first clue however many the active team had reached.
+            audio: null,
             stage: {
               kind: 'bonus',
               glyph: stage.glyph,
@@ -195,6 +208,7 @@ export function clueSetReducer(
           state: {
             ...state,
             running: false,
+            audio: null,
             stage: {
               kind: 'answer',
               glyph: stage.glyph,
@@ -216,8 +230,30 @@ export function clueSetReducer(
         secondsLeft: seconds,
         running: false,
         stage: { kind: 'picking' },
+        audio: null,
       }
       return { state: next, roundComplete: isRoundOver(next) }
+    }
+
+    case 'PLAY_CLUE_AUDIO': {
+      /*
+       * Only while the question is with the opposition. Up to the buzz a clue
+       * is heard because it was revealed, and the host has "Next clue" for
+       * that; after the answer there is nothing left to hear. The pass is the
+       * one stretch with a full board and nothing to reveal, so it is the one
+       * stretch that needs a way to play a clue on its own.
+       */
+      if (stage.kind !== 'bonus') return { state }
+      const next = state.audio ? state.audio.index + 1 : 0
+      if (next >= maxClues(state.round)) return { state }
+      return { state: { ...state, audio: { index: next, playing: true } } }
+    }
+
+    case 'STOP_CLUE_AUDIO': {
+      if (!state.audio?.playing) return { state }
+      // The index stays: it is where the replay has got to, not what is
+      // sounding, and the next press carries on from it.
+      return { state: { ...state, audio: { ...state.audio, playing: false } } }
     }
 
     default:

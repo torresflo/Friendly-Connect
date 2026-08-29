@@ -1,11 +1,6 @@
 import {
   CLUE_SET_SECONDS,
-  CONNECTIONS_POINTS,
-  MISSING_VOWELS_CORRECT,
-  MISSING_VOWELS_INCORRECT,
   MISSING_VOWELS_SECONDS,
-  SEQUENCES_POINTS,
-  WALL_LIVES,
   WALL_SECONDS,
   maxClues,
 } from '../scoring'
@@ -52,13 +47,6 @@ export const ROUND_TITLES: Record<RoundId | 'tiebreak', string> = {
   tiebreak: 'Sudden death',
 }
 
-/** "5, 3, 2 then 1" - a point ladder the way a host reads one out. */
-function ladder(points: readonly number[]): string {
-  const last = points[points.length - 1]
-  const rest = points.slice(0, -1).join(', ')
-  return rest === '' ? String(last) : `${rest} then ${last}`
-}
-
 /**
  * What each round is, in the two sentences that go up in front of it. This is
  * the host's script for explaining the rules before a ball is bowled, so it is
@@ -68,11 +56,12 @@ function ladder(points: readonly number[]): string {
  * sudden death: to the room that is round 4 continuing, and a rules card at
  * that point would be explaining a round they have just played.
  *
- * Not a number in here is typed out. Every one is read from `scoring.ts`, so a
- * retimed or rescored round explains itself correctly without anyone
- * remembering that these strings exist - the same reason no component spells a
- * point value. The shape of the wall is the exception, and it is not a knob:
- * sixteen tiles in four groups is what `schema.ts` will parse and nothing else.
+ * No number in here is typed out that could ever change. The count of clues is
+ * read from `scoring.ts`, so a round given a fifth clue explains itself
+ * correctly without anyone remembering that these strings exist - the same
+ * reason no component spells a point value. The shape of the wall is the
+ * exception, and it is not a knob: sixteen tiles in four groups is what
+ * `schema.ts` will parse and nothing else.
  */
 export const ROUND_INTROS: Record<RoundId, string> = {
   connections: `${maxClues('connections')} clues, one connection.`,

@@ -90,6 +90,20 @@ export type ClueSetState = {
   secondsLeft: number
   running: boolean
   stage: ClueSetStage
+  /**
+   * Which clue the room is listening to, on a question whose clues are music.
+   *
+   * The engine never opens the game file here, so it does not know a question's
+   * kind: this says which clue is *live*, not that anything is sounding. A
+   * words question sets it exactly the same way and the board simply has
+   * nothing to play, which keeps clue kinds out of the rulebook entirely.
+   *
+   * `playing` goes false when the host cuts a track short, and the index stays
+   * behind, because the pass replays the clues in order and has to know how far
+   * it has got. Null is a question with no clue live at all - before the first
+   * reveal, at the buzz, and once the answer is up.
+   */
+  audio: { index: number; playing: boolean } | null
 }
 
 /* ------------------------------------------------------ round 3: the wall */
@@ -271,6 +285,17 @@ export type MatchAction =
   | { type: 'CORRECT' }
   | { type: 'WRONG' }
   | { type: 'NEXT_QUESTION' }
+  /*
+   * Playing a music clue again, which only the pass needs: revealing a clue
+   * sounds it, and up to the buzz that is the only way one is ever heard. Once
+   * the question is handed on the whole board is already up, so there is
+   * nothing left to reveal and the host walks the opposition through the clues
+   * one press at a time - stopping each where they judge it has been heard.
+   */
+  /** Sounds the next clue of the question. */
+  | { type: 'PLAY_CLUE_AUDIO' }
+  /** Cuts the clue that is sounding, so the host decides how much is heard. */
+  | { type: 'STOP_CLUE_AUDIO' }
   /* round 3 */
   | { type: 'PICK_WALL'; glyph: GlyphId }
   /** Puts all sixteen tiles up at once and starts the clock. */

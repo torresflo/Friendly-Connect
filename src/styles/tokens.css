@@ -391,8 +391,9 @@ body,
 }
 
 /*
- * Tells the browser to render its own furniture to match: scrollbars, the
- * <audio> player on an audio clue, number-input spinners in the editor.
+ * Tells the browser to render its own furniture to match: scrollbars, and in
+ * the editor the <audio> player on a music clue and the number-input spinners.
+ * The projected board has neither - a music clue is a picture there.
  */
 :root {
   color-scheme: light;

@@ -16,6 +16,19 @@ const GLYPH_EXT = '.png'
 const AUDIO_DIR = '/assets/audio'
 const AUDIO_EXT = '.mp3'
 
+const IMAGE_DIR = '/assets/images'
+
+/**
+ * The face every audio clue wears on the board.
+ *
+ * A music clue is a thing to listen to, so there is nothing about it worth
+ * drawing and no reason for one to look different from the next: all sixteen
+ * of them show this one picture, and what tells them apart is what the room
+ * can hear. Like every other asset it is optional - `ClueCard` falls back to a
+ * plain note if the file is not there.
+ */
+export const AUDIO_CLUE_IMAGE = `${IMAGE_DIR}/audio-clue.svg`
+
 export const glyphImage: Record<GlyphId, string> = Object.fromEntries(
   GLYPH_IDS.map((id) => [id, `${GLYPH_DIR}/${id}${GLYPH_EXT}`]),
 ) as Record<GlyphId, string>

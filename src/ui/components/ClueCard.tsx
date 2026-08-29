@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { AUDIO_CLUE_IMAGE } from '@/assets/manifest'
 import type { Clue } from '@/engine/schema'
 import styles from './ClueCard.module.css'
 
@@ -33,12 +34,44 @@ export function ClueCard({
         <img className={styles.image} src={clue.dataUrl} alt={clue.alt ?? ''} />
       )}
 
-      {clue.kind === 'audio' && (
-        <div className={styles.audio}>
-          {clue.label && <span className={styles.audioLabel}>{clue.label}</span>}
-          <audio src={clue.dataUrl} controls preload="auto" />
-        </div>
+      {clue.kind === 'audio' && <AudioClue label={clue.label} />}
+    </div>
+  )
+}
+
+/**
+ * A music clue, as the room sees it: one picture, the same on every one of
+ * them. There is nothing about a piece of music worth drawing, and the clue is
+ * what the speakers are doing - so the card only has to say "listen", which is
+ * why `AUDIO_CLUE_IMAGE` is a single asset rather than one per clue.
+ *
+ * What used to be here was a `<audio controls>`, which was a control on the one
+ * board where nothing may be pressed, and a second place playback could start
+ * from. The host runs it now, from the other window, through `clueSet.audio`.
+ *
+ * The image is optional like every other asset: without the file the card falls
+ * back to a note, the way a missing hieroglyph falls back to its name.
+ */
+function AudioClue({ label }: { label?: string }) {
+  const [failed, setFailed] = useState(false)
+
+  return (
+    <div className={styles.audio}>
+      {failed ? (
+        <span className={styles.audioFallback} aria-hidden="true">
+          &#9835;
+        </span>
+      ) : (
+        <img
+          className={styles.audioImage}
+          src={AUDIO_CLUE_IMAGE}
+          /* Not decorative: on a music clue this picture is the whole card. */
+          alt="Music clue"
+          onError={() => setFailed(true)}
+          draggable={false}
+        />
       )}
+      {label && <span className={styles.audioLabel}>{label}</span>}
     </div>
   )
 }
