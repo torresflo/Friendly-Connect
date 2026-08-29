@@ -116,12 +116,16 @@ function notesOf(puzzle: ClueSetPuzzle): string | undefined {
   return puzzle.notes
 }
 
-/** A clue as one line of text, whatever kind it is. */
+/**
+ * A clue as one line of text, whatever kind it is. A picture or a track is
+ * named by its caption - the same line the board lays over it at the answer,
+ * which is exactly what the host needs to read a clue they cannot see.
+ */
 function clueLabel(clue: Clue | undefined): string {
   if (!clue) return '—'
   if (clue.kind === 'text') return clue.text
-  if (clue.kind === 'image') return clue.alt ? `[image] ${clue.alt}` : '[image]'
-  return clue.label ? `[audio] ${clue.label}` : '[audio]'
+  const kind = clue.kind === 'image' ? 'image' : 'audio'
+  return clue.caption ? `[${kind}] ${clue.caption}` : `[${kind}]`
 }
 
 /** What is happening, in the host's words. */

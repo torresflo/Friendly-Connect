@@ -25,16 +25,26 @@ export const clueKindSchema = z.enum(CLUE_KINDS)
  *
  * Media is stored as a data URL to keep the game file a single portable
  * artefact.
+ *
+ * A picture or a piece of music says what it is only to whoever recognised it,
+ * so both carry an optional `caption`: the one line the host writes to name the
+ * thing - "Venus", "The Blue Danube" - shown over the clue when the answer goes
+ * up and never a moment before. A word clue has none, because a word is already
+ * its own caption. It is one field and not two because it is one job: what the
+ * clue *was*, once it no longer matters that the room could not tell.
+ *
+ * It is deliberately not the `<img alt>`: alt text is in the DOM from the
+ * moment the picture is revealed, and this is the answer.
  */
 const clueBodies = {
   text: z.object({ text: z.string().min(1, 'Clue text is required') }),
   image: z.object({
     dataUrl: z.string().startsWith('data:', 'Image must be an embedded data URL'),
-    alt: z.string().optional(),
+    caption: z.string().optional(),
   }),
   audio: z.object({
     dataUrl: z.string().startsWith('data:', 'Audio must be an embedded data URL'),
-    label: z.string().optional(),
+    caption: z.string().optional(),
   }),
 } as const
 

@@ -7,16 +7,26 @@ import styles from './ClueCard.module.css'
 /**
  * One clue cell. Handles all three clue kinds, plus the two placeholder
  * states: a hidden clue (a blank card) and the Sequences fourth slot (a "?").
+ *
+ * `explain` is the answer going up. A picture or a piece of music only ever
+ * said what it was to whoever recognised it, so at that moment its caption is
+ * laid over it and the media goes soft behind - the caption is what there is
+ * left to read, and a photograph at full contrast under it is competition. A
+ * word clue never explains: reading it *was* getting it, so there is nothing
+ * to add and nothing to blur.
  */
 export function ClueCard({
   clue,
   state,
   index,
+  explain = false,
 }: {
   clue?: Clue
   /** hidden: not yet revealed. question: the Sequences 4th slot. */
   state: 'hidden' | 'shown' | 'question'
   index: number
+  /** The answer is up: name the picture or the track over it. */
+  explain?: boolean
 }) {
   if (state !== 'shown' || !clue) {
     return (
@@ -26,15 +36,24 @@ export function ClueCard({
     )
   }
 
+  // Only media is ever captioned, and only once there is a caption written.
+  const caption = clue.kind === 'text' ? undefined : clue.caption
+  const explained = explain && Boolean(caption)
+
   return (
     <div className={styles.card} data-state="shown" style={{ animationDelay: `${index * 40}ms` }}>
       {clue.kind === 'text' && <ClueText text={clue.text} />}
 
+      {/* Alt stays empty on purpose: the picture *is* the clue, so describing
+          it in the markup would hand the question away. What it was is the
+          caption below, which arrives with the answer. */}
       {clue.kind === 'image' && (
-        <img className={styles.image} src={clue.dataUrl} alt={clue.alt ?? ''} />
+        <img className={styles.image} src={clue.dataUrl} alt="" data-soft={explained || undefined} />
       )}
 
-      {clue.kind === 'audio' && <AudioClue label={clue.label} />}
+      {clue.kind === 'audio' && <AudioClue soft={explained} />}
+
+      {explained && <span className={styles.caption}>{caption}</span>}
     </div>
   )
 }
@@ -51,12 +70,16 @@ export function ClueCard({
  *
  * The image is optional like every other asset: without the file the card falls
  * back to a note, the way a missing hieroglyph falls back to its name.
+ *
+ * Which track it was is the caption, drawn by the card above rather than here,
+ * because a picture clue names itself in exactly the same way at exactly the
+ * same moment. This only has to go soft underneath it.
  */
-function AudioClue({ label }: { label?: string }) {
+function AudioClue({ soft = false }: { soft?: boolean }) {
   const [failed, setFailed] = useState(false)
 
   return (
-    <div className={styles.audio}>
+    <div className={styles.audio} data-soft={soft || undefined}>
       {failed ? (
         <span className={styles.audioFallback} aria-hidden="true">
           &#9835;
@@ -71,7 +94,6 @@ function AudioClue({ label }: { label?: string }) {
           draggable={false}
         />
       )}
-      {label && <span className={styles.audioLabel}>{label}</span>}
     </div>
   )
 }

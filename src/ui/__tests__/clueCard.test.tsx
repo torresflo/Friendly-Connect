@@ -75,12 +75,63 @@ describe('ClueCard', () => {
   it('leaves image clues alone', () => {
     const view = render(
       <ClueCard
-        clue={{ kind: 'image', dataUrl: 'data:image/png;base64,', alt: 'a map' }}
+        clue={{ kind: 'image', dataUrl: 'data:image/png;base64,', caption: 'Venus' }}
         state="shown"
         index={0}
       />,
     )
-    expect(within(view.container).getByAltText('a map').style.fontSize).toBe('')
+    const image = view.container.querySelector('img')
+    expect(image?.style.fontSize).toBe('')
+  })
+
+  /*
+   * The picture *is* the question, so nothing in the markup may say what it is
+   * while it is still being asked - an alt describing it would hand it over to
+   * anything reading the page, and the caption is the answer in so many words.
+   */
+  it('names a picture nowhere until the answer is up', () => {
+    const clue = { kind: 'image', dataUrl: 'data:image/png;base64,', caption: 'Venus' } as const
+    const view = render(<ClueCard clue={clue} state="shown" index={0} />)
+    expect(view.container.querySelector('img')?.getAttribute('alt')).toBe('')
+    expect(view.container.textContent).not.toContain('Venus')
+    expect(view.container.innerHTML).not.toContain('Venus')
+
+    cleanup()
+    const revealed = render(<ClueCard clue={clue} state="shown" index={0} explain />)
+    expect(within(revealed.container).getByText('Venus')).toBeDefined()
+  })
+
+  /* The caption has to be read over the clue, so the clue gives way to it. */
+  it('softens the media it is captioning, and only then', () => {
+    const clue = { kind: 'image', dataUrl: 'data:image/png;base64,', caption: 'Venus' } as const
+    const plain = render(<ClueCard clue={clue} state="shown" index={0} />)
+    expect(plain.container.querySelector('img')?.hasAttribute('data-soft')).toBe(false)
+
+    cleanup()
+    const explained = render(<ClueCard clue={clue} state="shown" index={0} explain />)
+    expect(explained.container.querySelector('img')?.hasAttribute('data-soft')).toBe(true)
+  })
+
+  /* Nothing to say, nothing to blur: an uncaptioned picture is left as it is
+     rather than going soft behind an empty plate. */
+  it('leaves an uncaptioned clue alone at the answer', () => {
+    const view = render(
+      <ClueCard
+        clue={{ kind: 'image', dataUrl: 'data:image/png;base64,' }}
+        state="shown"
+        index={0}
+        explain
+      />,
+    )
+    expect(view.container.querySelector('img')?.hasAttribute('data-soft')).toBe(false)
+  })
+
+  /* A word clue was read to be got, so there is nothing left to explain. */
+  it('never captions a text clue', () => {
+    const view = render(
+      <ClueCard clue={{ kind: 'text', text: 'Vesta' }} state="shown" index={0} explain />,
+    )
+    expect(view.container.textContent).toBe('Vesta')
   })
 
   /*
@@ -90,17 +141,22 @@ describe('ClueCard', () => {
    * exactly what this replaced.
    */
   it('draws a music clue as the one picture, with no player on it', () => {
-    const view = render(
-      <ClueCard
-        clue={{ kind: 'audio', dataUrl: 'data:audio/mpeg;base64,', label: 'Track one' }}
-        state="shown"
-        index={0}
-      />,
-    )
+    const clue = {
+      kind: 'audio',
+      dataUrl: 'data:audio/mpeg;base64,',
+      caption: 'The Blue Danube',
+    } as const
+    const view = render(<ClueCard clue={clue} state="shown" index={0} />)
     const image = view.container.querySelector('img')
     expect(image?.getAttribute('src')).toBe(AUDIO_CLUE_IMAGE)
     expect(view.container.querySelector('audio')).toBeNull()
-    expect(within(view.container).getByText('Track one')).toBeDefined()
+    // The picture is the same on every music clue; which track it was is the
+    // caption, and that waits for the answer exactly as a picture's does.
+    expect(view.container.textContent).not.toContain('The Blue Danube')
+
+    cleanup()
+    const explained = render(<ClueCard clue={clue} state="shown" index={0} explain />)
+    expect(within(explained.container).getByText('The Blue Danube')).toBeDefined()
   })
 
   /* With no layout to measure, the fitter has to leave the stylesheet's size

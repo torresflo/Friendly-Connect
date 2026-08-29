@@ -173,6 +173,13 @@
   /* A clue not yet revealed is an empty slot, not a card. */
   --c-card-empty-bg: color-mix(in srgb, var(--c-text) 4%, transparent);
   --c-card-empty-border: color-mix(in srgb, var(--c-text) 20%, transparent);
+  /*
+   * Naming a picture or a track once the answer is up. The ink plate again,
+   * as the answer wears it - so a captioned card reads as part of the same
+   * moment - but let through enough to keep the softened clue visible behind.
+   */
+  --c-clue-caption-bg: color-mix(in srgb, var(--c-answer-bg) 62%, transparent);
+  --c-clue-caption-text: var(--c-answer-text);
 
   /* The points plate riding above the newest card - the clock lives in it */
   --c-timer-bg: var(--c-face-plate);
@@ -292,6 +299,12 @@
    * The measuring is `ClueText` in ui/components/ClueCard.tsx.
    */
   --clue-fit-min: 0.4;
+  /*
+   * The line naming a picture or a track over it. Smaller than a clue: it is
+   * the answer to one card, and the room is reading the board's answer plate
+   * at the same time.
+   */
+  --fs-clue-caption: clamp(0.95rem, 1.7vw, 1.9rem);
   --fs-tile: clamp(0.95rem, 1.55vw, 1.65rem);
   --fs-vowels: clamp(2rem, 7vw, 6rem);
   --fs-score: clamp(1.8rem, 4vw, 3.5rem);
@@ -314,6 +327,14 @@
 
   /* Image and audio clues stay inside the card rather than stretching it. */
   --clue-media-max-h: calc(var(--clue-card-h) - 3.5rem);
+
+  /*
+   * How far a captioned clue recedes: enough that the caption wins the card,
+   * not so far that the picture stops being the one the room was just looking
+   * at. The dim goes with the blur - blurring alone keeps every bright pixel.
+   */
+  --clue-caption-blur: 7px;
+  --clue-caption-dim: 0.72;
 
   /*
    * Hieroglyph picker button, rounds 1 and 2. The glyph fills the button edge

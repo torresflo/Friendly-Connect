@@ -182,7 +182,14 @@ export function ClueSetRound({ state, sound }: RoundProps) {
                   />
                 )}
               </div>
-              <ClueCard clue={cell.clue} state={cell.state} index={index} />
+              {/* The answer going up is what un-mutes a picture or a track:
+                  until then the room is meant to be working out what it is. */}
+              <ClueCard
+                clue={cell.clue}
+                state={cell.state}
+                index={index}
+                explain={revealAnswer}
+              />
             </div>
           ))}
         </div>

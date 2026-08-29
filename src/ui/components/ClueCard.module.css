@@ -15,6 +15,9 @@
 .card {
   display: grid;
   place-items: center;
+  /* The caption is laid over the media rather than under it, so the card is
+     the frame it is positioned against. */
+  position: relative;
   min-height: var(--clue-card-h);
   max-height: var(--clue-card-h);
   padding: clamp(0.75rem, 2vh, 1.5rem) clamp(0.75rem, 1.6vw, 1.5rem);
@@ -85,9 +88,46 @@
 }
 
 /*
- * A music clue is the picture from the manifest and, if the question carries
- * one, its label. Same box as an image clue and the same cap on it, so a card
- * holding music is exactly as tall as a card holding a photograph.
+ * A captioned clue: the picture goes soft and dims a little so the words over
+ * it are the thing being read. It is blurred rather than hidden because the
+ * room has just spent a question looking at it - taking it away would break
+ * the link between the clue and what it turns out to have been.
+ */
+.image[data-soft],
+.audio[data-soft] {
+  filter: blur(var(--clue-caption-blur)) brightness(var(--clue-caption-dim));
+  transition: filter var(--t-med) ease-out;
+}
+
+/*
+ * What the picture or the track was. It spans the whole card, so a caption is
+ * read as belonging to the clue underneath rather than sitting beside it, and
+ * it is set in the plate ink on the plate face - the same pairing the answer
+ * gets, one size down, because it is the answer to one card and not the board.
+ */
+.caption {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--c-clue-caption-bg);
+  color: var(--c-clue-caption-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-clue-caption);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  overflow: hidden;
+  animation: reveal var(--t-med) ease-out both;
+}
+
+/*
+ * A music clue is the picture from the manifest. Same box as an image clue and
+ * the same cap on it, so a card holding music is exactly as tall as a card
+ * holding a photograph - and it goes soft under a caption the same way.
  */
 .audio {
   display: flex;
@@ -101,17 +141,11 @@
 
 .audioImage {
   max-width: 100%;
-  /* The label shares the card, so leave it room the image clue does not need. */
-  max-height: calc(var(--clue-media-max-h) - 1.5rem);
+  max-height: var(--clue-media-max-h);
   object-fit: contain;
 }
 
 .audioFallback {
   font-size: min(calc(var(--fs-clue) * 2), calc(var(--clue-card-h) * 0.55));
   line-height: 1;
-}
-
-.audioLabel {
-  font-size: 0.85rem;
-  opacity: 0.75;
 }

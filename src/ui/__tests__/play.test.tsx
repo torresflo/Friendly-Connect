@@ -48,7 +48,12 @@ const game = loadSample()
  */
 function musicGame(): GameFile {
   const [first, ...rest] = game.rounds.connections
-  const clues = [1, 2, 3, 4].map((n) => ({ dataUrl: `data:audio/mpeg;base64,track-${n}` }))
+  // Captioned, because a track the room could not place is the case the
+  // caption exists for - it is the only thing that ever says what it was.
+  const clues = [1, 2, 3, 4].map((n) => ({
+    dataUrl: `data:audio/mpeg;base64,track-${n}`,
+    caption: `Track ${n}`,
+  }))
   return {
     ...game,
     rounds: {
@@ -874,6 +879,58 @@ describe('test mode', () => {
 
     click(/leave test mode/i)
     expect(host.queryByRole('button', { name: /^Sequences$/ })).toBeNull()
+  })
+})
+
+/*
+ * A picture or a piece of music is a question the room answers by recognising
+ * it, and a room that did not recognise it never finds out what it was: the
+ * board's answer plate names the *connection*, not the four things connected.
+ * The caption is that missing line, and when it may be read is the whole of it.
+ */
+describe('naming a picture or a track', () => {
+  /** Opens the music question and takes it to the answer. */
+  function playMusicQuestionOut() {
+    renderMatch({ game: musicGame() })
+    click(/start the match/i)
+    startRound()
+    click(/two reeds/i)
+    click(/reveal first clue/i)
+  }
+
+  it('keeps a caption off the board until the answer is up', () => {
+    playMusicQuestionOut()
+
+    // The clue is playing. What it is, is the question.
+    expect(player.queryByText('Track 1')).toBeNull()
+
+    click(/buzz \(\+5\)/i)
+    expect(player.queryByText('Track 1')).toBeNull()
+
+    // The whole board is up for the opposition's bonus - still no names.
+    click(/wrong$/i)
+    expect(player.queryByText('Track 1')).toBeNull()
+    expect(player.queryByText('Track 4')).toBeNull()
+
+    click(/no bonus/i)
+    for (const track of ['Track 1', 'Track 2', 'Track 3', 'Track 4']) {
+      expect(player.getByText(track)).toBeDefined()
+    }
+  })
+
+  /*
+   * The host is reading clues they cannot hear, so the caption is on that
+   * screen from the moment the question opens - the same trade as the notes
+   * and the answer, which sit there the whole time too.
+   */
+  it('gives the host every caption from the start', () => {
+    renderMatch({ game: musicGame() })
+    click(/start the match/i)
+    startRound()
+    click(/two reeds/i)
+
+    expect(host.getByText('[audio] Track 1')).toBeDefined()
+    expect(host.getByText('[audio] Track 4')).toBeDefined()
   })
 })
 

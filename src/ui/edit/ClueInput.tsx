@@ -9,6 +9,10 @@ import styles from './edit.module.css'
  *
  * Media is embedded as a data URL so the game file stays a single portable
  * artefact - hence the size warning.
+ *
+ * A picture or a sound also gets a caption: the line the board lays over it
+ * when the answer goes up, naming the thing the room was being asked to
+ * recognise. Words need none - a word clue is already read.
  */
 
 const MAX_EMBED_BYTES = 2_000_000
@@ -34,7 +38,21 @@ export function ClueInput({
       return
     }
     const dataUrl = await readAsDataUrl(file)
-    onChange(clue.kind === 'audio' ? { kind: 'audio', dataUrl } : { kind: 'image', dataUrl })
+    // The caption survives a swapped file: re-cropping a photograph does not
+    // change what it is a photograph of, and retyping the line is a chore.
+    const caption = clue.kind === 'text' ? undefined : clue.caption
+    onChange(
+      clue.kind === 'audio'
+        ? { kind: 'audio', dataUrl, caption }
+        : { kind: 'image', dataUrl, caption },
+    )
+  }
+
+  const setCaption = (caption: string) => {
+    if (clue.kind === 'text') return
+    // Blank is "no caption", not an empty one - the board draws nothing for it
+    // and the file carries nothing either.
+    onChange({ ...clue, caption: caption === '' ? undefined : caption })
   }
 
   return (
@@ -70,6 +88,16 @@ export function ClueInput({
           ) : (
             <span className="faint">No file chosen</span>
           )}
+
+          <input
+            className="input"
+            value={clue.caption ?? ''}
+            aria-label={`${label} caption`}
+            placeholder={
+              clue.kind === 'image' ? 'What it is - shown with the answer' : 'The track - shown with the answer'
+            }
+            onChange={(event) => setCaption(event.target.value)}
+          />
         </div>
       )}
     </div>
