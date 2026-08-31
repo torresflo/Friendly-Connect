@@ -12,6 +12,7 @@ import { WALL_LIVES } from '@/engine/scoring'
 import type { WallGroup } from '@/engine/schema'
 import { GlyphTile } from '../components/Glyph'
 import type { RoundProps } from './RoundProps'
+import { useFlip } from './useFlip'
 import styles from './WallRound.module.css'
 
 /**
@@ -49,6 +50,12 @@ export function WallRound({ state, sound }: RoundProps) {
    * only counts; turning it into a flag that clears itself is presentation,
    * and keeps the animation off the solved rows. The sound it makes is left
    * to the cues below, so every cue this round has is decided in one place.
+   *
+   * What shakes is `wall.rejected` - the four tiles that were offered - and
+   * not the wall. A board that recoils as a whole says only that something was
+   * wrong; four tiles refusing each other say which four, which is the thing
+   * the team has to un-learn before they pick again. The rest of the wall is
+   * still perfectly good and should look it.
    */
   const shakeToken = wall?.shakeToken ?? 0
   const [shaking, setShaking] = useState(false)
@@ -58,6 +65,13 @@ export function WallRound({ state, sound }: RoundProps) {
     const timer = setTimeout(() => setShaking(false), 450)
     return () => clearTimeout(timer)
   }, [shakeToken])
+
+  /*
+   * Tiles travel to their row rather than appearing in it. Registered by tile
+   * id, so a tile keeps its place in the animation across the unmount that
+   * moving from the loose tiles into a resolved row costs it.
+   */
+  const flip = useFlip()
 
   /*
    * The music is as long as the wall's clock and starts with it - on the
@@ -139,6 +153,7 @@ export function WallRound({ state, sound }: RoundProps) {
   // Once the host shows the solution the groups that were never found become
   // rows like any other - so nothing is left loose to click.
   const shown = wall.solutionShown ? unresolvedRows(wall) : []
+  const rejected = shaking ? wall.rejected : []
   const loose = wall.solutionShown ? [] : looseTiles(wall)
   // The board before it is up: one blank slot per clue on the wall behind it,
   // so the grid is already the right shape when the tiles arrive.
@@ -166,7 +181,12 @@ export function WallRound({ state, sound }: RoundProps) {
           return solved.tileIds.map((tileId) => {
             const tile = wall.tiles.find((candidate) => candidate.id === tileId)
             return (
-              <div key={tileId} className={styles.tile} data-solved={row + 1}>
+              <div
+                key={tileId}
+                ref={flip(tileId)}
+                className={styles.tile}
+                data-solved={row + 1}
+              >
                 <span>{tile?.text}</span>
                 {entry && connectionRevealed(wall, solved.groupId) && (
                   <span className={styles.connection}>{entry.group.connection}</span>
@@ -179,9 +199,10 @@ export function WallRound({ state, sound }: RoundProps) {
         {loose.map((tile) => (
           <div
             key={tile.id}
+            ref={flip(tile.id)}
             className={styles.tile}
             data-selected={wall.selected.includes(tile.id) || undefined}
-            data-shake={shaking || undefined}
+            data-shake={rejected.includes(tile.id) || undefined}
           >
             <span>{tile.text}</span>
           </div>

@@ -102,6 +102,22 @@ export function ClueSetRound({ state, sound }: RoundProps) {
     }
   }, [isMusicQuestion, stage, sound])
 
+  /*
+   * How many cards were already face-up when this reveal began, which is where
+   * the new ones start counting their stagger from. Cards are only ever added,
+   * left to right, so the count of them is also the index of the first new one.
+   *
+   * It is written in an effect rather than during the render that reads it:
+   * the render needs the board as it was a beat ago, and a ref written where
+   * it is read would be updated twice under StrictMode and hand the second
+   * render a board that already contains the cards about to turn.
+   */
+  const shown = shownCount(clueSet, stage)
+  const wasShowing = useRef(0)
+  useEffect(() => {
+    wasShowing.current = shown
+  }, [shown])
+
   if (!clueSet || !stage) return null
 
   if (stage.kind === 'picking') {
@@ -187,7 +203,7 @@ export function ClueSetRound({ state, sound }: RoundProps) {
               <ClueCard
                 clue={cell.clue}
                 state={cell.state}
-                index={index}
+                stagger={Math.max(0, index - wasShowing.current)}
                 explain={revealAnswer}
               />
             </div>
@@ -205,6 +221,21 @@ export function ClueSetRound({ state, sound }: RoundProps) {
       </div>
     </div>
   )
+}
+
+/**
+ * How many cards are face-up on the board right now - clue cards plus, once
+ * the answer is up, the Sequences fourth. It is what the stagger counts from,
+ * and it has to be knowable before the round decides whether it is drawing a
+ * question at all, so it takes the state rather than the laid-out cells.
+ */
+function shownCount(
+  clueSet: RoundProps['state']['clueSet'],
+  stage: NonNullable<RoundProps['state']['clueSet']>['stage'] | undefined,
+): number {
+  if (!clueSet || !stage || stage.kind === 'picking') return 0
+  if (stage.kind !== 'answer') return stage.revealed
+  return maxClues(clueSet.round) + (clueSet.round === 'sequences' ? 1 : 0)
 }
 
 /** The file behind a clue, when there is one to play. */

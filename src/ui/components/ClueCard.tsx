@@ -18,13 +18,22 @@ import styles from './ClueCard.module.css'
 export function ClueCard({
   clue,
   state,
-  index,
+  stagger = 0,
   explain = false,
 }: {
   clue?: Clue
   /** hidden: not yet revealed. question: the Sequences 4th slot. */
   state: 'hidden' | 'shown' | 'question'
-  index: number
+  /**
+   * How many other cards turn over ahead of this one, in *this* reveal - not
+   * where the card sits on the board. Several cards can land together, and a
+   * row of them turning in unison reads as one shape changing rather than four
+   * clues arriving, so each waits on the one before it. Counting from the
+   * card's board position instead would charge the fourth clue of a question
+   * three delays it never earned, and a clue revealed on its own would sit
+   * blank while the room waited for a queue that was not there.
+   */
+  stagger?: number
   /** The answer is up: name the picture or the track over it. */
   explain?: boolean
 }) {
@@ -41,7 +50,11 @@ export function ClueCard({
   const explained = explain && Boolean(caption)
 
   return (
-    <div className={styles.card} data-state="shown" style={{ animationDelay: `${index * 40}ms` }}>
+    <div
+      className={styles.card}
+      data-state="shown"
+      style={{ animationDelay: `${stagger * STAGGER_MS}ms` }}
+    >
       {clue.kind === 'text' && <ClueText text={clue.text} />}
 
       {/* Alt stays empty on purpose: the picture *is* the clue, so describing
@@ -57,6 +70,12 @@ export function ClueCard({
     </div>
   )
 }
+
+/**
+ * How long each card in a batch waits on the one before it. Short of the turn
+ * itself, so the cascade overlaps rather than queues.
+ */
+const STAGGER_MS = 90
 
 /**
  * A music clue, as the room sees it: one picture, the same on every one of

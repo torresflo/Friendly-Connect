@@ -37,10 +37,49 @@
   box-shadow: none;
 }
 
+/*
+ * A clue arrives by being turned over, hinged on its left edge and swinging
+ * open to the left - the same gesture as a card being laid face-up on a table,
+ * which is what a clue is. It is a *card* rather than a panel, and nothing else
+ * on the board moves like this, so the turn is what says "a new clue", ahead of
+ * the word on it being read.
+ *
+ * Hinging on the left rather than the centre is what gives it a direction. A
+ * centred spin arrives from nowhere in particular; a left hinge sweeps the
+ * face across the card from left to right, and the room's eye is carried the
+ * same way. The `perspective()` lives inside the transform rather than on a
+ * parent so the card owns its own depth - `ClueCard` is drawn on the projected
+ * board, on the host's screen and in the editor, and none of those should have
+ * to set up a stage for it.
+ *
+ * The opacity step is not a fade: it clears within the first sliver of the
+ * turn, and is only there so the card does not pop into existence at the exact
+ * moment it is edge-on and infinitely thin.
+ *
+ * Measurement is unaffected: `ClueText` fits itself with offsetWidth and
+ * offsetHeight, which are layout and so read the card's real box however far
+ * through the turn it is.
+ */
 .card[data-state='shown'] {
-  animation: reveal var(--t-med) ease-out both;
+  transform-origin: left center;
+  animation: flip-in var(--t-slow) cubic-bezier(0.22, 0.68, 0.28, 1) both;
 }
 
+@keyframes flip-in {
+  from {
+    opacity: 0;
+    transform: perspective(var(--clue-flip-depth)) rotateY(-92deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: perspective(var(--clue-flip-depth)) rotateY(0deg);
+  }
+}
+
+/* The caption is not a card and does not turn: it settles onto one. */
 @keyframes reveal {
   from {
     opacity: 0;

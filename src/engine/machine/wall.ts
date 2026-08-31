@@ -62,6 +62,7 @@ export function initWall(
     secondsLeft: seconds,
     running: false,
     shakeToken: 0,
+    rejected: [],
     frozen: false,
     solutionShown: false,
     stage: 'picking',
@@ -168,6 +169,10 @@ function checkSelection(state: WallRoundState): WallRoundState {
       ...state,
       selected: [],
       shakeToken: state.shakeToken + 1,
+      // Named from the ids rather than from `selected`, which this same object
+      // is clearing: what was rejected is these four, and the board shakes
+      // exactly them.
+      rejected: selectedTiles.map((tile) => tile.id),
       strikes,
     }
     return spent ? stopWall(next, true) : next

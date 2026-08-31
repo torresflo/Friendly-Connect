@@ -374,6 +374,17 @@
 
   --t-fast: 120ms;
   --t-med: 260ms;
+  /*
+   * Long enough to be followed rather than merely noticed: a clue card turning
+   * over, a tile travelling across the wall to its row. Both are the board
+   * telling the room *where something came from*, so they are paced to be
+   * watched, not to get out of the way. `useFlip` reads this one off the DOM
+   * so the wall's travel and the card's turn stay the same length of moment.
+   */
+  --t-slow: 600ms;
+
+  /* How deep the clue card's turn looks. Larger is flatter. */
+  --clue-flip-depth: 90rem;
 }
 
 /*

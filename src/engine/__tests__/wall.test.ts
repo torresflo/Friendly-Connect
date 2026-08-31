@@ -179,6 +179,38 @@ describe('lives', () => {
     state = wrongAttempt(state)
     expect(state.shakeToken).toBe(2)
   })
+
+  it('names the four tiles that were rejected', () => {
+    const fresh = freshWall()
+    const loose = looseTiles(fresh)
+    const first = loose[0]!
+    const offered = [
+      first,
+      ...loose.filter((tile) => tile.groupId !== first.groupId).slice(0, 3),
+    ]
+
+    const state = apply(
+      fresh,
+      offered.map((tile) => ({ type: 'SELECT_TILE', tileId: tile.id })),
+    )
+
+    // All four, including the one that was never in `selected` - the fourth
+    // tile is checked the moment it lands, so the board could not name it.
+    expect(state.selected).toEqual([])
+    expect([...state.rejected].sort()).toEqual(offered.map((tile) => tile.id).sort())
+  })
+
+  it('leaves a resolved group out of the rejected tiles', () => {
+    let state = wrongAttempt(freshWall())
+    const missed = state.rejected
+    expect(missed).toHaveLength(4)
+
+    state = solveGroup(state, 0)
+    // A right four does not touch the record: nothing is shaking, and the
+    // board's own timer is what says the last rejection is over.
+    expect(state.rejected).toEqual(missed)
+    expect(state.shakeToken).toBe(1)
+  })
 })
 
 describe('resolving', () => {

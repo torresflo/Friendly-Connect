@@ -66,7 +66,7 @@ describe('fitFontSize', () => {
 describe('ClueCard', () => {
   it('shows a text clue whole, however long', () => {
     const clue = 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch'
-    const view = render(<ClueCard clue={{ kind: 'text', text: clue }} state="shown" index={0} />)
+    const view = render(<ClueCard clue={{ kind: 'text', text: clue }} state="shown" stagger={0} />)
     expect(within(view.container).getByText(clue)).toBeDefined()
   })
 
@@ -77,7 +77,7 @@ describe('ClueCard', () => {
       <ClueCard
         clue={{ kind: 'image', dataUrl: 'data:image/png;base64,', caption: 'Venus' }}
         state="shown"
-        index={0}
+        stagger={0}
       />,
     )
     const image = view.container.querySelector('img')
@@ -91,24 +91,24 @@ describe('ClueCard', () => {
    */
   it('names a picture nowhere until the answer is up', () => {
     const clue = { kind: 'image', dataUrl: 'data:image/png;base64,', caption: 'Venus' } as const
-    const view = render(<ClueCard clue={clue} state="shown" index={0} />)
+    const view = render(<ClueCard clue={clue} state="shown" stagger={0} />)
     expect(view.container.querySelector('img')?.getAttribute('alt')).toBe('')
     expect(view.container.textContent).not.toContain('Venus')
     expect(view.container.innerHTML).not.toContain('Venus')
 
     cleanup()
-    const revealed = render(<ClueCard clue={clue} state="shown" index={0} explain />)
+    const revealed = render(<ClueCard clue={clue} state="shown" stagger={0} explain />)
     expect(within(revealed.container).getByText('Venus')).toBeDefined()
   })
 
   /* The caption has to be read over the clue, so the clue gives way to it. */
   it('softens the media it is captioning, and only then', () => {
     const clue = { kind: 'image', dataUrl: 'data:image/png;base64,', caption: 'Venus' } as const
-    const plain = render(<ClueCard clue={clue} state="shown" index={0} />)
+    const plain = render(<ClueCard clue={clue} state="shown" stagger={0} />)
     expect(plain.container.querySelector('img')?.hasAttribute('data-soft')).toBe(false)
 
     cleanup()
-    const explained = render(<ClueCard clue={clue} state="shown" index={0} explain />)
+    const explained = render(<ClueCard clue={clue} state="shown" stagger={0} explain />)
     expect(explained.container.querySelector('img')?.hasAttribute('data-soft')).toBe(true)
   })
 
@@ -119,7 +119,7 @@ describe('ClueCard', () => {
       <ClueCard
         clue={{ kind: 'image', dataUrl: 'data:image/png;base64,' }}
         state="shown"
-        index={0}
+        stagger={0}
         explain
       />,
     )
@@ -129,7 +129,7 @@ describe('ClueCard', () => {
   /* A word clue was read to be got, so there is nothing left to explain. */
   it('never captions a text clue', () => {
     const view = render(
-      <ClueCard clue={{ kind: 'text', text: 'Vesta' }} state="shown" index={0} explain />,
+      <ClueCard clue={{ kind: 'text', text: 'Vesta' }} state="shown" stagger={0} explain />,
     )
     expect(view.container.textContent).toBe('Vesta')
   })
@@ -146,7 +146,7 @@ describe('ClueCard', () => {
       dataUrl: 'data:audio/mpeg;base64,',
       caption: 'The Blue Danube',
     } as const
-    const view = render(<ClueCard clue={clue} state="shown" index={0} />)
+    const view = render(<ClueCard clue={clue} state="shown" stagger={0} />)
     const image = view.container.querySelector('img')
     expect(image?.getAttribute('src')).toBe(AUDIO_CLUE_IMAGE)
     expect(view.container.querySelector('audio')).toBeNull()
@@ -155,14 +155,14 @@ describe('ClueCard', () => {
     expect(view.container.textContent).not.toContain('The Blue Danube')
 
     cleanup()
-    const explained = render(<ClueCard clue={clue} state="shown" index={0} explain />)
+    const explained = render(<ClueCard clue={clue} state="shown" stagger={0} explain />)
     expect(within(explained.container).getByText('The Blue Danube')).toBeDefined()
   })
 
   /* With no layout to measure, the fitter has to leave the stylesheet's size
      in place rather than fall through to something arbitrary. */
   it('sets no size of its own when there is nothing to measure', () => {
-    const view = render(<ClueCard clue={{ kind: 'text', text: 'Vesta' }} state="shown" index={0} />)
+    const view = render(<ClueCard clue={{ kind: 'text', text: 'Vesta' }} state="shown" stagger={0} />)
     expect(within(view.container).getByText('Vesta').style.fontSize).toBe('')
   })
 })

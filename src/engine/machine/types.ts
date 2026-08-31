@@ -158,6 +158,16 @@ export type WallRoundState = {
    * wrong attempts in a row still register as two distinct animations.
    */
   shakeToken: number
+  /**
+   * The four tiles of the last wrong attempt. A rejection is about those four
+   * and not about the wall, so the board has to be able to say which they
+   * were - and it cannot work them out: the fourth tile is checked the moment
+   * it lands, so `selected` is already empty by the time anything renders and
+   * never held the fourth id at all. Reading like `shakeToken`, it is a record
+   * of the last rejection rather than a live selection, and it stays put until
+   * the next one; what says the shake is over is the board's own timer.
+   */
+  rejected: string[]
   /** True once the clock ran out or the lives were spent. */
   frozen: boolean
   /**

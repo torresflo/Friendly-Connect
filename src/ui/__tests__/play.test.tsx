@@ -158,6 +158,13 @@ function tile(clue: string) {
   return host.getByRole('button', { name: clue })
 }
 
+/** A wall tile on the projected board: the cell, not the word inside it. */
+function projectedTile(clue: string): HTMLElement {
+  const word = player.getByText(clue).parentElement
+  if (!word) throw new Error(`no tile on the board for ${clue}`)
+  return word
+}
+
 /** The board cell an element sits in: the timer slot's card plus its card. */
 function cellOf(element: HTMLElement): HTMLElement {
   const cell = element.parentElement?.parentElement
@@ -483,6 +490,25 @@ describe('the connecting wall', () => {
     // Locked tiles are no longer buttons.
     expect(host.queryByRole('button', { name: 'Revolver' })).toBeNull()
     expect(player.getByText('Revolver')).toBeDefined()
+  })
+
+  it('shakes the four tiles that were offered and none of the rest', () => {
+    skipToWall()
+
+    // One from each of three groups: wrong, and free - the lives only start
+    // once two groups are resolved.
+    const offered = ['Revolver', 'Navy', 'Bowline', 'Help!']
+    for (const clue of offered) fireEvent.click(tile(clue))
+
+    for (const clue of offered) {
+      expect(projectedTile(clue).hasAttribute('data-shake')).toBe(true)
+    }
+    // The rest of the wall is still perfectly good and looks it. 'Help!' is in
+    // the offer, so the group it came from is the case that matters: three of
+    // its four are untouched.
+    for (const clue of ['Let It Be', 'Rubber Soul', 'Cobalt', 'Reef', 'Windsor']) {
+      expect(projectedTile(clue).hasAttribute('data-shake')).toBe(false)
+    }
   })
 
   it('reaches the naming stage and scores a perfect wall as 10', () => {

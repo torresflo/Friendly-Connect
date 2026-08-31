@@ -120,18 +120,39 @@ button.tile:disabled {
   box-shadow: inset 0 0 0 1px var(--c-tile-border-selected);
 }
 
+/*
+ * A rejection, on the four tiles that were offered and nowhere else. The whole
+ * board recoiling said only that something was wrong; four tiles shaking
+ * against twelve that do not say which four - which is what the team has to
+ * take back to the wall before they pick again. The lift is so that a shaking
+ * tile passes over its neighbours' edges rather than under them.
+ */
 .tile[data-shake] {
   animation: shake 400ms ease-in-out;
   border-color: var(--c-tile-border-wrong);
+  z-index: 1;
 }
 
-/* Resolved rows lock into place, each in its own colour. */
+/*
+ * Resolved rows lock into place, each in its own colour.
+ *
+ * Where they come *from* is not drawn here: `useFlip` measures the tile before
+ * and after the grid reflows and animates it across, so the four tiles the team
+ * found travel to the top of the board and the loose ones close up behind them.
+ * All this adds is the arrival - a brightness settling out of the new colour,
+ * so the tile reads as clicking into its row at the end of the journey.
+ *
+ * Nothing in it touches `transform` or `translate`. `transform` is the shake's
+ * and the selected scale's; `translate` is the travel's. Three separate
+ * properties, so a tile can be doing all of it at once without anything being
+ * overwritten.
+ */
 .tile[data-solved] {
   cursor: default;
   color: var(--c-tile-solved-text);
   border-color: transparent;
   box-shadow: var(--shadow);
-  animation: lock var(--t-med) ease-out both;
+  animation: lock var(--t-slow) ease-out both;
 }
 
 .tile[data-solved='1'] {
@@ -166,12 +187,10 @@ button.tile:disabled {
 
 @keyframes lock {
   from {
-    transform: scale(1.06);
-    opacity: 0.4;
+    filter: brightness(1.4);
   }
   to {
-    transform: none;
-    opacity: 1;
+    filter: none;
   }
 }
 
