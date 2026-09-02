@@ -114,12 +114,22 @@ describe('joining', () => {
     expect(sentBodies()).toContainEqual({ t: 'hello' })
   })
 
-  it('stops trying once another phone has taken the team', async () => {
+  it('stops trying once this phone has reconnected somewhere else', async () => {
     await mountDevice()
     await act(async () => {
       fake.push({ v: PROTOCOL_VERSION, kind: 'error', reason: 'replaced' })
     })
-    expect(screen.getByText(/moved to another device/i)).toBeTruthy()
+    expect(screen.getByText(/reconnected elsewhere/i)).toBeTruthy()
+  })
+
+  it('stops trying, rather than retrying forever, when the team is full', async () => {
+    await mountDevice()
+    await act(async () => {
+      fake.push({ v: PROTOCOL_VERSION, kind: 'error', reason: 'full' })
+    })
+    // Nothing this phone does will change the answer, so it says what will.
+    expect(screen.getByText(/already has three phones/i)).toBeTruthy()
+    expect(screen.getByText(/ask a teammate to close theirs/i)).toBeTruthy()
   })
 
   it('waits, rather than failing, when the room is not open yet', async () => {

@@ -5,9 +5,10 @@ import type { Transport, TransportStatus } from '../transport'
  * to a real device with no socket and no server.
  *
  * It does exactly what the relay does and nothing more: route a `msg` frame by
- * its `to` field, and answer the two handshakes. It never looks inside `body`,
- * for the same reason the real relay does not - if this needed to understand
- * the game, the real one would too.
+ * its `to` field - to a whole team, or to the one device named by `addr` - and
+ * answer the two handshakes. It never looks inside `body`, for the same reason
+ * the real relay does not - if this needed to understand the game, the real one
+ * would too.
  *
  * The real relay's own behaviour is covered separately: `protocol.test.ts`
  * pins the field names it hard-codes against this module's types.
@@ -21,8 +22,14 @@ function makeSide() {
   return { frames, statuses }
 }
 
+/** Mirrors `MAX_DEVICES_PER_SLOT` in `server/relay.mjs`. */
+const MAX_DEVICES_PER_SLOT = 3
+
+type Seat = { side: ReturnType<typeof makeSide>; slot: 0 | 1; addr: string | null }
+
 export type Link = {
   host: Transport
+  /** Each call is another phone. Call it twice with 0 for two on team A. */
   device(slot: 0 | 1): Transport
   /** Brings up whichever transports have been created, in relay order. */
   connect(): void
@@ -31,7 +38,8 @@ export type Link = {
 
 export function linkedRelay(room = 'K7QX'): Link {
   const hostSide = makeSide()
-  const deviceSides = new Map<0 | 1, ReturnType<typeof makeSide>>()
+  const seats: Seat[] = []
+  let nextAddr = 1
   let hostReady = false
 
   const deliver = (side: ReturnType<typeof makeSide>, frame: unknown) => {
@@ -58,7 +66,7 @@ export function linkedRelay(room = 'K7QX'): Link {
   })
 
   const host = transportFor(hostSide, (raw) => {
-    const frame = raw as { kind?: string; to?: 'host' | 0 | 1; body?: unknown }
+    const frame = raw as { kind?: string; to?: 'host' | 0 | 1; addr?: string; body?: unknown }
     if (frame.kind === 'host-hello') {
       hostReady = true
       // A real relay always reports its interfaces; without one there is
@@ -73,27 +81,44 @@ export function linkedRelay(room = 'K7QX'): Link {
       return
     }
     if (frame.kind === 'msg' && frame.to !== 'host' && frame.to !== undefined) {
-      const target = deviceSides.get(frame.to)
-      if (target) deliver(target, { v: 1, kind: 'msg', from: 'host', body: frame.body })
+      const out = { v: 1, kind: 'msg', from: 'host', body: frame.body }
+      // `addr` narrows a team broadcast to one phone; without it, all of them.
+      for (const seat of seats) {
+        if (seat.addr === null || seat.slot !== frame.to) continue
+        if (frame.addr !== undefined && seat.addr !== frame.addr) continue
+        deliver(seat.side, out)
+      }
     }
   })
 
   const device = (slot: 0 | 1): Transport => {
-    const side = deviceSides.get(slot) ?? makeSide()
-    deviceSides.set(slot, side)
-    return transportFor(side, (raw) => {
+    const seat: Seat = { side: makeSide(), slot, addr: null }
+    seats.push(seat)
+    return transportFor(seat.side, (raw) => {
       const frame = raw as { kind?: string; to?: 'host' | 0 | 1; body?: unknown }
       if (frame.kind === 'device-hello') {
         if (!hostReady) {
-          deliver(side, { v: 1, kind: 'error', reason: 'no-room' })
+          deliver(seat.side, { v: 1, kind: 'error', reason: 'no-room' })
           return
         }
-        deliver(side, { v: 1, kind: 'welcome', role: 'device', room, slot })
-        deliver(hostSide, { v: 1, kind: 'joined', slot, deviceId: `device-${slot}` })
+        const taken = seats.filter((other) => other.addr !== null && other.slot === slot).length
+        if (taken >= MAX_DEVICES_PER_SLOT) {
+          deliver(seat.side, { v: 1, kind: 'error', reason: 'full' })
+          return
+        }
+        seat.addr = `d${nextAddr++}`
+        deliver(seat.side, { v: 1, kind: 'welcome', role: 'device', room, slot })
+        deliver(hostSide, {
+          v: 1,
+          kind: 'joined',
+          slot,
+          addr: seat.addr,
+          deviceId: seat.addr,
+        })
         return
       }
       if (frame.kind === 'msg' && frame.to === 'host') {
-        deliver(hostSide, { v: 1, kind: 'msg', from: slot, body: frame.body })
+        deliver(hostSide, { v: 1, kind: 'msg', from: slot, addr: seat.addr, body: frame.body })
       }
     })
   }
@@ -104,8 +129,8 @@ export function linkedRelay(room = 'K7QX'): Link {
     room,
     connect() {
       for (const listener of [...hostSide.statuses]) listener('open')
-      for (const side of deviceSides.values()) {
-        for (const listener of [...side.statuses]) listener('open')
+      for (const seat of seats) {
+        for (const listener of [...seat.side.statuses]) listener('open')
       }
     },
   }

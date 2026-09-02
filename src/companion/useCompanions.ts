@@ -6,6 +6,7 @@ import {
   parseServerFrame,
   PROTOCOL_VERSION,
   RELAY_PATH,
+  type Addr,
   type ClientFrame,
   type HostMessage,
   type Nic,
@@ -24,9 +25,18 @@ import { resolveIntent } from './intents'
  * touches no network - it does not "fail gracefully", it never tries. That is
  * what keeps `play.test.tsx` free of mocks and lets a host who does not want
  * phones never meet a certificate warning.
+ *
+ * A slot holds a *list* of devices, but snapshots are still sent to the slot
+ * and not to each of them: a team's phones all show the same screen, so the
+ * view is projected once and the relay does the duplicating. Only a rejection
+ * is addressed to one device, because only a rejection is about the tap rather
+ * than about the team.
  */
 
-export type DevicePresence = { deviceId: string; since: number }
+export type DevicePresence = { addr: Addr; deviceId: string; since: number }
+
+/** One entry per connected device, per team. Empty until phones arrive. */
+export type DeviceList = [DevicePresence[], DevicePresence[]]
 
 export type CompanionStatus = 'off' | 'connecting' | 'ready' | 'lost'
 
@@ -41,7 +51,7 @@ export type Companions = {
   /** The chosen join origin, or null while there is nothing to choose from. */
   origin: string | null
   setOrigin: (origin: string) => void
-  devices: [DevicePresence | null, DevicePresence | null]
+  devices: DeviceList
 }
 
 const ORIGIN_KEY = 'companion.origin'
@@ -90,10 +100,7 @@ export function useCompanions(
       return null
     }
   })
-  const [devices, setDevices] = useState<[DevicePresence | null, DevicePresence | null]>([
-    null,
-    null,
-  ])
+  const [devices, setDevices] = useState<DeviceList>(() => [[], []])
 
   /*
    * The socket callbacks must see the current match without the socket being
@@ -122,9 +129,10 @@ export function useCompanions(
     transportRef.current?.send(frame)
   }, [])
 
+  /** Without `addr` this reaches every phone on the team, which is the norm. */
   const sendTo = useCallback(
-    (slot: Slot, body: HostMessage) => {
-      send({ v: PROTOCOL_VERSION, kind: 'msg', to: slot, body })
+    (slot: Slot, body: HostMessage, addr?: Addr) => {
+      send({ v: PROTOCOL_VERSION, kind: 'msg', to: slot, ...(addr ? { addr } : {}), body })
     },
     [send],
   )
@@ -161,6 +169,9 @@ export function useCompanions(
       transportRef.current = transport
       // A reconnected device has no idea what we last sent it.
       lastSent.current = [null, null]
+      // The relay replays a `joined` for everyone still in the room when the
+      // host reclaims it, so presence has to start empty or it would double.
+      setDevices([[], []])
 
       helloTimer = setTimeout(() => {
         if (cancelled || welcomed) return
@@ -209,21 +220,24 @@ export function useCompanions(
           }
           case 'joined': {
             setDevices((current) => {
-              const next: [DevicePresence | null, DevicePresence | null] = [...current]
-              next[frame.slot] = { deviceId: frame.deviceId, since: Date.now() }
+              const next: DeviceList = [[...current[0]], [...current[1]]]
+              const seat = { addr: frame.addr, deviceId: frame.deviceId, since: Date.now() }
+              const at = next[frame.slot].findIndex((device) => device.addr === frame.addr)
+              if (at === -1) next[frame.slot].push(seat)
+              else next[frame.slot][at] = seat
               return next
             })
-            // A device that just arrived has nothing on screen yet.
+            // A device that just arrived has nothing on screen yet. Its
+            // teammates harmlessly receive the resend too.
             lastSent.current[frame.slot] = null
             return
           }
           case 'left': {
             setDevices((current) => {
-              const next: [DevicePresence | null, DevicePresence | null] = [...current]
-              next[frame.slot] = null
+              const next: DeviceList = [[...current[0]], [...current[1]]]
+              next[frame.slot] = next[frame.slot].filter((device) => device.addr !== frame.addr)
               return next
             })
-            lastSent.current[frame.slot] = null
             return
           }
           case 'msg': {
@@ -237,7 +251,13 @@ export function useCompanions(
             const outcome = resolveIntent(stateRef.current, frame.from, message)
             if (outcome.kind === 'dispatch') dispatchRef.current(outcome.action)
             else if (outcome.kind === 'reject') {
-              sendTo(frame.from, { t: 'reject', nonce: message.nonce, reason: outcome.reason })
+              // Back to the phone that tapped, and to nobody else: nonces are
+              // per-device, so a teammate's would not even match this one.
+              sendTo(
+                frame.from,
+                { t: 'reject', nonce: message.nonce, reason: outcome.reason },
+                frame.addr,
+              )
             }
             return
           }
@@ -275,7 +295,8 @@ export function useCompanions(
   useEffect(() => {
     if (status !== 'ready') return
     for (const slot of [0, 1] as const) {
-      if (!devices[slot]) continue
+      if (devices[slot].length === 0) continue
+      // Projected once for the team, however many phones are sitting on it.
       const view = deviceView(state, slot)
       const serialised = JSON.stringify(view)
       // The clock ticks once a second, so this genuinely changes at ~1Hz plus

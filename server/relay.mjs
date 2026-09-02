@@ -1,14 +1,18 @@
 import { WebSocketServer } from 'ws'
 
 /**
- * The companion relay: a dumb router between one host tab and up to two team
- * devices, grouped into a room.
+ * The companion relay: a dumb router between one host tab and up to three
+ * devices per team, grouped into a room.
  *
- * It reads exactly six fields - `v`, `kind`, `to`, `room`, `slot`, `deviceId` -
- * and NEVER looks inside `body`. It holds no game state: no scores, no phases,
- * no tiles. The host tab is the only place a match exists, and this file must
- * stay ignorant enough that a rule change in `src/engine/` can never require
- * editing it.
+ * It reads exactly seven fields - `v`, `kind`, `to`, `addr`, `room`, `slot`,
+ * `deviceId` - and NEVER looks inside `body`. It holds no game state: no
+ * scores, no phases, no tiles. The host tab is the only place a match exists,
+ * and this file must stay ignorant enough that a rule change in `src/engine/`
+ * can never require editing it.
+ *
+ * A team is an address, not a socket: a frame addressed to a slot goes to every
+ * device sitting on it. `addr` narrows that to one, and is assigned here rather
+ * than claimed by a phone, so no device can address another.
  *
  * It lives outside `src/` and stays untyped on purpose: it is dev tooling, not
  * part of the app bundle. `src/companion/__tests__/protocol.test.ts` asserts
@@ -23,6 +27,8 @@ const ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ'
 const CODE_LENGTH = 4
 const MAX_ROOMS = 8
 const MAX_PAYLOAD = 64 * 1024
+/** A table's worth of phones. Past this a team is told it is full. */
+const MAX_DEVICES_PER_SLOT = 3
 
 /** How long a room survives its host, so a reload does not strand the devices. */
 const REAP_AFTER_MS = 60_000
@@ -59,7 +65,13 @@ function fail(socket, reason) {
  * the socket too.
  */
 export function attachRelay(httpServer, { path = '/__companion', log } = {}) {
-  /** code -> { host, devices: Map<0|1, WebSocket>, reapAt: number|null } */
+  /**
+   * code -> { host, devices: Map<addr, WebSocket>, nextAddr, reapAt: number|null }
+   *
+   * One flat map for the room rather than one per team: a team's devices are a
+   * filter on `__slot` over at most six entries, which reads more plainly than
+   * a map of maps and gives addressing a single lookup.
+   */
   const rooms = new Map()
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_PAYLOAD })
 
@@ -85,12 +97,26 @@ export function attachRelay(httpServer, { path = '/__companion', log } = {}) {
     return code ? rooms.get(code) : undefined
   }
 
+  /** Every socket sitting on one team. At most `MAX_DEVICES_PER_SLOT` of them. */
+  function devicesOn(room, slot) {
+    const found = []
+    for (const device of room.devices.values()) {
+      if (device.__slot === slot) found.push(device)
+    }
+    return found
+  }
+
   function dropDevice(socket) {
     const room = roomOf(socket)
     if (!room || socket.__role !== 'device') return
-    if (room.devices.get(socket.__slot) !== socket) return
-    room.devices.delete(socket.__slot)
-    send(room.host, { v: PROTOCOL_VERSION, kind: 'left', slot: socket.__slot })
+    if (room.devices.get(socket.__addr) !== socket) return
+    room.devices.delete(socket.__addr)
+    send(room.host, {
+      v: PROTOCOL_VERSION,
+      kind: 'left',
+      slot: socket.__slot,
+      addr: socket.__addr,
+    })
   }
 
   function dropHost(socket) {
@@ -119,7 +145,7 @@ export function attachRelay(httpServer, { path = '/__companion', log } = {}) {
       if (rooms.size >= MAX_ROOMS) return fail(socket, 'full')
       code = code ?? makeCode(rooms)
       if (!code) return fail(socket, 'full')
-      room = { host: null, devices: new Map(), reapAt: null }
+      room = { host: null, devices: new Map(), nextAddr: 1, reapAt: null }
       rooms.set(code, room)
     }
 
@@ -137,11 +163,12 @@ export function attachRelay(httpServer, { path = '/__companion', log } = {}) {
     })
 
     // A reclaimed room may already have devices waiting on it.
-    for (const [slot, device] of room.devices) {
+    for (const [addr, device] of room.devices) {
       send(socket, {
         v: PROTOCOL_VERSION,
         kind: 'joined',
-        slot,
+        slot: device.__slot,
+        addr,
         deviceId: device.__deviceId ?? '',
       })
     }
@@ -153,20 +180,50 @@ export function attachRelay(httpServer, { path = '/__companion', log } = {}) {
     if (!room) return fail(socket, 'no-room')
     if (frame.slot !== 0 && frame.slot !== 1) return fail(socket, 'bad-frame')
 
-    // Re-scanning always wins. One device per team, and the newest is it -
-    // that is the whole of "re-scanning replaces the device", with no branch.
-    const previous = room.devices.get(frame.slot)
-    if (previous && previous !== socket) {
+    const deviceId = typeof frame.deviceId === 'string' ? frame.deviceId : ''
+
+    // Already seated. Say so again rather than counting this socket against the
+    // team's places and refusing it its own seat.
+    if (room.devices.get(socket.__addr) === socket && socket.__slot === frame.slot) {
+      return send(socket, {
+        v: PROTOCOL_VERSION,
+        kind: 'welcome',
+        role: 'device',
+        room: frame.room,
+        slot: frame.slot,
+      })
+    }
+
+    // A phone coming back reclaims its own seat rather than taking a second
+    // one: `deviceId` is stable per browser, so a reload whose old socket has
+    // not been noticed yet cannot eat the team's places. This is now the only
+    // thing "replaced" means.
+    for (const previous of devicesOn(room, frame.slot)) {
+      if (previous === socket || !deviceId || previous.__deviceId !== deviceId) continue
       fail(previous, 'replaced')
       previous.__room = null
       previous.close()
+      room.devices.delete(previous.__addr)
+      send(room.host, {
+        v: PROTOCOL_VERSION,
+        kind: 'left',
+        slot: previous.__slot,
+        addr: previous.__addr,
+      })
     }
 
+    if (devicesOn(room, frame.slot).length >= MAX_DEVICES_PER_SLOT) {
+      // Deliberately before any registration: a refused phone leaves no trace.
+      return fail(socket, 'full')
+    }
+
+    const addr = `d${room.nextAddr++}`
     socket.__room = frame.room
     socket.__role = 'device'
     socket.__slot = frame.slot
-    socket.__deviceId = typeof frame.deviceId === 'string' ? frame.deviceId : ''
-    room.devices.set(frame.slot, socket)
+    socket.__addr = addr
+    socket.__deviceId = deviceId
+    room.devices.set(addr, socket)
 
     send(socket, {
       v: PROTOCOL_VERSION,
@@ -179,28 +236,48 @@ export function attachRelay(httpServer, { path = '/__companion', log } = {}) {
       v: PROTOCOL_VERSION,
       kind: 'joined',
       slot: frame.slot,
-      deviceId: socket.__deviceId,
+      addr,
+      deviceId,
     })
-    note(`room ${frame.room} slot ${frame.slot} joined`)
+    note(`room ${frame.room} slot ${frame.slot} joined as ${addr}`)
   }
 
   function handleMessage(socket, frame) {
     const room = roomOf(socket)
     if (!room) return fail(socket, 'no-room')
 
-    const from = socket.__role === 'host' ? 'host' : socket.__slot
+    const host = socket.__role === 'host'
     // `body` is passed straight through by reference. Reading it would make
     // this file care about the rulebook, which is exactly what it must not do.
-    const out = { v: PROTOCOL_VERSION, kind: 'msg', from, body: frame.body }
+    // A device stamps its own `addr` so the host can answer it alone; `from`
+    // stays the slot, because what a phone did, its team did.
+    const out = host
+      ? { v: PROTOCOL_VERSION, kind: 'msg', from: 'host', body: frame.body }
+      : {
+          v: PROTOCOL_VERSION,
+          kind: 'msg',
+          from: socket.__slot,
+          addr: socket.__addr,
+          body: frame.body,
+        }
 
-    if (frame.to === 'host') send(room.host, out)
-    else if (frame.to === 0 || frame.to === 1) send(room.devices.get(frame.to), out)
-    else fail(socket, 'bad-frame')
+    if (frame.to === 'host') return send(room.host, out)
+    if (frame.to !== 0 && frame.to !== 1) return fail(socket, 'bad-frame')
+
+    if (typeof frame.addr === 'string') {
+      // One device. The slot has to agree, so a stale address cannot reach a
+      // phone that has since been replaced by the other team's.
+      const one = room.devices.get(frame.addr)
+      if (one && one.__slot === frame.to) send(one, out)
+      return
+    }
+    for (const device of devicesOn(room, frame.to)) send(device, out)
   }
 
   wss.on('connection', (socket) => {
     socket.__room = null
     socket.__role = null
+    socket.__addr = null
 
     socket.on('message', (raw) => {
       let frame

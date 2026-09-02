@@ -29,8 +29,10 @@ import styles from './DeviceApp.module.css'
 export type Connection =
   | { kind: 'connecting' }
   | { kind: 'open' }
-  /** Someone else scanned this team's code. Stop retrying; they own it now. */
+  /** This browser scanned again elsewhere and took its own seat back. */
   | { kind: 'replaced' }
+  /** The team is at its limit of phones. Stop retrying; nothing will change. */
+  | { kind: 'full' }
   | { kind: 'no-room' }
   | { kind: 'host-gone' }
   | { kind: 'bad-link' }
@@ -153,10 +155,16 @@ export function DeviceApp({
             setConnection({ kind: 'host-gone' })
             return
           case 'error':
+            // Both of these are settled: retrying would only ask the same
+            // question again and get the same answer.
             if (frame.reason === 'replaced') {
               done = true
               setView(null)
               setConnection({ kind: 'replaced' })
+            } else if (frame.reason === 'full') {
+              done = true
+              setView(null)
+              setConnection({ kind: 'full' })
             } else if (frame.reason === 'no-room') {
               setView(null)
               setConnection({ kind: 'no-room' })
@@ -251,8 +259,16 @@ function Body({
   if (connection.kind === 'replaced') {
     return (
       <Waiting
-        title="This team moved to another device"
-        detail="Another phone scanned this team's code. Scan again to take it back."
+        title="This phone reconnected elsewhere"
+        detail="Another tab on this phone took its place. Scan again to come back."
+      />
+    )
+  }
+  if (connection.kind === 'full') {
+    return (
+      <Waiting
+        title="This team already has three phones"
+        detail="Ask a teammate to close theirs, then scan again."
       />
     )
   }

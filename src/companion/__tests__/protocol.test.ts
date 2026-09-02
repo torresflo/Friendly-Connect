@@ -32,21 +32,31 @@ describe('server frames', () => {
   it('narrows a device welcome, a join, a leave and a routed message', () => {
     expect(parseServerFrame({ v: 1, kind: 'welcome', role: 'device', room: 'K7QX', slot: 1 }))
       .toEqual({ v: 1, kind: 'welcome', role: 'device', room: 'K7QX', slot: 1 })
-    expect(parseServerFrame({ v: 1, kind: 'joined', slot: 0, deviceId: 'abc' }))
-      .toEqual({ v: 1, kind: 'joined', slot: 0, deviceId: 'abc' })
-    expect(parseServerFrame({ v: 1, kind: 'left', slot: 1 }))
-      .toEqual({ v: 1, kind: 'left', slot: 1 })
-    expect(parseServerFrame({ v: 1, kind: 'msg', from: 0, body: { t: 'hello' } }))
-      .toEqual({ v: 1, kind: 'msg', from: 0, body: { t: 'hello' } })
+    expect(parseServerFrame({ v: 1, kind: 'joined', slot: 0, addr: 'd1', deviceId: 'abc' }))
+      .toEqual({ v: 1, kind: 'joined', slot: 0, addr: 'd1', deviceId: 'abc' })
+    expect(parseServerFrame({ v: 1, kind: 'left', slot: 1, addr: 'd2' }))
+      .toEqual({ v: 1, kind: 'left', slot: 1, addr: 'd2' })
+    expect(parseServerFrame({ v: 1, kind: 'msg', from: 0, addr: 'd1', body: { t: 'hello' } }))
+      .toEqual({ v: 1, kind: 'msg', from: 0, addr: 'd1', body: { t: 'hello' } })
+  })
+
+  it('leaves `addr` off a message from the host, who has no seat', () => {
+    expect(parseServerFrame({ v: 1, kind: 'msg', from: 'host', body: { t: 'bye' } }))
+      .toEqual({ v: 1, kind: 'msg', from: 'host', body: { t: 'bye' } })
   })
 
   it('rejects a wrong version, an unknown kind and an impossible slot', () => {
     expect(parseServerFrame({ v: 99, kind: 'host-gone' })).toBeNull()
     expect(parseServerFrame({ v: 1, kind: 'nope' })).toBeNull()
-    expect(parseServerFrame({ v: 1, kind: 'left', slot: 7 })).toBeNull()
+    expect(parseServerFrame({ v: 1, kind: 'left', slot: 7, addr: 'd1' })).toBeNull()
     expect(parseServerFrame({ v: 1, kind: 'error', reason: 'made-up' })).toBeNull()
     expect(parseServerFrame(null)).toBeNull()
     expect(parseServerFrame('a string')).toBeNull()
+  })
+
+  it('rejects presence without an address, which could never be taken back', () => {
+    expect(parseServerFrame({ v: 1, kind: 'joined', slot: 0, deviceId: 'abc' })).toBeNull()
+    expect(parseServerFrame({ v: 1, kind: 'left', slot: 0 })).toBeNull()
   })
 })
 
@@ -135,6 +145,17 @@ describe('the contract with server/relay.mjs', () => {
     for (const reason of emitted) {
       expect(parseServerFrame({ v: 1, kind: 'error', reason })).not.toBeNull()
     }
+  })
+
+  it('routes by the same device address this module sends', () => {
+    // A team is a broadcast; `addr` is how one phone of it is named.
+    expect(relay).toContain('frame.addr')
+    expect(relay).toContain('socket.__addr')
+    expect(relay).toContain('addr,')
+  })
+
+  it('caps a team at the number the host panel promises', () => {
+    expect(relay).toContain('const MAX_DEVICES_PER_SLOT = 3')
   })
 
   it('never reads inside the opaque body', () => {

@@ -4,7 +4,7 @@ import type { DeviceView } from './view'
  * The wire format, in two layers.
  *
  * The *envelope* (`ClientFrame` / `ServerFrame`) is what `server/relay.mjs`
- * reads: `v`, `kind`, `to`, `room`, `slot`, `deviceId`. The *body*
+ * reads: `v`, `kind`, `to`, `addr`, `room`, `slot`, `deviceId`. The *body*
  * (`HostMessage` / `DeviceMessage`) is opaque to the relay, which passes it
  * through by reference and never looks inside.
  *
@@ -22,8 +22,20 @@ export const PROTOCOL_VERSION = 1
 /** The relay's path. Distinct from Vite's HMR socket, which shares the port. */
 export const RELAY_PATH = '/__companion'
 
-/** A team's seat. There are exactly two, and the QR code carries which. */
+/**
+ * A team's seat. There are exactly two, and the QR code carries which.
+ *
+ * It addresses the *team*, not a phone: several devices may sit on one slot and
+ * a frame sent to it reaches all of them. `Addr` is how a single one is named.
+ */
 export type Slot = 0 | 1
+
+/**
+ * One device's address within a room, assigned by the relay (`d1`, `d2`, ...)
+ * and never reused. Assigned rather than claimed: a phone's own `deviceId`
+ * would let it name - and so answer for - a teammate.
+ */
+export type Addr = string
 
 export type Nic = { name: string; address: string }
 
@@ -46,10 +58,18 @@ export type RejectReason =
 /* ------------------------------------------------------------- the body */
 
 export type HostMessage =
-  /** A full snapshot. `rev` is monotonic per device; drop anything older. */
+  /**
+   * A full snapshot. `rev` is monotonic per *team* - a team's phones all show
+   * the same screen, so one frame is sent to the slot and the relay duplicates
+   * it. Every socket still sees the revisions in order; drop anything older.
+   */
   | { t: 'state'; rev: number; view: DeviceView }
-  /** Answers exactly one intent, by nonce. There is no ack for success - a
-   *  successful intent is visible in the next snapshot. */
+  /**
+   * Answers exactly one intent, by nonce, and is the one thing sent to a single
+   * device rather than to a team: a mistap should not flash red on a
+   * teammate's phone. There is no ack for success - a successful intent is
+   * visible in the next snapshot.
+   */
   | { t: 'reject'; nonce: number; reason: RejectReason }
   /** The host left play mode. */
   | { t: 'bye' }
@@ -69,17 +89,19 @@ export type ClientFrame =
   | { v: 1; kind: 'device-hello'; room: string; slot: Slot; deviceId: string }
   /**
    * `room` is deliberately absent: it comes from the socket's registration, so
-   * a frame cannot address a room the sender never joined.
+   * a frame cannot address a room the sender never joined. `addr` narrows a
+   * team broadcast to one of its devices, and is ignored on `to: 'host'`.
    */
-  | { v: 1; kind: 'msg'; to: 'host' | Slot; body: HostMessage | DeviceMessage }
+  | { v: 1; kind: 'msg'; to: 'host' | Slot; addr?: Addr; body: HostMessage | DeviceMessage }
 
 export type ServerFrame =
   | { v: 1; kind: 'welcome'; role: 'host'; room: string; nics: Nic[] }
   | { v: 1; kind: 'welcome'; role: 'device'; room: string; slot: Slot }
-  | { v: 1; kind: 'joined'; slot: Slot; deviceId: string }
-  | { v: 1; kind: 'left'; slot: Slot }
+  | { v: 1; kind: 'joined'; slot: Slot; addr: Addr; deviceId: string }
+  | { v: 1; kind: 'left'; slot: Slot; addr: Addr }
   | { v: 1; kind: 'host-gone' }
-  | { v: 1; kind: 'msg'; from: 'host' | Slot; body: unknown }
+  /** `addr` is the device that sent it, and is absent from the host. */
+  | { v: 1; kind: 'msg'; from: 'host' | Slot; addr?: Addr; body: unknown }
   | { v: 1; kind: 'error'; reason: ErrorReason }
 
 /* ----------------------------------------------------------- the parsers */
@@ -114,22 +136,30 @@ export function parseServerFrame(raw: unknown): ServerFrame | null {
       return null
     }
     case 'joined':
-      if (!isSlot(raw.slot)) return null
+      // Presence is keyed by `addr`, so one without it could never be removed.
+      if (!isSlot(raw.slot) || typeof raw.addr !== 'string') return null
       return {
         v: 1,
         kind: 'joined',
         slot: raw.slot,
+        addr: raw.addr,
         deviceId: typeof raw.deviceId === 'string' ? raw.deviceId : '',
       }
     case 'left':
-      if (!isSlot(raw.slot)) return null
-      return { v: 1, kind: 'left', slot: raw.slot }
+      if (!isSlot(raw.slot) || typeof raw.addr !== 'string') return null
+      return { v: 1, kind: 'left', slot: raw.slot, addr: raw.addr }
     case 'host-gone':
       return { v: 1, kind: 'host-gone' }
     case 'msg': {
       const from = raw.from === 'host' ? 'host' : isSlot(raw.from) ? raw.from : null
       if (from === null) return null
-      return { v: 1, kind: 'msg', from, body: raw.body }
+      return {
+        v: 1,
+        kind: 'msg',
+        from,
+        ...(typeof raw.addr === 'string' ? { addr: raw.addr } : {}),
+        body: raw.body,
+      }
     }
     case 'error': {
       const reasons: ErrorReason[] = ['no-room', 'replaced', 'bad-frame', 'version', 'full']

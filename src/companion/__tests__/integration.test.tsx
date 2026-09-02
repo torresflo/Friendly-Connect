@@ -57,7 +57,10 @@ function scoped(container: HTMLElement): Screen {
   return Object.assign(within(container), { root: container })
 }
 
-/** Brings up a host with phones connected for the given slots. */
+/**
+ * Brings up a host with a phone per entry, on the slot named. Repeat a slot for
+ * a team with several phones: `pairUp([0, 0])` sits two on team A.
+ */
 async function pairUp(slots: (0 | 1)[]) {
   const link = linkedRelay()
 
@@ -110,17 +113,37 @@ async function toFirstClue(host: Screen) {
 }
 
 describe('a phone joining', () => {
-  it('offers a QR code per team, and swaps it for a plate once one arrives', async () => {
+  it('keeps both codes up once a phone arrives, so a teammate can follow it', async () => {
     const { host } = await pairUp([0])
 
-    // Team A is on a phone now; team B is still waiting to be scanned.
-    expect(host.getByText(/phone connected/i)).toBeTruthy()
-    expect(host.getAllByRole('img', { name: /join code for/i })).toHaveLength(1)
+    // The code is how the second and third phone join, so it outlives the first.
+    expect(host.getAllByRole('img', { name: /join code for/i })).toHaveLength(2)
+    expect(host.getByText('1 phone connected')).toBeTruthy()
+    expect(host.getByText('No phones yet')).toBeTruthy()
+  })
+
+  it('counts a team’s phones, and says when it will take no more', async () => {
+    const { host } = await pairUp([0, 0])
+    expect(host.getByText('2 phones connected')).toBeTruthy()
+
+    const { host: full } = await pairUp([1, 1, 1])
+    expect(full.getByText('3 phones connected — full')).toBeTruthy()
+  })
+
+  it('turns a fourth phone away rather than pushing a teammate off', async () => {
+    const { phones } = await pairUp([0, 0, 0, 0])
+
+    expect(phones[3]!.getByText(/already has three phones/i)).toBeTruthy()
+    // And the three who were there are untouched.
+    for (const phone of phones.slice(0, 3)) {
+      expect(phone.queryByText(/already has three phones/i)).toBeNull()
+    }
   })
 
   it('shows a code for each team when nobody has joined', async () => {
     const { host } = await pairUp([])
     expect(host.getAllByRole('img', { name: /join code for/i })).toHaveLength(2)
+    expect(host.getAllByText('No phones yet')).toHaveLength(2)
     // And the room code, for anyone whose camera will not cooperate.
     expect(host.getByText('K7QX')).toBeTruthy()
   })
@@ -163,6 +186,41 @@ describe('buzzing from the phone', () => {
     expect(phones[1]!.getByRole('button', { name: 'Buzz' }).getAttribute('data-state'))
       .toBe('rejected')
     expect(host.queryByRole('button', { name: /Correct \(\+/i })).toBeNull()
+  })
+
+  it('arms every phone on the team, and any of them can be the one to buzz', async () => {
+    const { host, phones } = await pairUp([0, 0])
+    await toFirstClue(host)
+
+    // One projection, sent to the team - both phones are looking at it.
+    for (const phone of phones) {
+      expect(phone.getByRole('button', { name: 'Buzz' }).getAttribute('data-state')).toBe('armed')
+    }
+
+    // The second teammate is as able to buzz as the first.
+    fireEvent.pointerDown(phones[1]!.getByRole('button', { name: 'Buzz' }))
+    await flush()
+
+    expect(host.getByRole('button', { name: /Correct \(\+/i })).toBeTruthy()
+    for (const phone of phones) {
+      expect(phone.getByRole('button', { name: 'Buzz' }).textContent).toMatch(/buzzed in/i)
+    }
+  })
+
+  it('flashes a refusal on the phone that tapped and on no teammate’s', async () => {
+    const { host, phones } = await pairUp([1, 1])
+    await toFirstClue(host)
+
+    // It is team A's question, so either of team B's phones is refused.
+    fireEvent.pointerDown(phones[0]!.getByRole('button', { name: 'Buzz' }))
+    await flush()
+
+    expect(phones[0]!.getByRole('button', { name: 'Buzz' }).getAttribute('data-state'))
+      .toBe('rejected')
+    // A teammate's mistap is not this phone's business - and its nonce would
+    // not have matched anyway, which is exactly the bug addressing prevents.
+    expect(phones[1]!.getByRole('button', { name: 'Buzz' }).getAttribute('data-state'))
+      .toBe('dead')
   })
 
   it('scores through the host, who is still the only judge', async () => {
@@ -228,6 +286,25 @@ describe('the wall on the phone', () => {
         .getAllByRole('button')
         .filter((b: HTMLElement) => b.getAttribute('data-selected') !== null),
     ).toHaveLength(1)
+  })
+
+  it('shows one selection on every phone of the team solving it', async () => {
+    const { host, phones } = await pairUp([0, 0])
+    fireEvent.click(host.getByRole('button', { name: /start the match/i }))
+    await flush()
+    await reachWall(host)
+
+    // A tap on one teammate's phone is the team's, so it lands on both.
+    const first = tilesOn(phones[0]!)[0]!
+    const text = first.textContent
+    fireEvent.pointerDown(first)
+    await flush()
+
+    for (const phone of phones) {
+      const selected = tilesOn(phone).filter((tile) => tile.getAttribute('data-selected') !== null)
+      expect(selected).toHaveLength(1)
+      expect(selected[0]!.textContent).toBe(text)
+    }
   })
 
   it('gives the other team a spectator screen with nothing to touch', async () => {

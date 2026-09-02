@@ -93,18 +93,20 @@
   display: block;
 }
 
+/*
+ * A line above the code rather than a plate in place of it: the code has to
+ * stay up for the second and third phone, so the count sits beside it.
+ */
 .connected {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--qr-size);
-  height: var(--qr-size);
   margin: 0;
-  border-radius: var(--radius-sm);
-  background: var(--c-tint-good);
-  color: var(--c-good);
   font-family: var(--font-display);
+  font-size: 0.85rem;
+  color: var(--c-text-faint);
   text-align: center;
+}
+
+.connected[data-on] {
+  color: var(--c-good);
 }
 
 .url {

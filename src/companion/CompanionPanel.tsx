@@ -4,12 +4,19 @@ import { QrCode } from './QrCode'
 import type { Companions } from './useCompanions'
 import styles from './CompanionPanel.module.css'
 
+/** What `server/relay.mjs` will let onto one team. Shown, not enforced, here. */
+const MAX_DEVICES_PER_TEAM = 3
+
 /**
  * The host's side of connecting phones: a button, then two QR codes.
  *
  * Nothing here runs until the host presses "Connect team devices". A match
  * hosted without phones opens no socket at all, which is what keeps this
  * feature genuinely optional rather than merely well-behaved.
+ *
+ * A code stays up for the whole of setup rather than being swapped for a plate
+ * once a phone arrives - it is how the second and third teammate join, so it
+ * has to outlive the first.
  */
 export function CompanionPanel({
   companions,
@@ -54,7 +61,8 @@ export function CompanionPanel({
         <div>
           <h2 className={styles.title}>Team devices</h2>
           <p className="faint">
-            Each team scans their own code. Re-scanning moves a team to a different phone.
+            Each team scans their own code, on up to {MAX_DEVICES_PER_TEAM} phones. Re-scanning on
+            the same phone takes its place back.
           </p>
         </div>
         <button type="button" className="btn btn--ghost" onClick={companions.stop}>
@@ -74,7 +82,7 @@ export function CompanionPanel({
             key={slot}
             slot={slot}
             name={teamNames[slot] || `Team ${slot === 0 ? 'A' : 'B'}`}
-            connected={devices[slot] !== null}
+            count={devices[slot].length}
             url={room && origin ? joinUrl(origin, room, slot) : null}
           />
         ))}
@@ -111,30 +119,26 @@ export function CompanionPanel({
 function TeamSlot({
   slot,
   name,
-  connected,
+  count,
   url,
 }: {
   slot: TeamIndex
   name: string
-  connected: boolean
+  count: number
   url: string | null
 }) {
   return (
     <div className={styles.team} data-side={slot === 0 ? 'a' : 'b'}>
       <div className={styles.teamHead}>
-        <span
-          className={styles.dot}
-          data-on={connected || undefined}
-          aria-hidden="true"
-        />
+        <span className={styles.dot} data-on={count > 0 || undefined} aria-hidden="true" />
         <span className={styles.teamName}>{name}</span>
       </div>
 
-      {connected ? (
-        <p className={styles.connected} role="status">
-          Phone connected
-        </p>
-      ) : url ? (
+      <p className={styles.connected} role="status" data-on={count > 0 || undefined}>
+        {phoneCount(count)}
+      </p>
+
+      {url ? (
         <QrCode className={styles.qr} value={url} title={`Join code for ${name}`} />
       ) : (
         <p className="faint">Waiting for a room…</p>
@@ -144,4 +148,10 @@ function TeamSlot({
       {url && <p className={styles.url}>{url}</p>}
     </div>
   )
+}
+
+function phoneCount(count: number): string {
+  if (count === 0) return 'No phones yet'
+  const phones = count === 1 ? '1 phone connected' : `${count} phones connected`
+  return count >= MAX_DEVICES_PER_TEAM ? `${phones} — full` : phones
 }
