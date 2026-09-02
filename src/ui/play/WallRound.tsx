@@ -10,6 +10,7 @@ import {
 } from '@/engine/machine/wall'
 import { WALL_LIVES } from '@/engine/scoring'
 import type { WallGroup } from '@/engine/schema'
+import { FitText } from '../components/FitText'
 import { GlyphTile } from '../components/Glyph'
 import type { RoundProps } from './RoundProps'
 import { useFlip } from './useFlip'
@@ -21,6 +22,13 @@ import styles from './WallRound.module.css'
  * all sixteen together, which is also when the clock starts. The grid then
  * reflows as groups are resolved - solved rows lock to the top in their own
  * colour, the rest stay loose below.
+ *
+ * A tile is a fixed box, the size of every other tile - sixteen of them are
+ * one grid and a row that grew to fit a long clue would say something about
+ * that clue. So the clue is fitted to the tile instead, by the same measuring
+ * a clue card uses, and a clue written over several lines keeps its breaks and
+ * simply comes out smaller. A revealed connection takes its line from the same
+ * box, so the tile refits as it arrives.
  *
  * A wall the team does not finish stops where they left it. The host can then
  * put the groups they never found up on the board - the wall comes out, still
@@ -187,7 +195,9 @@ export function WallRound({ state, sound }: RoundProps) {
                 className={styles.tile}
                 data-solved={row + 1}
               >
-                <span>{tile?.text}</span>
+                <span className={styles.tileText}>
+                  <FitText text={tile?.text ?? ''} />
+                </span>
                 {entry && connectionRevealed(wall, solved.groupId) && (
                   <span className={styles.connection}>{entry.group.connection}</span>
                 )}
@@ -204,7 +214,9 @@ export function WallRound({ state, sound }: RoundProps) {
             data-selected={wall.selected.includes(tile.id) || undefined}
             data-shake={rejected.includes(tile.id) || undefined}
           >
-            <span>{tile.text}</span>
+            <span className={styles.tileText}>
+              <FitText text={tile.text} />
+            </span>
           </div>
         ))}
       </div>

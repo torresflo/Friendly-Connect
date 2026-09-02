@@ -130,11 +130,21 @@
 
 /* The note grows to fit what is typed into it - the height is set in
    NotesField, so there is nothing to drag and nothing to scroll. */
-.notesInput {
-  min-height: 3.5rem;
+/*
+ * Every multi-line field in the editor - a note, a clue, a wall tile's clue.
+ * It grows to fit in `GrowingTextarea.tsx` rather than scrolling, so the
+ * scrollbar is off and the drag handle with it: the height is the text's, and
+ * a handle would only fight the effect that sets it.
+ */
+.growing {
   line-height: 1.4;
   resize: none;
   overflow: hidden;
+}
+
+/* A note opens on two lines whatever is in it - it is a list being started. */
+.notesInput {
+  min-height: 3.5rem;
 }
 
 .notesHint {
@@ -213,6 +223,8 @@
   font-size: 0.7rem;
   line-height: 1.15;
   text-align: center;
+  /* The tile keeps the clue's own line breaks, as the board will. */
+  white-space: pre-line;
   overflow: hidden;
 }
 

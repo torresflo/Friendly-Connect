@@ -158,11 +158,15 @@ function tile(clue: string) {
   return host.getByRole('button', { name: clue })
 }
 
-/** A wall tile on the projected board: the cell, not the word inside it. */
+/**
+ * A wall tile on the projected board: the cell, not the word inside it. The
+ * clue is fitted to the tile rather than sized, so it sits in a measuring box
+ * of its own - which puts the tile two steps up from the text.
+ */
 function projectedTile(clue: string): HTMLElement {
-  const word = player.getByText(clue).parentElement
-  if (!word) throw new Error(`no tile on the board for ${clue}`)
-  return word
+  const tile = player.getByText(clue).parentElement?.parentElement
+  if (!tile) throw new Error(`no tile on the board for ${clue}`)
+  return tile
 }
 
 /** The board cell an element sits in: the timer slot's card plus its card. */

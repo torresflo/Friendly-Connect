@@ -139,6 +139,9 @@
   flex: 1;
   min-width: 0;
   font-size: 1.05rem;
+  /* The clue as it is written, and so as the room is reading it - a clue set
+     out over two lines is two lines here too. */
+  white-space: pre-line;
 }
 
 .vowelsBoard {
@@ -234,11 +237,17 @@
   gap: 0.35rem;
 }
 
+/*
+ * The host's copy of a tile. It grows rather than fitting its text: this grid
+ * is pressed, not projected, and a host reading a long clue is better served
+ * by a taller tile than by smaller words.
+ */
 .wallTile {
   display: grid;
   place-items: center;
   min-height: 3.25rem;
   padding: 0.35rem;
+  white-space: pre-line;
   border: 1px solid var(--c-btn-border);
   border-radius: var(--radius-sm);
   background: var(--c-btn-bg);

@@ -72,14 +72,22 @@
   margin-inline: auto;
 }
 
+/*
+ * Every tile is the same box, --wall-tile-h tall, and it clips. Sixteen of
+ * them are one grid: a tile that stretched to hold a long clue would make its
+ * whole row taller and tell the team something about the clues in it. The clue
+ * is fitted to the tile instead - `FitText`, on the box below - so a long one,
+ * or one written over several lines, comes out smaller rather than wider.
+ */
 .tile {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.2rem;
-  min-height: var(--wall-tile-h);
+  height: var(--wall-tile-h);
   padding: 0.5rem 0.6rem;
+  overflow: hidden;
   border: 1px solid var(--c-tile-border);
   border-radius: var(--radius-sm);
   background: var(--c-tile-bg);
@@ -169,6 +177,24 @@ button.tile:disabled {
 
 .tile[data-solved='4'] {
   background: var(--c-wall-4);
+}
+
+/*
+ * The box the clue is measured against: whatever the tile has left once a
+ * revealed connection has taken its line. `width: 100%` because the tile
+ * centres its children, and a box that sized itself to its own text would be
+ * measuring the answer against the question.
+ *
+ * `pre-line` keeps the writer's newlines and collapses nothing else, the same
+ * as a clue card - a tile set out over two lines was set out that way.
+ */
+.tileText {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  white-space: pre-line;
 }
 
 .connection {

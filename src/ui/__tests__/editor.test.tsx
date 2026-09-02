@@ -165,6 +165,30 @@ describe('the editor', () => {
   })
 
   /*
+   * A clue is not always one line. A couplet, a lyric, a date under a name -
+   * the breaks are part of what the room reads, and the board keeps them, so
+   * the field they are written in has to hold them in the first place.
+   */
+  it('takes a clue of several lines, in rounds 1, 2 and on the wall', () => {
+    const clue = 'Roses are red\nViolets are blue'
+
+    render(<Editor initialGame={createEmptyGame()} onExit={() => {}} />)
+
+    for (const [section, placeholder] of [
+      [/^Connections/, 'The hardest clue first'],
+      [/^Sequences/, 'The hardest clue first'],
+      [/^Connecting Wall/, 'Clue 1'],
+    ] as const) {
+      fireEvent.click(screen.getByRole('button', { name: section }))
+      const field = screen.getAllByPlaceholderText(placeholder)[0]!
+      expect(field.tagName).toBe('TEXTAREA')
+
+      fireEvent.change(field, { target: { value: clue } })
+      expect((field as HTMLTextAreaElement).value).toBe(clue)
+    }
+  })
+
+  /*
    * The kind belongs to the question, so the card asks for it once and every
    * clue on it follows. There is nothing per clue to get out of step.
    */

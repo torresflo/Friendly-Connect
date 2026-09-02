@@ -1,4 +1,5 @@
 import type { Clue } from '@/engine/schema'
+import { GrowingTextarea } from './GrowingTextarea'
 import styles from './edit.module.css'
 
 /**
@@ -13,6 +14,11 @@ import styles from './edit.module.css'
  * A picture or a sound also gets a caption: the line the board lays over it
  * when the answer goes up, naming the thing the room was being asked to
  * recognise. Words need none - a word clue is already read.
+ *
+ * A caption stays one line - it is a name, and the board lays it over a clue
+ * card that is already full. The clue itself does not: it is what the room
+ * reads, and it is written here the way it will be read there, newlines
+ * included.
  */
 
 const MAX_EMBED_BYTES = 2_000_000
@@ -61,13 +67,17 @@ export function ClueInput({
         <label>{label}</label>
       </div>
 
+      {/* Several lines if the clue wants them: the board keeps the breaks
+          exactly where they are written and sets the clue smaller to make
+          room, so a couplet or a date under a name is a clue like any other.
+          The box grows to fit rather than scrolling, because a clue is only
+          worth checking if the writer can see all of it. */}
       {clue.kind === 'text' && (
-        <input
-          className="input"
+        <GrowingTextarea
           value={clue.text}
           placeholder={placeholder}
-          aria-label={label}
-          onChange={(event) => onChange({ kind: 'text', text: event.target.value })}
+          label={label}
+          onChange={(text) => onChange({ kind: 'text', text })}
         />
       )}
 

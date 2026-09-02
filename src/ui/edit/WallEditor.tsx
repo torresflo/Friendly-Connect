@@ -2,6 +2,7 @@ import { randomSeed } from '@/engine/rng'
 import { buildTiles } from '@/engine/machine/wall'
 import type { GameFile } from '@/engine/schema'
 import type { UpdateFn } from '../routes/Editor'
+import { GrowingTextarea } from './GrowingTextarea'
 import { NotesField } from './NotesField'
 import styles from './edit.module.css'
 
@@ -77,17 +78,21 @@ export function WallEditor({ game, update }: { game: GameFile; update: UpdateFn 
                     }
                   />
 
+                  {/* A tile takes its clue over several lines if it is
+                      written that way - the board keeps the breaks and sets
+                      the tile smaller to hold them - so these grow to fit
+                      rather than scrolling one line sideways. */}
                   <div className={styles.clueRow}>
                     {group.clues.map((clue, clueIndex) => (
-                      <input
+                      <GrowingTextarea
                         key={clueIndex}
-                        className="input"
                         value={clue}
                         placeholder={`Clue ${clueIndex + 1}`}
-                        onChange={(event) =>
+                        label={`Clue ${clueIndex + 1}`}
+                        onChange={(next) =>
                           update((draft) => {
                             const target = draft.rounds.walls[wallIndex]?.groups[groupIndex]
-                            if (target) target.clues[clueIndex] = event.target.value
+                            if (target) target.clues[clueIndex] = next
                           })
                         }
                       />

@@ -93,8 +93,15 @@
 
 /*
  * --fs-clue is the *ceiling* here, not the size: what a clue gets if it fits,
- * and where `ClueText` in ClueCard.tsx starts measuring down from when it does
- * not. How far down it may go is --clue-fit-min. Both are in tokens.css.
+ * and where `FitText` starts measuring down from when it does not. How far
+ * down it may go is --clue-fit-min. Both are in tokens.css.
+ *
+ * `pre-line` is what makes a clue written over several lines arrive as several
+ * lines: the newlines the editor was given are the writer's, and a clue set
+ * out as a list or a couplet is being read that way on purpose. Only the
+ * newlines survive - runs of spaces still collapse, so an accidental double
+ * space is not a hole in the middle of a clue. The breaks are kept and *then*
+ * fitted, which is why a taller clue simply comes out smaller.
  *
  * Nothing below breaks a word. A clue is one piece of text, so a word too wide
  * for the card is a reason to set the clue smaller, never to hyphenate it or
@@ -106,6 +113,7 @@
   font-size: var(--fs-clue);
   font-weight: 500;
   line-height: 1.15;
+  white-space: pre-line;
   text-wrap: balance;
 }
 

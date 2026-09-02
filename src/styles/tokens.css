@@ -294,9 +294,11 @@
    * ...but a clue card is a fixed box that clips what will not fit, so for
    * clue text --fs-clue is the *ceiling*: what a clue that fits is set at, and
    * what a clue that does not is measured down from until it does. This is how
-   * far down that may go, as a share of --fs-clue - the point past which a
+   * far down that may go, as a share of the ceiling - the point past which a
    * clue is too long for the board and wants shortening rather than shrinking.
-   * The measuring is `ClueText` in ui/components/ClueCard.tsx.
+   * The measuring is `FitText` in ui/components/FitText.tsx, which fits a wall
+   * tile to --fs-tile the same way, and a clue written over several lines is
+   * simply a taller piece of text for it to find room for.
    */
   --clue-fit-min: 0.4;
   /*

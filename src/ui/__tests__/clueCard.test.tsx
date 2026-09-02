@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, within } from '@testing-library/react'
 import { AUDIO_CLUE_IMAGE } from '@/assets/manifest'
-import { ClueCard, fitFontSize } from '../components/ClueCard'
+import { ClueCard } from '../components/ClueCard'
+import { fitFontSize } from '../components/FitText'
 
 /**
  * A clue card is a fixed box that clips, so how a clue is *sized* is part of
@@ -157,6 +158,19 @@ describe('ClueCard', () => {
     cleanup()
     const explained = render(<ClueCard clue={clue} state="shown" stagger={0} explain />)
     expect(within(explained.container).getByText('The Blue Danube')).toBeDefined()
+  })
+
+  /*
+   * A clue is written to be read, so the lines it was written in are part of
+   * it: the card keeps them rather than reflowing the clue into a paragraph,
+   * and the fit deals with the extra height. `pre-line` is what draws them, so
+   * what this can check is that the newlines are still in the text - the CSS
+   * cannot break what is not there.
+   */
+  it('keeps a clue written over several lines in the lines it was written in', () => {
+    const clue = 'Roses are red\nViolets are blue'
+    const view = render(<ClueCard clue={{ kind: 'text', text: clue }} state="shown" stagger={0} />)
+    expect(view.container.textContent).toBe(clue)
   })
 
   /* With no layout to measure, the fitter has to leave the stylesheet's size

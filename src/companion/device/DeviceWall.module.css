@@ -59,6 +59,9 @@
   font-size: var(--device-tile-fs);
   line-height: 1.15;
   overflow: hidden;
+  /* A clue written over several lines arrives as several lines here too - it
+     is the same tile the board is showing. */
+  white-space: pre-line;
   word-break: break-word;
   transition: background var(--t-fast), transform var(--t-fast);
 }
