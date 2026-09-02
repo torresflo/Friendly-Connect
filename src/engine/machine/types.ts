@@ -98,12 +98,17 @@ export type ClueSetState = {
    * words question sets it exactly the same way and the board simply has
    * nothing to play, which keeps clue kinds out of the rulebook entirely.
    *
-   * `playing` goes false when the host cuts a track short, and the index stays
-   * behind, because the pass replays the clues in order and has to know how far
-   * it has got. Null is a question with no clue live at all - before the first
-   * reveal, at the buzz, and once the answer is up.
+   * `playing` is false only on the pass's cursor: the index the active team
+   * reached, sounding nothing, kept because the pass replays in order and has
+   * to know how far it has got. Null is a question with no clue live at all -
+   * before the first reveal, at the buzz, and as the answer goes up.
+   *
+   * `press` counts the times a clue has been started this question, and exists
+   * because the answer can be asked for the same clue twice running: without
+   * it the second ask would be the state the board is already in, and a track
+   * that had played to its end would have no way of playing again.
    */
-  audio: { index: number; playing: boolean } | null
+  audio: { index: number; playing: boolean; press: number } | null
 }
 
 /* ------------------------------------------------------ round 3: the wall */
@@ -296,15 +301,23 @@ export type MatchAction =
   | { type: 'WRONG' }
   | { type: 'NEXT_QUESTION' }
   /*
-   * Playing a music clue again, which only the pass needs: revealing a clue
-   * sounds it, and up to the buzz that is the only way one is ever heard. Once
-   * the question is handed on the whole board is already up, so there is
-   * nothing left to reveal and the host walks the opposition through the clues
-   * one press at a time - stopping each where they judge it has been heard.
+   * Sounding a music clue with no reveal behind it, which the two stages after
+   * the buzz need: the whole board is up by then, so there is nothing left to
+   * reveal and a clue can only be asked for by name. Nothing cuts a clue but
+   * another clue - a track runs to its end unless the host moves on.
+   *
+   * `index` counts the cards of the finished board, so on Sequences the last
+   * of them is the fourth the team had to name. Which of them may be asked for
+   * is the stage's business: the pass has heard some of them already and must
+   * never hear the fourth, the answer may play any of them, in any order.
    */
-  /** Sounds the next clue of the question. */
-  | { type: 'PLAY_CLUE_AUDIO' }
-  /** Cuts the clue that is sounding, so the host decides how much is heard. */
+  | { type: 'PLAY_CLUE_AUDIO'; index: number }
+  /**
+   * Silence, which only the answer stage has. While the question is being
+   * played a track is stopped by the next thing happening and by nothing else;
+   * once the answer is up the host is playing the board for the room and has
+   * to be able to say when it has heard enough.
+   */
   | { type: 'STOP_CLUE_AUDIO' }
   /* round 3 */
   | { type: 'PICK_WALL'; glyph: GlyphId }

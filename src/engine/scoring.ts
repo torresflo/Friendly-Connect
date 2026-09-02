@@ -56,6 +56,15 @@ export function maxClues(round: 'connections' | 'sequences'): number {
   return round === 'connections' ? 4 : 3
 }
 
+/**
+ * Cards the board carries once the answer is up. Sequences shows one more than
+ * it ever revealed - the fourth the team had to name - so this is the count
+ * everything that walks a finished board goes by, rather than `maxClues`.
+ */
+export function answerCards(round: 'connections' | 'sequences'): number {
+  return maxClues(round) + (round === 'sequences' ? 1 : 0)
+}
+
 export type WallOutcome = {
   /** Groups the team resolved, 0-4. */
   groupsSolved: number

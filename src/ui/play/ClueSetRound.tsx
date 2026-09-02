@@ -2,8 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { musicFile } from '@/assets/manifest'
 import { GLYPH_IDS } from '@/engine/glyphs'
 import { puzzleFor } from '@/engine/machine/clueSet'
-import { BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
-import { cluesOf, fourthClue, type Clue, type SequencePuzzle } from '@/engine/schema'
+import { answerCards, BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
+import {
+  answerClues,
+  cluesOf,
+  fourthClue,
+  type Clue,
+  type SequencePuzzle,
+} from '@/engine/schema'
 import { ClueCard } from '../components/ClueCard'
 import { GlyphTile } from '../components/Glyph'
 import type { RoundProps } from './RoundProps'
@@ -51,22 +57,30 @@ export function ClueSetRound({ state, sound }: RoundProps) {
   }, [questionMusic, seconds, sound])
 
   /*
-   * The clue itself, on those questions. `clueSet.audio` names the live clue
-   * and says whether it is sounding; everything that changes either - a reveal,
-   * a buzz, the host cutting a track, the host replaying one for the
-   * opposition - arrives here as a different track or as none, and the cleanup
-   * is what stops whatever was playing. Which is also the whole of "a new clue
-   * stops the one before it": the effect re-runs and its cleanup goes first.
+   * The clue itself, on those questions. `clueSet.audio` names the live clue;
+   * everything that changes it - a reveal, a buzz, the host asking for one on
+   * the pass or once the answer is up - arrives here as a different track or
+   * as none, and the cleanup is what stops whatever was playing. Which is also
+   * the whole of "a new clue stops the one before it": the effect re-runs and
+   * its cleanup goes first, and nothing else ever stops a track.
+   *
+   * The clue is looked up among the cards the *answer* shows rather than among
+   * the clues that were revealed, because on Sequences the last of them is the
+   * fourth - never played until the answer is up, and then playable like any
+   * other. `press` is in the deps and not the lookup: asking twice for the
+   * clue already up is the same track, and re-running the effect is what makes
+   * the second ask start it again rather than do nothing.
    */
   const live = clueSet?.audio
   const clueTrack =
-    isMusicQuestion && live?.playing ? audioSource(cluesOf(puzzle)[live.index]) : null
+    isMusicQuestion && live?.playing ? audioSource(answerClues(puzzle)[live.index]) : null
+  const press = live?.press ?? 0
 
   useEffect(() => {
     if (!clueTrack) return
     sound.playClue(clueTrack)
     return () => sound.stopClue()
-  }, [clueTrack, sound])
+  }, [clueTrack, press, sound])
 
   /*
    * Cues fire on what changed, not on what the stage is now, so a re-render -
@@ -235,7 +249,7 @@ function shownCount(
 ): number {
   if (!clueSet || !stage || stage.kind === 'picking') return 0
   if (stage.kind !== 'answer') return stage.revealed
-  return maxClues(clueSet.round) + (clueSet.round === 'sequences' ? 1 : 0)
+  return answerCards(clueSet.round)
 }
 
 /** The file behind a clue, when there is one to play. */

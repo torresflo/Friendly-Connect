@@ -54,11 +54,29 @@ function musicGame(): GameFile {
     dataUrl: `data:audio/mpeg;base64,track-${n}`,
     caption: `Track ${n}`,
   }))
+  /*
+   * And the first Sequences question, which is the only question in the game
+   * with a card the room never hears while it is being played: the fourth.
+   */
+  const [firstSequence, ...restSequences] = game.rounds.sequences
+  const sequenceClues = [1, 2, 3].map((n) => ({
+    dataUrl: `data:audio/mpeg;base64,seq-${n}`,
+    caption: `Seq ${n}`,
+  }))
   return {
     ...game,
     rounds: {
       ...game.rounds,
       connections: [{ ...first!, kind: 'audio', clues }, ...rest],
+      sequences: [
+        {
+          ...firstSequence!,
+          kind: 'audio',
+          clues: sequenceClues,
+          fourth: { dataUrl: 'data:audio/mpeg;base64,seq-4', caption: 'Seq 4' },
+        },
+        ...restSequences,
+      ],
     },
   } as GameFile
 }
@@ -1089,13 +1107,31 @@ describe('sound', () => {
   })
 
   /*
+   * Nothing stops a track while the question is running. A reveal cuts the
+   * clue before it and a buzz cuts the lot, and those are the host's moves
+   * anyway - a bar button that killed the music mid-phrase would only ever
+   * sound like a mistake in the room.
+   */
+  it('gives the host no way to cut a clue short while the question runs', () => {
+    openMusicQuestion()
+    click(/reveal first clue/i)
+
+    expect(host.queryByRole('button', { name: /stop/i })).toBeNull()
+    expect(host.queryByRole('button', { name: /play clue/i })).toBeNull()
+
+    // Nor on the pass, where the host is walking the opposition through them.
+    click(/out of time \/ pass/i)
+    click(/play clue 2/i)
+    expect(host.queryByRole('button', { name: /stop/i })).toBeNull()
+  })
+
+  /*
    * The pass. Everything is on the board by then and there is nothing left to
    * reveal, so the opposition would be deciding on clues nobody ever heard.
-   * The host plays those instead, one press each, and cuts each one where they
-   * judge enough of it has been played - starting after the clue the active
-   * team reached, because the opposition was in the room for that one.
+   * The host plays those instead, one press each - starting after the clue the
+   * active team reached, because the opposition was in the room for that one.
    */
-  it('plays the opposition the clues it has not heard, and lets the host cut each one', () => {
+  it('plays the opposition the clues it has not heard, one press each', () => {
     openMusicQuestion()
     click(/reveal first clue/i)
     click(/out of time \/ pass/i)
@@ -1105,16 +1141,92 @@ describe('sound', () => {
     click(/play clue 2/i)
     expect(audioSince()).toEqual(['play track-2'])
 
-    // Cut short: how long a clue runs for is the host's call.
-    click(/stop the music/i)
-    expect(audioSince()).toEqual(['pause track-2'])
-
-    // ...and the next press carries on rather than starting over.
+    // The next press cuts it and carries on rather than starting over.
     click(/play clue 3/i)
-    expect(audioSince()).toEqual(['play track-3'])
+    expect(audioSince()).toEqual(['pause track-2', 'play track-3'])
 
     click(/no bonus/i)
     expect(audioSince()).toEqual(['pause track-3'])
+  })
+
+  /*
+   * The answer. The connection is named and the captions are up, so the four
+   * pieces can finally be played as what they were - a button each, in any
+   * order the room asks for, however much of the board the teams heard while
+   * it was still a question.
+   */
+  it('gives the host a button per track once the answer is up', () => {
+    openMusicQuestion()
+    click(/reveal first clue/i)
+    click(/buzz \(\+5\)/i)
+    click(/correct \(\+5\)/i)
+    audioSince()
+
+    click(/play clue 4/i)
+    expect(audioSince()).toEqual(['play track-4'])
+
+    // Back to the first, which the pass would never have offered again.
+    click(/play clue 1/i)
+    expect(audioSince()).toEqual(['pause track-4', 'play track-1'])
+
+    // The same button again plays it again, rather than doing nothing.
+    click(/play clue 1/i)
+    expect(audioSince()).toEqual(['pause track-1', 'play track-1'])
+
+    // Moving on cuts whatever is still running.
+    click(/next question/i)
+    expect(audioSince()).toEqual(['pause track-1'])
+  })
+
+  /*
+   * And the one stop in the game, which is here because the host is playing
+   * the board back to a room that already knows the answer - so how much of
+   * each track it hears is theirs to call. It waits on the bar, greyed, until
+   * something is actually sounding.
+   */
+  it('lets the host cut a track short once the answer is up', () => {
+    openMusicQuestion()
+    click(/reveal first clue/i)
+    click(/buzz \(\+5\)/i)
+    click(/correct \(\+5\)/i)
+    audioSince()
+
+    expect(host.getByRole('button', { name: /stop the music/i })).toHaveProperty(
+      'disabled',
+      true,
+    )
+
+    click(/play clue 3/i)
+    expect(audioSince()).toEqual(['play track-3'])
+    click(/stop the music/i)
+    expect(audioSince()).toEqual(['pause track-3'])
+
+    // ...and the board is silent, not paused part-way: a press plays again.
+    click(/play clue 3/i)
+    expect(audioSince()).toEqual(['play track-3'])
+  })
+
+  /*
+   * Sequences' fourth is the card the team had to name, so it is the one piece
+   * of music the room never hears while the question is live - not even on the
+   * pass, where the opposition is still being asked for it.
+   */
+  it("plays Sequences' fourth only once the answer is up", () => {
+    renderMatch({ game: musicGame() })
+    fireEvent.click(host.getByLabelText(/test mode/i))
+    click(/^Sequences$/)
+    click(/two reeds/i)
+    click(/reveal first clue/i)
+    click(/out of time \/ pass/i)
+
+    // The pass offers the clues it has not heard, and nothing beyond them.
+    expect(host.getByRole('button', { name: /play clue 2/i })).toBeDefined()
+    expect(host.queryByRole('button', { name: /play the fourth/i })).toBeNull()
+
+    click(/no bonus/i)
+    audioSince()
+    click(/play the fourth/i)
+    expect(audioSince()).toEqual(['play seq-4'])
   })
 
   it('offers no replay when the team already heard the whole board', () => {
@@ -1130,14 +1242,17 @@ describe('sound', () => {
     )
   })
 
-  it('offers no replay on a question made of words', () => {
+  it('offers no playback at all on a question made of words', () => {
     renderMatch()
     click(/start the match/i)
     startRound()
     click(/two reeds/i)
     click(/reveal first clue/i)
     click(/out of time \/ pass/i)
+    expect(host.queryByRole('button', { name: /play clue/i })).toBeNull()
 
+    // Nor once its answer is up, where a music question grows four of them.
+    click(/no bonus/i)
     expect(host.queryByRole('button', { name: /play clue/i })).toBeNull()
     expect(host.queryByRole('button', { name: /stop the music/i })).toBeNull()
   })

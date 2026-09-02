@@ -1,6 +1,6 @@
 import type { GlyphId } from '../glyphs'
 import { GLYPH_IDS } from '../glyphs'
-import { BONUS_POINTS, cluePoints, maxClues } from '../scoring'
+import { answerCards, BONUS_POINTS, cluePoints, maxClues } from '../scoring'
 import type { ClueSetPuzzle, GameFile } from '../schema'
 import type { ClueSetState, MatchAction, TeamIndex } from './types'
 
@@ -61,6 +61,15 @@ export function isRoundOver(state: ClueSetState): boolean {
   return state.taken.length >= GLYPH_IDS.length && state.stage.kind === 'picking'
 }
 
+/**
+ * A clue starting to sound. Every start is a fresh `press`, so asking twice
+ * for the clue already up is a different state and plays it again - which is
+ * what the answer's buttons need and nothing before them ever asks for.
+ */
+function sounding(state: ClueSetState, index: number): ClueSetState['audio'] {
+  return { index, playing: true, press: (state.audio?.press ?? 0) + 1 }
+}
+
 export type ClueSetResult = {
   state: ClueSetState
   /** Points to add, applied by the match reducer so scoring stays in one place. */
@@ -107,7 +116,7 @@ export function clueSetReducer(
           // The newest clue is the live one, whatever kind of clue it is. On a
           // music question that is what the room hears, and the one before it
           // stops; on a words question nothing reads this at all.
-          audio: { index: revealed - 1, playing: true },
+          audio: sounding(state, revealed - 1),
         },
       }
     }
@@ -199,7 +208,10 @@ export function clueSetReducer(
              * for the first time, and replaying the earlier ones would only be
              * playing them a second time to the same room.
              */
-            audio: stage.revealed > 0 ? { index: stage.revealed - 1, playing: false } : null,
+            audio:
+              stage.revealed > 0
+                ? { index: stage.revealed - 1, playing: false, press: state.audio?.press ?? 0 }
+                : null,
             stage: {
               kind: 'bonus',
               glyph: stage.glyph,
@@ -242,23 +254,47 @@ export function clueSetReducer(
 
     case 'PLAY_CLUE_AUDIO': {
       /*
-       * Only while the question is with the opposition. Up to the buzz a clue
-       * is heard because it was revealed, and the host has "Next clue" for
-       * that; after the answer there is nothing left to hear. The pass is the
-       * one stretch with a full board and nothing to reveal, so it is the one
-       * stretch that needs a way to play a clue on its own.
+       * The two stretches with a full board and no reveal left to carry a
+       * clue. Up to the buzz a clue sounds because it was revealed and the
+       * host has "Next clue" for that; from the pass onwards a clue can only
+       * be asked for by name, and each stage may ask for different ones.
        */
-      if (stage.kind !== 'bonus') return { state }
-      const next = state.audio ? state.audio.index + 1 : 0
-      if (next >= maxClues(state.round)) return { state }
-      return { state: { ...state, audio: { index: next, playing: true } } }
+      if (stage.kind === 'bonus') {
+        /*
+         * Forward through the clues the pass has just put up, and never as far
+         * as Sequences' fourth: that card is the answer, and the opposition is
+         * still being asked for it. The cursor is where the active team left
+         * off, so the clues the room has already heard are behind it and the
+         * opposition, which sat through them, cannot be played them again.
+         */
+        if (action.index >= maxClues(state.round)) return { state }
+        if (action.index <= (state.audio?.index ?? -1)) return { state }
+        return { state: { ...state, audio: sounding(state, action.index) } }
+      }
+      if (stage.kind === 'answer') {
+        /*
+         * Any card, any order, as often as the host likes. The connection is
+         * named and the captions are up, so the four pieces can finally be
+         * played as what they were - the fourth among them, since on Sequences
+         * that is the one the room never got to hear at all.
+         */
+        if (action.index < 0 || action.index >= answerCards(state.round)) return { state }
+        return { state: { ...state, audio: sounding(state, action.index) } }
+      }
+      return { state }
     }
 
     case 'STOP_CLUE_AUDIO': {
-      if (!state.audio?.playing) return { state }
-      // The index stays: it is where the replay has got to, not what is
-      // sounding, and the next press carries on from it.
-      return { state: { ...state, audio: { ...state.audio, playing: false } } }
+      /*
+       * Only once the answer is up, where the host is working through the
+       * board rather than running a question: nothing else on the bar cuts a
+       * track, because before this every clue is stopped by whatever the host
+       * does next. Nothing is left behind - the answer plays in any order, so
+       * there is no cursor for silence to keep a place in.
+       */
+      if (stage.kind !== 'answer') return { state }
+      if (!state.audio) return { state }
+      return { state: { ...state, audio: null } }
     }
 
     default:

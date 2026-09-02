@@ -1,5 +1,6 @@
 import { puzzleFor } from '@/engine/machine/clueSet'
-import { BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
+import { answerCards, BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
+import { answerClues } from '@/engine/schema'
 import type { MatchState } from '@/engine/machine/types'
 import type { HostControl } from '../HostBar'
 import { signed, type Dispatch } from './controls'
@@ -11,9 +12,9 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
   if (!clueSet || !stage) return []
 
   /*
-   * Only a music question grows the two playback buttons, so every other
-   * question's bar is exactly the bar it always was. This is the one place the
-   * host's controls open the game file to ask what kind of question is up - the
+   * Only a music question grows playback buttons, so every other question's
+   * bar is exactly the bar it always was. This is the one place the host's
+   * controls open the game file to ask what kind of question is up - the
    * engine deliberately does not know, and `clueSet.audio` alone cannot say.
    */
   const puzzle =
@@ -21,15 +22,14 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
       ? undefined
       : puzzleFor(state.game, clueSet.round, stage.glyph)
   const isAudio = puzzle?.kind === 'audio'
-  const sounding = isAudio && clueSet.audio?.playing === true
 
-  /** Cutting a track short is how the host decides how much of it is heard. */
-  const stopAudio: HostControl = {
-    id: 'stop-audio',
-    label: 'Stop the music',
-    hotkey: 's',
-    onPress: () => dispatch({ type: 'STOP_CLUE_AUDIO' }),
-  }
+  /*
+   * Nothing stops a track while the question is being played. A clue runs
+   * until another clue is asked for or the host moves the question on, because
+   * a piece of music cut off mid-phrase sounds like a mistake in the room and
+   * the host already decides when the next thing happens. The answer is the
+   * exception, and its button is at the end of this table.
+   */
 
   switch (stage.kind) {
     case 'picking':
@@ -70,10 +70,6 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
           disabled: stage.revealed === 0,
           onPress: () => dispatch({ type: 'WRONG' }),
         },
-        // Revealing the next clue already cuts the one before it, so this is
-        // only for the last clue on the board - and for a track the host has
-        // heard enough of before they are ready to move on.
-        ...(sounding ? [stopAudio] : []),
       ]
     }
 
@@ -107,22 +103,20 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
        * the host lets it run. The clues the active team heard are behind the
        * cursor and cannot be reached: the opposition was in the room for them.
        */
-      const replay = clueSet.audio ? clueSet.audio.index + 1 : 0
-      const played = replay >= maxClues(clueSet.round)
-      const audioControls: HostControl[] = isAudio
-        ? [
-            {
-              id: 'play-audio',
-              label: played ? 'All clues played' : `Play clue ${replay + 1}`,
-              hotkey: 'a',
-              disabled: played,
-              onPress: () => dispatch({ type: 'PLAY_CLUE_AUDIO' }),
-            },
-            { ...stopAudio, disabled: !sounding },
-          ]
-        : []
+      const next = clueSet.audio ? clueSet.audio.index + 1 : 0
+      const played = next >= maxClues(clueSet.round)
       return [
-        ...audioControls,
+        ...(isAudio
+          ? [
+              {
+                id: 'play-audio',
+                label: played ? 'All clues played' : `Play clue ${next + 1}`,
+                hotkey: 'a',
+                disabled: played,
+                onPress: () => dispatch({ type: 'PLAY_CLUE_AUDIO', index: next }),
+              },
+            ]
+          : []),
         {
           id: 'bonus-correct',
           label: `Bonus correct (${signed(BONUS_POINTS)})`,
@@ -140,15 +134,53 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
       ]
     }
 
-    case 'answer':
+    case 'answer': {
+      /*
+       * The answer is up and the captions with it, so the four pieces can be
+       * played as what they were - the one question whose clues nobody could
+       * look up afterwards. A button each, in board order, pressed in whatever
+       * order the room asks for; Sequences carries one more than it revealed,
+       * because its fourth is the card the team was being asked to name and
+       * this is the first moment the room may hear it.
+       */
+      const cards = isAudio && puzzle ? answerClues(puzzle) : []
+      const fourth = answerCards(clueSet.round) - 1
       return [
+        ...cards.map((_, index) => ({
+          id: `play-audio-${index}`,
+          label:
+            clueSet.round === 'sequences' && index === fourth
+              ? 'Play the fourth'
+              : `Play clue ${index + 1}`,
+          hotkey: String(index + 1),
+          onPress: () => dispatch({ type: 'PLAY_CLUE_AUDIO', index }),
+        })),
+        /*
+         * The one stop in the game. Here the host is playing the board back to
+         * a room that already knows the answer rather than running a question,
+         * so how much of a track it hears is theirs to call. It keeps its
+         * place on the bar the whole time, greyed while nothing is sounding,
+         * rather than appearing under the hand mid-press.
+         */
+        ...(isAudio
+          ? [
+              {
+                id: 'stop-audio',
+                label: 'Stop the music',
+                hotkey: 's',
+                disabled: !clueSet.audio,
+                onPress: () => dispatch({ type: 'STOP_CLUE_AUDIO' }),
+              },
+            ]
+          : []),
         {
           id: 'next',
           label: 'Next question',
           hotkey: ' ',
-          tone: 'primary',
+          tone: 'primary' as const,
           onPress: () => dispatch({ type: 'NEXT_QUESTION' }),
         },
       ]
+    }
   }
 }

@@ -237,6 +237,16 @@ export function fourthClue(puzzle: SequencePuzzle): Clue {
   return { kind: puzzle.kind, ...puzzle.fourth } as Clue
 }
 
+/**
+ * Every card the answer leaves on the board, Sequences' fourth included - the
+ * order the host's playback buttons count in, and the one list where the card
+ * the team had to name sits alongside the clues that led to it.
+ */
+export function answerClues(puzzle: ClueSetPuzzle): Clue[] {
+  const clues = cluesOf(puzzle)
+  return 'fourth' in puzzle ? [...clues, fourthClue(puzzle)] : clues
+}
+
 /** The stored half of a clue: everything except the kind, which is the question's. */
 export function clueBody(clue: Clue): ClueBodies {
   const { kind, ...body } = clue

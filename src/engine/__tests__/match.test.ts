@@ -254,6 +254,26 @@ describe('the live clue', () => {
     return run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }, ...reveals, { type: 'WRONG' }])
   }
 
+  /** The same question with the answer up: the bonus taken, the board full. */
+  function answered(heard = 2): MatchState {
+    return run(passed(heard), [{ type: 'CORRECT' }])
+  }
+
+  /** A Sequences question, which carries a fourth card nobody ever reveals. */
+  function sequenceQuestion(): MatchState {
+    return run(start(), [
+      { type: 'SET_TEST_MODE', enabled: true },
+      { type: 'GO_TO_ROUND', round: 'sequences', firstTeam: 0 },
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+    ])
+  }
+
+  /** The live clue without its press count, which most of these do not care about. */
+  function heard(state: MatchState): { index: number; playing: boolean } | null {
+    const audio = state.clueSet?.audio
+    return audio ? { index: audio.index, playing: audio.playing } : null
+  }
+
   it('has none before the first clue is revealed', () => {
     const state = run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }])
     expect(state.clueSet?.audio).toBeNull()
@@ -261,9 +281,9 @@ describe('the live clue', () => {
 
   it('follows the newest clue, one at a time', () => {
     let state = run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }, { type: 'REVEAL_NEXT' }])
-    expect(state.clueSet?.audio).toEqual({ index: 0, playing: true })
+    expect(heard(state)).toEqual({ index: 0, playing: true })
     state = matchReducer(state, { type: 'REVEAL_NEXT' })
-    expect(state.clueSet?.audio).toEqual({ index: 1, playing: true })
+    expect(heard(state)).toEqual({ index: 1, playing: true })
   })
 
   it('goes quiet on the buzz', () => {
@@ -282,8 +302,8 @@ describe('the live clue', () => {
    */
   it('starts the pass at the first clue nobody has heard', () => {
     const state = passed(2)
-    expect(state.clueSet?.audio).toEqual({ index: 1, playing: false })
-    expect(matchReducer(state, { type: 'PLAY_CLUE_AUDIO' }).clueSet?.audio).toEqual({
+    expect(heard(state)).toEqual({ index: 1, playing: false })
+    expect(heard(matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index: 2 }))).toEqual({
       index: 2,
       playing: true,
     })
@@ -292,50 +312,121 @@ describe('the live clue', () => {
   it('walks the rest of the clues in order, and stops at the last', () => {
     let state = passed(1)
     for (const index of [1, 2, 3]) {
-      state = matchReducer(state, { type: 'PLAY_CLUE_AUDIO' })
-      expect(state.clueSet?.audio).toEqual({ index, playing: true })
+      state = matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index })
+      expect(heard(state)).toEqual({ index, playing: true })
     }
     // Connections has four clues and there is no fifth to play.
-    expect(matchReducer(state, { type: 'PLAY_CLUE_AUDIO' }).clueSet?.audio).toEqual({
+    expect(heard(matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index: 4 }))).toEqual({
       index: 3,
       playing: true,
     })
+  })
+
+  it('will not play the pass a clue the room has already heard', () => {
+    const state = passed(2)
+    // Clues 1 and 2 were played to the room while the question was live.
+    for (const index of [0, 1]) {
+      expect(heard(matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index }))).toEqual({
+        index: 1,
+        playing: false,
+      })
+    }
   })
 
   it('offers nothing to replay when the team heard the whole board', () => {
     const state = passed(4)
-    expect(state.clueSet?.audio).toEqual({ index: 3, playing: false })
-    expect(matchReducer(state, { type: 'PLAY_CLUE_AUDIO' }).clueSet?.audio).toEqual({
+    expect(heard(state)).toEqual({ index: 3, playing: false })
+    expect(heard(matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index: 3 }))).toEqual({
       index: 3,
       playing: false,
-    })
-  })
-
-  it('keeps its place when the host cuts a clue short', () => {
-    let state = run(passed(1), [{ type: 'PLAY_CLUE_AUDIO' }, { type: 'PLAY_CLUE_AUDIO' }])
-    state = matchReducer(state, { type: 'STOP_CLUE_AUDIO' })
-    expect(state.clueSet?.audio).toEqual({ index: 2, playing: false })
-    // ...so the next press carries on rather than starting over.
-    expect(matchReducer(state, { type: 'PLAY_CLUE_AUDIO' }).clueSet?.audio).toEqual({
-      index: 3,
-      playing: true,
     })
   })
 
   it('cannot be played on its own while the clues are still being revealed', () => {
     const state = run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }, { type: 'REVEAL_NEXT' }])
     // Revealing is how a clue is heard up to the buzz; there is nothing else.
-    expect(matchReducer(state, { type: 'PLAY_CLUE_AUDIO' }).clueSet?.audio).toEqual({
+    expect(heard(matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index: 3 }))).toEqual({
       index: 0,
       playing: true,
     })
   })
 
   it('goes quiet with the answer and stays quiet into the next question', () => {
-    let state = run(passed(1), [{ type: 'PLAY_CLUE_AUDIO' }, { type: 'CORRECT' }])
+    let state = run(passed(1), [{ type: 'PLAY_CLUE_AUDIO', index: 1 }, { type: 'CORRECT' }])
     expect(state.clueSet?.audio).toBeNull()
     state = matchReducer(state, { type: 'NEXT_QUESTION' })
     expect(state.clueSet?.audio).toBeNull()
+  })
+
+  /*
+   * Once the answer is up the board is finished and the room knows what the
+   * connection was, so there is nothing left to protect: any card, any order,
+   * as many times as the host wants to play it.
+   */
+  it('plays any clue, in any order, once the answer is up', () => {
+    let state = answered(1)
+    for (const index of [3, 0, 2]) {
+      state = matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index })
+      expect(heard(state)).toEqual({ index, playing: true })
+    }
+    expect(heard(matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index: 4 }))).toEqual({
+      index: 2,
+      playing: true,
+    })
+  })
+
+  /*
+   * A second press of the same button has to be a different state, or the
+   * board would already be in it and a track that had played out would have
+   * no way of starting again.
+   */
+  it('counts the presses, so the same clue can be played twice running', () => {
+    const first = matchReducer(answered(1), { type: 'PLAY_CLUE_AUDIO', index: 2 })
+    const again = matchReducer(first, { type: 'PLAY_CLUE_AUDIO', index: 2 })
+    expect(heard(again)).toEqual({ index: 2, playing: true })
+    expect(again.clueSet?.audio?.press).toBeGreaterThan(first.clueSet?.audio?.press ?? 0)
+  })
+
+  /*
+   * Silence, which the answer stage alone can ask for: before it, a clue is
+   * only ever stopped by whatever the host does next.
+   */
+  it('stops the music once the answer is up, and nowhere before it', () => {
+    const playing = matchReducer(answered(1), { type: 'PLAY_CLUE_AUDIO', index: 2 })
+    expect(matchReducer(playing, { type: 'STOP_CLUE_AUDIO' }).clueSet?.audio).toBeNull()
+
+    // A clue on the way to the buzz, and the pass's replay: neither can be cut.
+    const revealed = run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }, { type: 'REVEAL_NEXT' }])
+    expect(heard(matchReducer(revealed, { type: 'STOP_CLUE_AUDIO' }))).toEqual({
+      index: 0,
+      playing: true,
+    })
+    const passing = matchReducer(passed(1), { type: 'PLAY_CLUE_AUDIO', index: 1 })
+    expect(heard(matchReducer(passing, { type: 'STOP_CLUE_AUDIO' }))).toEqual({
+      index: 1,
+      playing: true,
+    })
+  })
+
+  /*
+   * Sequences' fourth is the card the team is being asked to name. It is one
+   * past the clues, and it stays silent until the answer is up - playing it on
+   * the pass would hand the opposition the answer it is being asked for.
+   */
+  it("keeps Sequences' fourth back until the answer is up", () => {
+    const passedOn = run(sequenceQuestion(), [{ type: 'REVEAL_NEXT' }, { type: 'WRONG' }])
+    expect(heard(matchReducer(passedOn, { type: 'PLAY_CLUE_AUDIO', index: 3 }))).toEqual({
+      index: 0,
+      playing: false,
+    })
+
+    const state = matchReducer(passedOn, { type: 'CORRECT' })
+    expect(heard(matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index: 3 }))).toEqual({
+      index: 3,
+      playing: true,
+    })
+    // ...and there is no fifth card behind it.
+    expect(matchReducer(state, { type: 'PLAY_CLUE_AUDIO', index: 4 }).clueSet?.audio).toBeNull()
   })
 })
 
