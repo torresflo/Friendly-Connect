@@ -58,11 +58,12 @@ export function ClueSetRound({ state, sound }: RoundProps) {
 
   /*
    * The clue itself, on those questions. `clueSet.audio` names the live clue;
-   * everything that changes it - a reveal, a buzz, the host asking for one on
-   * the pass or once the answer is up - arrives here as a different track or
-   * as none, and the cleanup is what stops whatever was playing. Which is also
-   * the whole of "a new clue stops the one before it": the effect re-runs and
-   * its cleanup goes first, and nothing else ever stops a track.
+   * everything that changes it - a reveal, a buzz, the clock running out, the
+   * host asking for one on the pass or once the answer is up - arrives here as
+   * a different track or as none, and the cleanup is what stops whatever was
+   * playing. Which is also the whole of "a new clue stops the one before it":
+   * the effect re-runs and its cleanup goes first, and nothing else ever stops
+   * a track.
    *
    * The clue is looked up among the cards the *answer* shows rather than among
    * the clues that were revealed, because on Sequences the last of them is the

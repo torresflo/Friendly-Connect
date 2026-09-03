@@ -286,6 +286,34 @@ describe('the live clue', () => {
     expect(heard(state)).toEqual({ index: 1, playing: true })
   })
 
+  /*
+   * The clock ends the team's chance at the question, and a clue still playing
+   * after it is playing to a team that can no longer buzz. The cursor stays
+   * put: the room heard that clue, so the pass still may not replay it.
+   */
+  it('goes quiet when the clock runs out', () => {
+    let state = run(start(), [
+      { type: 'PICK_GLYPH', glyph: 'lion' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'REVEAL_NEXT' },
+    ])
+    for (let i = 0; i < CLUE_SET_SECONDS - 1; i++) {
+      state = matchReducer(state, { type: 'TICK' })
+      expect(heard(state)).toEqual({ index: 1, playing: true })
+    }
+    state = matchReducer(state, { type: 'TICK' })
+    expect(state.clueSet?.secondsLeft).toBe(0)
+    expect(heard(state)).toEqual({ index: 1, playing: false })
+
+    // ...and the pass picks up from there, exactly as it would have done.
+    const passedOn = matchReducer(state, { type: 'WRONG' })
+    expect(heard(passedOn)).toEqual({ index: 1, playing: false })
+    expect(heard(matchReducer(passedOn, { type: 'PLAY_CLUE_AUDIO', index: 1 }))).toEqual({
+      index: 1,
+      playing: false,
+    })
+  })
+
   it('goes quiet on the buzz', () => {
     const state = run(start(), [
       { type: 'PICK_GLYPH', glyph: 'lion' },

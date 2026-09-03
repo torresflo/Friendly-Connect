@@ -148,7 +148,20 @@ export function clueSetReducer(
       if (!state.running || state.secondsLeft <= 0) return { state }
       const secondsLeft = state.secondsLeft - 1
       return {
-        state: { ...state, secondsLeft, running: secondsLeft > 0 },
+        state: {
+          ...state,
+          secondsLeft,
+          running: secondsLeft > 0,
+          /*
+           * The clock closing the buzz also closes the clue: the team's chance
+           * is over, so a track still sounding is playing to nobody who can
+           * use it. The cursor stays where it is, playing false, exactly as
+           * the pass leaves it - what the room has heard is what the pass may
+           * not replay, and running out of time does not un-hear a clue.
+           */
+          audio:
+            secondsLeft > 0 || !state.audio ? state.audio : { ...state.audio, playing: false },
+        },
       }
     }
 

@@ -1485,4 +1485,39 @@ describe('sound', () => {
       vi.useRealTimers()
     }
   })
+
+  /*
+   * A music question is the other side of the same rule. The bed under a words
+   * question is as long as the clock and ends itself, but a clue is a
+   * recording of its own length - and once the clock has closed the buzz there
+   * is nobody left it can help, so the board stops it rather than playing a
+   * question to a team that can no longer answer it.
+   */
+  it('cuts the clue when the question clock runs out', () => {
+    vi.useFakeTimers()
+    try {
+      renderMatch({ game: musicGame() })
+      click(/start the match/i)
+      startRound()
+      click(/two reeds/i)
+      click(/reveal first clue/i)
+      audioSince()
+
+      act(() => {
+        vi.advanceTimersByTime((CLUE_SET_SECONDS + 2) * 1000)
+      })
+
+      // Still in silence: the clock says nothing, it just stops the clue.
+      expect(audioSince()).toEqual(['pause track-1'])
+
+      // The pass has lost nothing - the room heard that clue, so it opens on
+      // the second exactly as it would have done had the host passed early.
+      click(/out of time \/ pass/i)
+      expect(audioSince()).toEqual(['play clues-complete.mp3'])
+      click(/play clue 2/i)
+      expect(audioSince()).toEqual(['play track-2'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
