@@ -21,23 +21,29 @@ export function MissingVowelsRound({ state, sound }: RoundProps) {
   const item = vowels ? currentItem(state.game, vowels) : undefined
 
   /*
-   * One clock runs the whole round and never stops, so the music is one track
-   * as long as it: it starts when the host starts the first category and is
-   * then left to play itself out. Nothing cuts it off - not the clock running
-   * out, not the last clue - only leaving the round.
+   * One clock runs the whole round, so the music is one track as long as it:
+   * it starts when the host starts the first category and is then left to play
+   * itself out. The clock running out cuts nothing off - the track is that
+   * length and arrives at its own end with it.
    *
    * The latch is what keeps it playing: `running` goes false when the round
    * ends, and keying the music on that would cut the track off at the very
    * moment the clock did.
+   *
+   * Running out of clues is the one thing that ends the round early, and it
+   * leaves a bed playing under a board with nothing on it. So that - and only
+   * that - stops the music, and sounds the end of the round in its place.
    */
   const seconds = state.settings.missingVowelsSeconds
   const clockStarted = vowels !== null && (vowels.running || vowels.secondsLeft < seconds)
+  const playedOut = vowels !== null && vowels.stage === 'done' && !vowels.timedOut
+  const bedPlaying = clockStarted && !playedOut
 
   useEffect(() => {
-    if (!clockStarted) return
+    if (!bedPlaying) return
     sound.playMusic(musicFile(seconds))
     return () => sound.stopMusic()
-  }, [clockStarted, seconds, sound])
+  }, [bedPlaying, seconds, sound])
 
   /*
    * Cues on what changed, as in every other round. A clue is displayed on the
@@ -46,13 +52,13 @@ export function MissingVowelsRound({ state, sound }: RoundProps) {
    * buzz from the clue being passed on after a wrong answer, where the stage
    * was already 'buzzed' and only the team on the hook changes.
    */
-  const before = useRef<{ stage: VowelsStage; secondsLeft: number } | null>(null)
+  const before = useRef<{ stage: VowelsStage; secondsLeft: number; timedOut: boolean } | null>(null)
   useEffect(() => {
     if (!vowels) {
       before.current = null
       return
     }
-    const now = { stage: vowels.stage, secondsLeft: vowels.secondsLeft }
+    const now = { stage: vowels.stage, secondsLeft: vowels.secondsLeft, timedOut: vowels.timedOut }
     const previous = before.current
     before.current = now
     if (!previous) return
@@ -60,6 +66,15 @@ export function MissingVowelsRound({ state, sound }: RoundProps) {
     if (now.stage === 'playing' && previous.stage !== 'playing') sound.play('vowels-clue')
     if (now.stage === 'buzzed' && previous.stage === 'playing') sound.play('vowels-buzzer')
     if (previous.secondsLeft > 0 && now.secondsLeft === 0) sound.play('vowels-timer-end')
+    /*
+     * The round can end before its clock does, when the last clue is played
+     * out. To the room that is the same moment as time running out - the board
+     * stops and the round is over - so it is the same cue, and the `timedOut`
+     * guard is what keeps the two from both firing on the one ending.
+     */
+    if (now.stage === 'done' && previous.stage !== 'done' && !now.timedOut) {
+      sound.play('vowels-timer-end')
+    }
   }, [vowels, sound])
 
   if (!vowels) return null

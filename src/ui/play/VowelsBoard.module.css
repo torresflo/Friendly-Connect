@@ -79,13 +79,6 @@
   animation: fade var(--t-med) ease-out both;
 }
 
-.stripped {
-  color: var(--c-text-faint);
-  font-family: var(--font-mono);
-  font-size: clamp(0.9rem, 1.8vw, 1.3rem);
-  letter-spacing: 0.08em;
-}
-
 .buzz {
   padding: 0.4rem 1.2rem;
   border-radius: 999px;

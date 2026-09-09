@@ -747,6 +747,11 @@ describe('missing vowels', () => {
 
     fireEvent.keyDown(window, { key: ' ' }) // nobody has it
     expect(player.getByText(items[0]!.answer)).toBeDefined()
+    // The answer replaces the clue rather than sitting above it: the room has
+    // been reading that string all question and the answer is what it is for.
+    // The host keeps both, because the host is reading it out.
+    expect(player.queryByText(missingVowelsDisplay(items[0]!))).toBeNull()
+    expect(host.getByText(missingVowelsDisplay(items[0]!))).toBeDefined()
 
     fireEvent.keyDown(window, { key: ' ' }) // and on to the next one
     expect(player.getByText(missingVowelsDisplay(items[1]!))).toBeDefined()
@@ -807,9 +812,9 @@ describe('sudden death', () => {
 
     expect(host.getByLabelText('Team A score').textContent).toBe('1')
     // Over, so the answer can go up at last - and it goes up the way round 4's
-    // answers do: in place of the clue, with the stripped board kept under it.
+    // answers do: in place of the clue, which leaves the board with it alone.
     expect(player.getByText(tiebreak.item.answer)).toBeDefined()
-    expect(player.getByText(missingVowelsDisplay(tiebreak.item))).toBeDefined()
+    expect(player.queryByText(missingVowelsDisplay(tiebreak.item))).toBeNull()
     expect(player.getByText(/team a win/i)).toBeDefined()
 
     fireEvent.keyDown(window, { key: ' ' })
@@ -1456,6 +1461,26 @@ describe('sound', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('stops the bed and sounds the end when the last clue is played out', () => {
+    openVowels()
+    click(/start "Board games"/i)
+
+    for (const [index, group] of game.rounds.missingVowels.entries()) {
+      if (index > 0) fireEvent.keyDown(window, { key: ' ' }) // the next category
+      for (const _ of group.items) {
+        fireEvent.keyDown(window, { key: ' ' }) // nobody has it
+        fireEvent.keyDown(window, { key: ' ' }) // and on
+      }
+    }
+
+    expect(player.getByText('All clues played')).toBeDefined()
+    const heard = audioSince()
+    // The round ended before its clock did, so the bed is left playing under a
+    // board with nothing on it - it is cut, and the round's ending is sounded.
+    expect(heard).toContain(`pause music${MISSING_VOWELS_SECONDS}.mp3`)
+    expect(heard).toContain('play vowels-timer-end.mp3')
   })
 
   it('runs the question clock out in silence, music still playing', () => {

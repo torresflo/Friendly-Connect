@@ -12,8 +12,8 @@ import styles from './VowelsBoard.module.css'
  * It is one more Missing Vowels clue and it is drawn as one, on the same board -
  * the room should recognise the question, not be introduced to a new game. The
  * answer goes up in the same place and the same face the round 4 answers do,
- * with the stripped version underneath it: the room reads it as the same string
- * with its vowels put back, which is the whole effect.
+ * and in place of the stripped clue exactly as they do: the room reads it as
+ * the same string with its vowels put back, which is the whole effect.
  *
  * What is missing is the clock. Nothing hangs in the header, and the music is
  * the one track not chosen by a clock length - it loops under the clue for

@@ -28,7 +28,12 @@ export function VowelsBoard({
   state: MatchState
   category: string
   item: MissingVowelsItem | undefined
-  /** True once the answer is up, in place of the stripped clue. */
+  /**
+   * True once the answer is up. It replaces the stripped clue outright: the
+   * room has just spent the question staring at that string, and leaving it
+   * on the board only gives the eye somewhere else to go at the one moment
+   * everyone should be reading the answer.
+   */
   revealed: boolean
   /**
    * The pill under the clue, in a team's colour: who buzzed, who the clue was
@@ -67,7 +72,6 @@ export function VowelsBoard({
           </p>
         )}
 
-        {revealed && <p className={styles.stripped}>{display}</p>}
       </div>
 
       <div className={styles.buzzers}>
