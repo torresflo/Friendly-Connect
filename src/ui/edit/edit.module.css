@@ -359,3 +359,20 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
 }
+
+.grip {
+  cursor: grab;
+  user-select: none;
+  color: var(--c-label);
+  padding: 0 0.35rem;
+  line-height: 1;
+}
+
+.dragging {
+  opacity: 0.4;
+}
+
+.dropTarget {
+  outline: 2px dashed var(--c-label);
+  outline-offset: 2px;
+}

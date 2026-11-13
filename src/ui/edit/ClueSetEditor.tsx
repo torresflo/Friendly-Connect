@@ -17,6 +17,7 @@ import { Glyph } from '../components/Glyph'
 import type { UpdateFn } from '../routes/Editor'
 import { ClueInput } from './ClueInput'
 import { NotesField } from './NotesField'
+import { moveItem, useReorder } from './useReorder'
 import styles from './edit.module.css'
 
 /** What the kind selector calls each kind, in the order it offers them. */
@@ -138,15 +139,17 @@ export function ClueSetEditor({
               </select>
             </header>
 
-            {cluesOf(puzzle).map((clue, clueIndex) => (
-              <ClueInput
-                key={clueIndex}
-                clue={clue}
-                label={`Clue ${clueIndex + 1}`}
-                placeholder={clueIndex === 0 ? 'The hardest clue first' : undefined}
-                onChange={(next) => setClue(index, clueIndex, next)}
-              />
-            ))}
+            <ClueList
+              puzzle={puzzle}
+              sortable={!isSequence}
+              onClue={(clueIndex, next) => setClue(index, clueIndex, next)}
+              onMove={(from, to) =>
+                update((draft) => {
+                  const target = draft.rounds[round][index]
+                  if (target) moveItem(target.clues as ClueBodies[], from, to)
+                })
+              }
+            />
 
             {isSequence && 'fourth' in puzzle && (
               <ClueInput
@@ -186,5 +189,35 @@ export function ClueSetEditor({
         ))}
       </div>
     </div>
+  )
+}
+
+/** The clues of one card; in Connections they can be dragged into a new order. */
+function ClueList({
+  puzzle,
+  sortable,
+  onClue,
+  onMove,
+}: {
+  puzzle: ConnectionPuzzle | SequencePuzzle
+  sortable: boolean
+  onClue: (clueIndex: number, clue: Clue) => void
+  onMove: (from: number, to: number) => void
+}) {
+  const { itemProps, handle } = useReorder(`clue-${puzzle.id}`, onMove)
+  return (
+    <>
+      {cluesOf(puzzle).map((clue, clueIndex) => (
+        <div key={clueIndex} data-reorder-item {...(sortable ? itemProps(clueIndex) : {})}>
+          <ClueInput
+            clue={clue}
+            label={`Clue ${clueIndex + 1}`}
+            placeholder={clueIndex === 0 ? 'The hardest clue first' : undefined}
+            handle={sortable ? handle(clueIndex, `Move clue ${clueIndex + 1}`) : undefined}
+            onChange={(next) => onClue(clueIndex, next)}
+          />
+        </div>
+      ))}
+    </>
   )
 }

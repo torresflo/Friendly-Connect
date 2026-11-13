@@ -1,8 +1,9 @@
-import { MIN_MISSING_VOWELS_GROUPS, type GameFile } from '@/engine/schema'
+import { MIN_MISSING_VOWELS_GROUPS, type GameFile, type MissingVowelsGroup } from '@/engine/schema'
 import { missingVowelsDisplay } from '@/engine/vowels'
 import { emptyTiebreak, emptyVowelsGroup } from '@/storage/file'
 import type { UpdateFn } from '../routes/Editor'
 import styles from './edit.module.css'
+import { moveItem, useReorder } from './useReorder'
 
 /**
  * Round 4. Only the answers are stored - what appears on the board is derived
@@ -15,6 +16,9 @@ import styles from './edit.module.css'
 export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateFn }) {
   const groups = game.rounds.missingVowels
   const removable = groups.length > MIN_MISSING_VOWELS_GROUPS
+  const { itemProps, handle } = useReorder('vowels-group', (from, to) =>
+    update((draft) => moveItem(draft.rounds.missingVowels, from, to)),
+  )
 
   return (
     <div className={styles.section}>
@@ -30,10 +34,17 @@ export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateF
 
       <div className={styles.grid}>
         {groups.map((group, groupIndex) => (
-          <article key={group.id} className={`panel ${styles.card}`}>
+          <article
+            key={group.id}
+            data-reorder-item
+            {...itemProps(groupIndex)}
+            className={`panel ${styles.card} ${itemProps(groupIndex).className}`}
+          >
             <div className="field">
               <div className={styles.vowelGroupHead}>
-                <label htmlFor={`${group.id}-category`}>Category {groupIndex + 1}</label>
+                <label htmlFor={`${group.id}-category`}>
+                  {handle(groupIndex, `Move category ${groupIndex + 1}`)} Category {groupIndex + 1}
+                </label>
                 {removable && (
                   <button
                     type="button"
@@ -63,40 +74,7 @@ export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateF
               />
             </div>
 
-            {group.items.map((item, itemIndex) => (
-              <div key={item.id} className={styles.vowelItem}>
-                <input
-                  className="input"
-                  value={item.answer}
-                  placeholder={`Answer ${itemIndex + 1}`}
-                  onChange={(event) =>
-                    update((draft) => {
-                      const target = draft.rounds.missingVowels[groupIndex]?.items[itemIndex]
-                      if (target) target.answer = event.target.value
-                    })
-                  }
-                />
-
-                <p className={styles.vowelPreview}>
-                  {item.answer ? missingVowelsDisplay(item) : <span className="faint">—</span>}
-                </p>
-
-                <details className={styles.override}>
-                  <summary className="faint">Override spacing</summary>
-                  <input
-                    className="input"
-                    value={item.displayOverride ?? ''}
-                    placeholder="Leave blank to use the automatic spacing"
-                    onChange={(event) =>
-                      update((draft) => {
-                        const target = draft.rounds.missingVowels[groupIndex]?.items[itemIndex]
-                        if (target) target.displayOverride = event.target.value || undefined
-                      })
-                    }
-                  />
-                </details>
-              </div>
-            ))}
+            <VowelItems group={group} groupIndex={groupIndex} update={update} />
           </article>
         ))}
       </div>
@@ -213,5 +191,67 @@ function TiebreakCard({ game, update }: { game: GameFile; update: UpdateFn }) {
         </div>
       </div>
     </div>
+  )
+}
+
+/** The four clues of one category, draggable into a new order. */
+function VowelItems({
+  group,
+  groupIndex,
+  update,
+}: {
+  group: MissingVowelsGroup
+  groupIndex: number
+  update: UpdateFn
+}) {
+  const { itemProps, handle } = useReorder(`vowels-item-${group.id}`, (from, to) =>
+    update((draft) => {
+      const target = draft.rounds.missingVowels[groupIndex]
+      if (target) moveItem(target.items, from, to)
+    }),
+  )
+  return (
+    <>
+      {group.items.map((item, itemIndex) => (
+              <div
+                key={item.id}
+                data-reorder-item
+                {...itemProps(itemIndex)}
+                className={`${styles.vowelItem} ${itemProps(itemIndex).className}`}
+              >
+                {handle(itemIndex, `Move answer ${itemIndex + 1}`)}
+                <input
+                  className="input"
+                  value={item.answer}
+                  placeholder={`Answer ${itemIndex + 1}`}
+                  onChange={(event) =>
+                    update((draft) => {
+                      const target = draft.rounds.missingVowels[groupIndex]?.items[itemIndex]
+                      if (target) target.answer = event.target.value
+                    })
+                  }
+                />
+
+                <p className={styles.vowelPreview}>
+                  {item.answer ? missingVowelsDisplay(item) : <span className="faint">—</span>}
+                </p>
+
+                <details className={styles.override}>
+                  <summary className="faint">Override spacing</summary>
+                  <input
+                    className="input"
+                    value={item.displayOverride ?? ''}
+                    placeholder="Leave blank to use the automatic spacing"
+                    onChange={(event) =>
+                      update((draft) => {
+                        const target = draft.rounds.missingVowels[groupIndex]?.items[itemIndex]
+                        if (target) target.displayOverride = event.target.value || undefined
+                      })
+                    }
+                  />
+                </details>
+              </div>
+            ))}
+    </>
   )
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Clue } from '@/engine/schema'
 import { GrowingTextarea } from './GrowingTextarea'
 import styles from './edit.module.css'
@@ -28,11 +29,14 @@ export function ClueInput({
   label,
   placeholder,
   onChange,
+  handle,
 }: {
   clue: Clue
   label: string
   placeholder?: string
   onChange: (clue: Clue) => void
+  /** A drag grip, when the clues of this question can be reordered. */
+  handle?: ReactNode
 }) {
   const handleFile = async (file: File | undefined) => {
     if (!file) return
@@ -65,6 +69,7 @@ export function ClueInput({
     <div className={styles.clue}>
       <div className={styles.clueHead}>
         <label>{label}</label>
+        {handle}
       </div>
 
       {/* Several lines if the clue wants them: the board keeps the breaks
