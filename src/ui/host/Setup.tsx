@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { CompanionPanel } from '@/companion/CompanionPanel'
 import type { Companions } from '@/companion/useCompanions'
 import type { Projector } from '@/player/useProjector'
@@ -14,7 +13,8 @@ export function Setup({
   companions,
   projector,
 }: HostRoundProps & { companions?: Companions; projector?: Projector }) {
-  const [first, setFirst] = useState<TeamIndex>(0)
+  const first = state.setupFirst
+  const setFirst = (team: TeamIndex) => dispatch({ type: 'SET_FIRST_TEAM', team })
 
   return (
     <div className={styles.setup}>
@@ -50,6 +50,14 @@ export function Setup({
           </div>
         ))}
       </div>
+
+      <button
+        type="button"
+        className="btn btn--ghost"
+        onClick={() => setFirst(Math.random() < 0.5 ? 0 : 1)}
+      >
+        Pick who plays first at random
+      </button>
 
       <details className={`panel ${styles.settings}`}>
         <summary>Clocks and house rules</summary>

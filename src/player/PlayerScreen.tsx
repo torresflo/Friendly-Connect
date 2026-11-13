@@ -152,9 +152,10 @@ export function PlayerScreen({
         {state.phase === 'setup' && (
           <div className={styles.waiting} data-joining={link.join ? '' : undefined}>
             <h1 className={styles.gameTitle}>{state.game.title}</h1>
-            <p className="muted">
-              {state.teams[0].name} v {state.teams[1].name}
+            <p className={styles.versus}>
+              {state.teams[0].name} <span className="muted">vs</span> {state.teams[1].name}
             </p>
+            <p className={styles.firstUp}>{state.teams[state.setupFirst].name} plays first</p>
             {/* Only once the host has turned devices on. Setting up is when the
                 teams are pairing, and the codes go when the match starts - the
                 board needs the room after that. */}

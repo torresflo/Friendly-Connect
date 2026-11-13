@@ -94,6 +94,7 @@ export function initMatch(game: GameFile, settings: Partial<MatchSettings> = {})
     phase: 'setup',
     ...NO_ROUND,
     testMode: false,
+    setupFirst: 0,
   }
 }
 
@@ -170,6 +171,9 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
       teams[action.team] = { ...current, name: action.name }
       return { ...state, teams }
     }
+
+    case 'SET_FIRST_TEAM':
+      return { ...state, setupFirst: action.team }
 
     case 'SET_SETTINGS':
       return { ...state, settings: { ...state.settings, ...action.settings } }

@@ -73,6 +73,22 @@
   font-size: clamp(1.4rem, 3.5vw, 2.5rem);
 }
 
+.versus {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.firstUp {
+  margin: 0;
+  font-size: clamp(1.2rem, 3vw, 2.2rem);
+}
+
+.waiting[data-joining] .versus {
+  font-size: clamp(1.6rem, 4.5vw, 3.5rem);
+}
+
 .gameTitle {
   margin: 0;
   font-size: clamp(2rem, 6vw, 4.5rem);

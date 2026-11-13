@@ -282,6 +282,8 @@ export type MatchState = {
    * every connection whether this is on or off.
    */
   testMode: boolean
+  /** Who plays first, as chosen on the setup screen (shown on the player screen). */
+  setupFirst: TeamIndex
 }
 
 /* ------------------------------------------------------------- actions */
@@ -289,6 +291,7 @@ export type MatchState = {
 export type MatchAction =
   /* setup */
   | { type: 'SET_TEAM_NAME'; team: TeamIndex; name: string }
+  | { type: 'SET_FIRST_TEAM'; team: TeamIndex }
   | { type: 'SET_SETTINGS'; settings: Partial<MatchSettings> }
   | { type: 'START_MATCH'; firstTeam: TeamIndex }
   /* clocks - the UI ticks, the engine owns the consequences */
