@@ -8,6 +8,7 @@ dist/
 # Assets
 public/**/*.mp3
 public/**/*.png
+public/games
 
 # MD files
 *.md
