@@ -1,4 +1,6 @@
-import { ROUND_INTROS, ROUND_ORDER, ROUND_TITLES } from '@/engine/machine/match'
+import { ROUND_ORDER } from '@/engine/machine/match'
+import { t } from '@/i18n'
+import { roundIntro, roundTitle } from '@/i18n/names'
 import type { RoundId } from '@/engine/machine/types'
 import type { HostRoundProps } from './HostRoundProps'
 import styles from './host.module.css'
@@ -20,15 +22,15 @@ export function HostIntro({ state }: HostRoundProps) {
       <header className={styles.questionHead}>
         <div>
           <p className="eyebrow">
-            Round {ROUND_ORDER.indexOf(intro.round) + 1} of {ROUND_ORDER.length}
+            {t('host.roundOf', { n: ROUND_ORDER.indexOf(intro.round) + 1, total: ROUND_ORDER.length })}
           </p>
-          <p className={styles.answerText}>{ROUND_TITLES[intro.round]}</p>
+          <p className={styles.answerText}>{roundTitle(intro.round)}</p>
         </div>
       </header>
 
       <div className={styles.answerBlock}>
-        <p className="eyebrow">On the room's screen</p>
-        <p className={styles.answerText}>{ROUND_INTROS[intro.round]}</p>
+        <p className="eyebrow">{t('host.intro.onScreen')}</p>
+        <p className={styles.answerText}>{roundIntro(intro.round)}</p>
       </div>
 
       <p className={styles.stageLine}>
@@ -40,9 +42,9 @@ export function HostIntro({ state }: HostRoundProps) {
 
 /** Who the round starts with, in the words that round would use. */
 function opensOn(round: RoundId, first: string): string {
-  if (round === 'connections' || round === 'sequences') return `${first} pick first.`
+  if (round === 'connections' || round === 'sequences') return t('host.intro.pickFirst', { team: first })
   // Both teams play a wall, and either could go first; round 4 has no turns at
   // all, so naming a team there would only be misleading.
-  if (round === 'wall') return `${first} take the first wall.`
-  return 'Open to both teams from the first clue.'
+  if (round === 'wall') return t('host.intro.firstWall', { team: first })
+  return t('host.intro.openToBoth')
 }

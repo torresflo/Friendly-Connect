@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { validateGame, type GameFile, type ValidationIssue } from '@/engine/schema'
+import { t, useLang, type MessageKey } from '@/i18n'
 import { exportGameFile } from '@/storage/file'
 import { saveGame } from '@/storage/library'
+import { LanguageSelect } from '../components/LanguageSelect'
 import { ClueSetEditor } from '../edit/ClueSetEditor'
 import { GameInfo } from '../edit/GameInfo'
 import { ValidationPanel } from '../edit/ValidationPanel'
@@ -11,12 +13,12 @@ import styles from './Editor.module.css'
 
 export type Section = ValidationIssue['section']
 
-const SECTIONS: { id: Section; label: string }[] = [
-  { id: 'info', label: 'Game info' },
-  { id: 'connections', label: 'Connections' },
-  { id: 'sequences', label: 'Sequences' },
-  { id: 'walls', label: 'Connecting Wall' },
-  { id: 'missingVowels', label: 'Missing Vowels' },
+const SECTIONS: { id: Section; label: MessageKey }[] = [
+  { id: 'info', label: 'editor.info.title' },
+  { id: 'connections', label: 'round.connections.title' },
+  { id: 'sequences', label: 'round.sequences.title' },
+  { id: 'walls', label: 'round.wall.title' },
+  { id: 'missingVowels', label: 'round.missingVowels.title' },
 ]
 
 /**
@@ -36,6 +38,8 @@ export function Editor({
   const [section, setSection] = useState<Section>('info')
   const [saved, setSaved] = useState(true)
   const firstRender = useRef(true)
+  // Re-renders this screen when the language changes, and keeps its state.
+  useLang()
 
   const issues = useMemo(() => validateGame(game), [game])
 
@@ -77,15 +81,16 @@ export function Editor({
     <div className={styles.editor}>
       <header className={styles.header}>
         <button type="button" className="btn btn--ghost" onClick={() => void handleExit()}>
-          ← Library
+          {t('editor.library')}
         </button>
-        <h1 className={styles.title}>{game.title || 'Untitled game'}</h1>
+        <h1 className={styles.title}>{game.title || t('library.untitled')}</h1>
         <span className={styles.saveState} data-saved={saved || undefined}>
-          {saved ? 'Saved' : 'Saving…'}
+          {saved ? t('editor.saved') : t('editor.saving')}
         </span>
         <div className="spacer" />
+        <LanguageSelect />
         <button type="button" className="btn" onClick={() => exportGameFile(game)}>
-          Export
+          {t('library.export')}
         </button>
       </header>
 
@@ -101,7 +106,7 @@ export function Editor({
                 data-current={section === entry.id || undefined}
                 onClick={() => setSection(entry.id)}
               >
-                <span>{entry.label}</span>
+                <span>{t(entry.label)}</span>
                 <span className={styles.badge} data-ok={count === 0 || undefined}>
                   {count === 0 ? '✓' : count}
                 </span>

@@ -9,7 +9,9 @@ import { channelBus } from '@/player/__tests__/fakeChannel'
 import { timerFillFraction } from '../play/ClueSetRound'
 import { parseGameFile } from '@/storage/file'
 import { missingVowelsDisplay } from '@/engine/vowels'
-import { formatClock, ROUND_INTROS } from '@/engine/machine/match'
+import { formatClock } from '@/engine/machine/match'
+import { setLang } from '@/i18n'
+import { roundIntro } from '@/i18n/names'
 import { CLUE_SET_SECONDS, MISSING_VOWELS_SECONDS, WALL_SECONDS } from '@/engine/scoring'
 import type { GameFile } from '@/engine/schema'
 
@@ -374,8 +376,8 @@ describe('the card in front of a round', () => {
     click(/start the match/i)
 
     expect(player.getByRole('heading', { name: 'Connections' })).toBeDefined()
-    expect(player.getByText(ROUND_INTROS.connections)).toBeDefined()
-    expect(host.getByText(ROUND_INTROS.connections)).toBeDefined()
+    expect(player.getByText(roundIntro('connections'))).toBeDefined()
+    expect(host.getByText(roundIntro('connections'))).toBeDefined()
     // Nothing of the round is behind it yet - not even the picker.
     expect(player.queryByText(/choose a hieroglyph/i)).toBeNull()
   })
@@ -386,7 +388,7 @@ describe('the card in front of a round', () => {
     click(/start connections$/i)
 
     expect(player.getByText(/choose a hieroglyph/i)).toBeDefined()
-    expect(player.queryByText(ROUND_INTROS.connections)).toBeNull()
+    expect(player.queryByText(roundIntro('connections'))).toBeNull()
   })
 
   it('is silent, and has no clock on it to name a track by', () => {
@@ -402,7 +404,7 @@ describe('the card in front of a round', () => {
     click(/missing vowels/i)
 
     expect(player.getByText('Board games')).toBeDefined()
-    expect(player.queryByText(ROUND_INTROS.missingVowels)).toBeNull()
+    expect(player.queryByText(roundIntro('missingVowels'))).toBeNull()
   })
 })
 
@@ -1544,5 +1546,28 @@ describe('sound', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('in French', () => {
+  afterEach(() => setLang('en', { persist: false }))
+
+  it('translates the waiting card, the hieroglyph picker and the round card on both screens', () => {
+    setLang('fr', { persist: false })
+    renderMatch({ skipStart: true })
+    fireEvent.click(player.getByRole('button', { name: /^démarrer$/i }))
+
+    expect(player.getByText(/joue en premier/)).toBeDefined()
+    expect(player.getByText('contre')).toBeDefined()
+
+    click(/lancer la partie/i)
+    // The card in front of Connections.
+    expect(player.getByText(roundIntro('connections'))).toBeDefined()
+    expect(player.getByText('4 indices, une connexion.')).toBeDefined()
+    expect(host.getByText('Manche 1 sur 4')).toBeDefined()
+
+    startRound()
+    expect(player.getByText(/choisissez un hiéroglyphe/)).toBeDefined()
+    expect(host.getByText(/touches 1-6/)).toBeDefined()
   })
 })

@@ -1,4 +1,5 @@
-import { glyphLabel } from '@/engine/glyphs'
+import { glyphName } from '@/i18n/names'
+import { t, type MessageKey } from '@/i18n'
 import {
   CLUE_KINDS,
   blankClueBody,
@@ -21,10 +22,10 @@ import { moveItem, useReorder } from './useReorder'
 import styles from './edit.module.css'
 
 /** What the kind selector calls each kind, in the order it offers them. */
-const KIND_LABELS: Record<ClueKind, string> = {
-  text: 'Text',
-  image: 'Pictures',
-  audio: 'Music',
+const KIND_KEYS: Record<ClueKind, MessageKey> = {
+  text: 'editor.kind.text',
+  image: 'editor.kind.image',
+  audio: 'editor.kind.audio',
 }
 
 /**
@@ -75,8 +76,7 @@ export function ClueSetEditor({
     if (
       written.some((clue) => !clueIsEmpty(clue)) &&
       !confirm(
-        `Changing this question to ${KIND_LABELS[kind].toLowerCase()} clears the clues it ` +
-          'already has. Nothing else on the card changes.',
+        t('editor.confirmKind', { kind: t(KIND_KEYS[kind]).toLowerCase() }),
       )
     ) {
       return
@@ -111,11 +111,11 @@ export function ClueSetEditor({
   return (
     <div className={styles.section}>
       <header className={styles.sectionHead}>
-        <h2>{isSequence ? 'Sequences' : 'Connections'}</h2>
+        <h2>{isSequence ? t('round.sequences.title') : t('round.connections.title')}</h2>
         <p className="muted">
           {isSequence
-            ? 'Three clues, and what comes fourth. Worth 5, 3 or 2 points depending on how many clues the team needed.'
-            : 'Four clues and what links them. Worth 5, 3, 2 or 1 point depending on how many clues the team needed.'}
+            ? t('editor.sequences.help')
+            : t('editor.connections.help')}
         </p>
       </header>
 
@@ -124,16 +124,16 @@ export function ClueSetEditor({
           <article key={puzzle.id} className={`panel ${styles.card}`}>
             <header className={styles.cardHead}>
               <Glyph id={puzzle.glyph} size="sm" />
-              <h3>{glyphLabel(puzzle.glyph)}</h3>
+              <h3>{glyphName(puzzle.glyph)}</h3>
               <select
                 className={styles.kind}
                 value={puzzle.kind}
-                aria-label={`${glyphLabel(puzzle.glyph)} clue type`}
+                aria-label={t('editor.clueType', { name: glyphName(puzzle.glyph) })}
                 onChange={(event) => setKind(index, event.target.value as ClueKind)}
               >
                 {CLUE_KINDS.map((kind) => (
                   <option key={kind} value={kind}>
-                    {KIND_LABELS[kind]}
+                    {t(KIND_KEYS[kind])}
                   </option>
                 ))}
               </select>
@@ -154,18 +154,22 @@ export function ClueSetEditor({
             {isSequence && 'fourth' in puzzle && (
               <ClueInput
                 clue={fourthClue(puzzle)}
-                label="What comes fourth"
-                placeholder="Revealed after the answer"
+                label={t('editor.fourth')}
+                placeholder={t('editor.fourth.placeholder')}
                 onChange={(next) => setFourth(index, next)}
               />
             )}
 
             <div className="field">
-              <label>Answer</label>
+              <label>{t('editor.answer')}</label>
               <input
                 className="input"
                 value={puzzle.answer}
-                placeholder={isSequence ? 'They are… in order' : 'They are all…'}
+                placeholder={
+                  isSequence
+                    ? t('editor.answer.sequences.placeholder')
+                    : t('editor.answer.connections.placeholder')
+                }
                 onChange={(event) =>
                   update((draft) => {
                     const target = draft.rounds[round][index]
@@ -211,9 +215,9 @@ function ClueList({
         <div key={clueIndex} data-reorder-item {...(sortable ? itemProps(clueIndex) : {})}>
           <ClueInput
             clue={clue}
-            label={`Clue ${clueIndex + 1}`}
-            placeholder={clueIndex === 0 ? 'The hardest clue first' : undefined}
-            handle={sortable ? handle(clueIndex, `Move clue ${clueIndex + 1}`) : undefined}
+            label={t('editor.clue', { n: clueIndex + 1 })}
+            placeholder={clueIndex === 0 ? t('editor.clue.first.placeholder') : undefined}
+            handle={sortable ? handle(clueIndex, t('editor.clue.move', { n: clueIndex + 1 })) : undefined}
             onChange={(next) => onClue(clueIndex, next)}
           />
         </div>

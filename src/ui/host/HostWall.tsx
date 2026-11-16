@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
-import { WALL_GLYPHS, glyphLabel } from '@/engine/glyphs'
+import { WALL_GLYPHS } from '@/engine/glyphs'
+import { t } from '@/i18n'
+import { glyphName } from '@/i18n/names'
 import { livesLeft, looseTiles, unresolvedRows, wallFor } from '@/engine/machine/wall'
 import { WALL_LIVES } from '@/engine/scoring'
 import type { WallGroup } from '@/engine/schema'
@@ -35,7 +37,7 @@ export function HostWall({ state, dispatch }: HostRoundProps) {
   if (wall.stage === 'picking') {
     return (
       <div className={styles.panel}>
-        <p className="eyebrow">{state.teams[wall.team].name} picks a wall · keys 1-2</p>
+        <p className="eyebrow">{t('host.wall.picks', { team: state.teams[wall.team].name })}</p>
         <div className={styles.pickList}>
           {WALL_GLYPHS.map((glyph, index) => (
             <div
@@ -53,7 +55,7 @@ export function HostWall({ state, dispatch }: HostRoundProps) {
                 />
               </div>
               <div className={styles.pickText}>
-                <span className={styles.pickName}>{glyphLabel(glyph)}</span>
+                <span className={styles.pickName}>{glyphName(glyph)}</span>
               </div>
             </div>
           ))}
@@ -73,10 +75,10 @@ export function HostWall({ state, dispatch }: HostRoundProps) {
     <div className={styles.wallPanel}>
       <div className={styles.wallGridSide}>
         <div className={styles.wallStatus}>
-          <span className="eyebrow">{state.teams[wall.team].name}'s wall</span>
+          <span className="eyebrow">{t('host.wall.teamWall', { team: state.teams[wall.team].name })}</span>
           <div className="spacer" />
           {lives !== null && (wall.stage === 'solving' || wall.stage === 'failed') && (
-            <span className={styles.lives} aria-label={`${lives} lives left`}>
+            <span className={styles.lives} aria-label={t('host.wall.lives', { count: lives })}>
               {Array.from({ length: WALL_LIVES }, (_, i) => (
                 <span key={i} className={styles.life} data-spent={i >= lives || undefined} />
               ))}
@@ -115,16 +117,18 @@ export function HostWall({ state, dispatch }: HostRoundProps) {
 
         {wall.stage === 'naming' && (
           <p className={styles.stageLine}>
-            Connection {wall.namingIndex + 1} of {wall.namingOrder.length}
-            {wall.namingIndex >= wall.solved.length && ' · not resolved'}
+            {t('host.wall.connectionOf', {
+              n: wall.namingIndex + 1,
+              total: wall.namingOrder.length,
+            })}
+            {wall.namingIndex >= wall.solved.length && ` · ${t('host.wall.notResolved')}`}
           </p>
         )}
 
         {wall.stage === 'done' && (
           <p className={styles.stageLine}>
-            {wall.awarded} point{wall.awarded === 1 ? '' : 's'} to{' '}
-            {state.teams[wall.team].name}
-            {wall.awarded === 10 && ' · perfect wall'}
+            {t('host.wall.awarded', { count: wall.awarded ?? 0, team: state.teams[wall.team].name })}
+            {wall.awarded === 10 && ` · ${t('host.wall.perfect')}`}
           </p>
         )}
       </div>

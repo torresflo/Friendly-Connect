@@ -1,4 +1,6 @@
-import { GLYPH_IDS, glyphLabel } from '@/engine/glyphs'
+import { GLYPH_IDS } from '@/engine/glyphs'
+import { t } from '@/i18n'
+import { glyphName } from '@/i18n/names'
 import { puzzleFor } from '@/engine/machine/clueSet'
 import { cluePoints, maxClues } from '@/engine/scoring'
 import {
@@ -30,7 +32,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
     return (
       <div className={styles.panel}>
         <p className="eyebrow">
-          {state.teams[clueSet.activeTeam].name} picks · keys 1-6
+          {t('host.clueSet.picks', { team: state.teams[clueSet.activeTeam].name })}
         </p>
         <div className={styles.pickList}>
           {GLYPH_IDS.map((glyph, index) => {
@@ -48,7 +50,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
                   />
                 </div>
                 <div className={styles.pickText}>
-                  <span className={styles.pickName}>{glyphLabel(glyph)}</span>
+                  <span className={styles.pickName}>{glyphName(glyph)}</span>
                   {/* The answer, so the host knows what each pick costs them. */}
                   <span className={styles.pickAnswer}>{puzzle?.answer ?? '—'}</span>
                 </div>
@@ -61,7 +63,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
   }
 
   const puzzle = puzzleFor(state.game, clueSet.round, stage.glyph)
-  if (!puzzle) return <p className="muted">That puzzle is missing from the game file.</p>
+  if (!puzzle) return <p className="muted">{t('host.puzzleMissing')}</p>
 
   const isSequence = clueSet.round === 'sequences'
   const limit = maxClues(clueSet.round)
@@ -73,7 +75,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
       <header className={styles.questionHead}>
         <Glyph id={stage.glyph} size="md" />
         <div>
-          <p className="eyebrow">{glyphLabel(stage.glyph)}</p>
+          <p className="eyebrow">{glyphName(stage.glyph)}</p>
           <p className={styles.stageLine}>{stageLine(state, stage.kind)}</p>
         </div>
       </header>
@@ -104,7 +106,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
       </ol>
 
       <div className={styles.answerBlock}>
-        <p className="eyebrow">Answer</p>
+        <p className="eyebrow">{t('host.answer')}</p>
         <p className={styles.answerText}>{puzzle.answer}</p>
         <HostNotes notes={notesOf(puzzle)} />
       </div>
@@ -124,7 +126,7 @@ function notesOf(puzzle: ClueSetPuzzle): string | undefined {
 function clueLabel(clue: Clue | undefined): string {
   if (!clue) return '—'
   if (clue.kind === 'text') return clue.text
-  const kind = clue.kind === 'image' ? 'image' : 'audio'
+  const kind = clue.kind === 'image' ? t('host.clue.image') : t('host.clue.audio')
   return clue.caption ? `[${kind}] ${clue.caption}` : `[${kind}]`
 }
 
@@ -137,13 +139,13 @@ function stageLine(state: HostRoundProps['state'], kind: string): string {
 
   switch (kind) {
     case 'revealing':
-      return `${active} on the clock`
+      return t('host.clueSet.onClock', { team: active })
     case 'buzzed':
-      return `${active} buzzed - one answer`
+      return t('host.clueSet.buzzed', { team: active })
     case 'bonus':
-      return `${other} on the bonus`
+      return t('host.clueSet.bonus', { team: other })
     case 'answer':
-      return 'Answer is up'
+      return t('host.answerUp')
     default:
       return ''
   }

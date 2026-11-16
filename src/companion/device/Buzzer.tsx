@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
+import { t, type MessageKey } from '@/i18n'
 import type { DeviceBuzzerView, DeviceView } from '../view'
 import type { Rejection } from './DeviceApp'
 import { Clock } from './Clock'
 import { ScoreLine } from './ScoreLine'
 import styles from './Buzzer.module.css'
 
-const REJECTION_TEXT: Record<Rejection['reason'], string> = {
-  'not-your-turn': 'Not your question',
-  'too-early': 'Wait for the first clue',
-  'out-of-time': "Time's up",
-  'locked-out': "You're out on this one",
-  'someone-buzzed': 'Too late',
-  'not-now': 'Not right now',
+const REJECTION_TEXT: Record<Rejection['reason'], MessageKey> = {
+  'not-your-turn': 'device.reject.notYourTurn',
+  'too-early': 'device.reject.tooEarly',
+  'out-of-time': 'device.reject.outOfTime',
+  'locked-out': 'device.reject.lockedOut',
+  'someone-buzzed': 'device.reject.someoneBuzzed',
+  'not-now': 'device.reject.notNow',
 }
 
 /**
@@ -62,14 +63,14 @@ export function Buzzer({
           : 'dead'
 
   const label = flash
-    ? REJECTION_TEXT[flash]
+    ? t(REJECTION_TEXT[flash])
     : mineHeld
-      ? 'You buzzed in'
+      ? t('device.youBuzzed')
       : held
-        ? `${view.otherTeamName} buzzed in`
+        ? t('play.buzzedIn', { team: view.otherTeamName })
         : buzzer.armed
-          ? 'BUZZ'
-          : (buzzer.reason ?? 'Waiting')
+          ? t('device.buzz')
+          : (buzzer.reason ?? t('device.waiting'))
 
   return (
     <div className={styles.screen}>
@@ -87,7 +88,7 @@ export function Buzzer({
         type="button"
         className={styles.buzzer}
         data-state={state}
-        aria-label="Buzz"
+        aria-label={t('device.buzzLabel')}
         onPointerDown={() => {
           if (held) return
           mine.current = onBuzz()

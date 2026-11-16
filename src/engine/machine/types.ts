@@ -40,7 +40,7 @@ export type MatchPhase = 'setup' | 'intro' | RoundId | 'tiebreak' | 'final'
  * ends, and has to survive the card to reach `enterRound`.
  *
  * The words on the card are not here. They are the same for every game and
- * every match - `ROUND_INTROS` in `match.ts` - so storing a copy per match
+ * every match - `roundIntro` in `src/i18n/names.ts` - so storing a copy per match
  * would only be a copy that could go stale.
  */
 export type IntroState = {

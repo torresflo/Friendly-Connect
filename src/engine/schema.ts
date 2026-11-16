@@ -37,13 +37,13 @@ export const clueKindSchema = z.enum(CLUE_KINDS)
  * moment the picture is revealed, and this is the answer.
  */
 const clueBodies = {
-  text: z.object({ text: z.string().min(1, 'Clue text is required') }),
+  text: z.object({ text: z.string().min(1, 'issue.clueText') }),
   image: z.object({
-    dataUrl: z.string().startsWith('data:', 'Image must be an embedded data URL'),
+    dataUrl: z.string().startsWith('data:', 'issue.imageData'),
     caption: z.string().optional(),
   }),
   audio: z.object({
-    dataUrl: z.string().startsWith('data:', 'Audio must be an embedded data URL'),
+    dataUrl: z.string().startsWith('data:', 'issue.audioData'),
     caption: z.string().optional(),
   }),
 } as const
@@ -53,7 +53,7 @@ const clueBodies = {
 const puzzleFields = {
   id: z.string().min(1),
   glyph: glyphIdSchema,
-  answer: z.string().min(1, 'An answer is required'),
+  answer: z.string().min(1, 'issue.answer'),
   notes: z.string().optional(),
 }
 
@@ -100,7 +100,7 @@ export const sequencePuzzleSchema = z.discriminatedUnion('kind', [
 
 export const wallGroupSchema = z.object({
   id: z.string().min(1),
-  connection: z.string().min(1, 'A connection is required'),
+  connection: z.string().min(1, 'issue.connection'),
   clues: z.tuple([
     z.string().min(1),
     z.string().min(1),
@@ -125,7 +125,7 @@ export const MIN_MISSING_VOWELS_GROUPS = 4
 
 export const missingVowelsItemSchema = z.object({
   id: z.string().min(1),
-  answer: z.string().min(1, 'An answer is required'),
+  answer: z.string().min(1, 'issue.answer'),
   /**
    * Optional hand-written spacing. When absent the displayed string is derived
    * from `answer` - see engine/vowels.ts. Never store the derived value.
@@ -135,7 +135,7 @@ export const missingVowelsItemSchema = z.object({
 
 export const missingVowelsGroupSchema = z.object({
   id: z.string().min(1),
-  category: z.string().min(1, 'A category is required'),
+  category: z.string().min(1, 'issue.category'),
   items: z.tuple([
     missingVowelsItemSchema,
     missingVowelsItemSchema,
@@ -151,7 +151,7 @@ export const missingVowelsGroupSchema = z.object({
  */
 export const tiebreakSchema = z.object({
   id: z.string().min(1),
-  category: z.string().min(1, 'A category is required'),
+  category: z.string().min(1, 'issue.category'),
   item: missingVowelsItemSchema,
 })
 
@@ -170,7 +170,7 @@ export const roundsSchema = z.object({
    */
   missingVowels: z
     .array(missingVowelsGroupSchema)
-    .min(MIN_MISSING_VOWELS_GROUPS, 'At least four categories are required'),
+    .min(MIN_MISSING_VOWELS_GROUPS, 'issue.minCategories'),
   /**
    * Optional in the *shape*, required to play - `crossFieldIssues` reports its
    * absence. Every .oc.json written before sudden death existed is still a
@@ -183,7 +183,7 @@ export const roundsSchema = z.object({
 export const gameFileSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   id: z.string().min(1),
-  title: z.string().min(1, 'A title is required'),
+  title: z.string().min(1, 'issue.title'),
   createdAt: z.string(),
   updatedAt: z.string().optional(),
   author: z.string().optional(),
@@ -268,7 +268,14 @@ export function clueIsEmpty(clue: ClueBodies): boolean {
 export type ValidationIssue = {
   /** Dotted path into the game file, e.g. "rounds.sequences.2.clues.1". */
   path: string
+  /**
+   * A message key under `issue.` (see `src/i18n`), not prose: the engine has no
+   * language. Zod's own built-in messages ("Required") pass through as they
+   * are, which is why the UI checks for the prefix before translating.
+   */
   message: string
+  /** Fills the `{placeholders}` of `message`. */
+  params?: Record<string, string | number>
   /** Which editor section to jump to. */
   section: 'info' | 'connections' | 'sequences' | 'walls' | 'missingVowels'
 }
@@ -330,7 +337,7 @@ export function crossFieldIssues(game: unknown): ValidationIssue[] {
   if ((rounds as Record<string, unknown>).tiebreak === undefined) {
     issues.push({
       path: 'rounds.tiebreak',
-      message: 'A tiebreak clue is required - it decides a match that ends level',
+      message: 'issue.tiebreak',
       section: 'missingVowels',
     })
   }
@@ -350,7 +357,8 @@ export function crossFieldIssues(game: unknown): ValidationIssue[] {
       if (count !== 1) {
         issues.push({
           path: `rounds.${round}`,
-          message: `${glyph} is used ${count} times - each hieroglyph must be used exactly once`,
+          message: 'issue.glyphCount',
+          params: { glyph, count },
           section: round,
         })
       }
@@ -381,7 +389,8 @@ export function crossFieldIssues(game: unknown): ValidationIssue[] {
       if (count > 1) {
         issues.push({
           path: `rounds.walls.${wallIndex}`,
-          message: `"${clue}" appears in ${count} groups - the wall would be unsolvable`,
+          message: 'issue.wallDuplicate',
+          params: { clue, count },
           section: 'walls',
         })
       }

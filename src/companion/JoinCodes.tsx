@@ -1,4 +1,5 @@
 import type { TeamIndex } from '@/engine/machine/types'
+import { t } from '@/i18n'
 import { joinUrl } from './lan'
 import { QrCode } from './QrCode'
 import styles from './JoinCodes.module.css'
@@ -27,7 +28,7 @@ export function JoinCodes({
 }) {
   return (
     <div className={styles.codes}>
-      <p className="eyebrow">Scan to buzz from your phone</p>
+      <p className="eyebrow">{t('companion.scan')}</p>
 
       <div className={styles.teams}>
         {([0, 1] as TeamIndex[]).map((slot) => (
@@ -36,14 +37,14 @@ export function JoinCodes({
             <QrCode
               className={styles.qr}
               value={joinUrl(origin, room, slot)}
-              title={`Join link for ${teamNames[slot]}`}
+              title={t('companion.joinLink', { team: teamNames[slot] })}
             />
           </div>
         ))}
       </div>
 
       <p className={styles.room}>
-        Room <strong>{room}</strong>
+        {t('companion.room')} <strong>{room}</strong>
       </p>
     </div>
   )

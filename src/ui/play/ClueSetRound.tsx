@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { musicFile } from '@/assets/manifest'
+import { t } from '@/i18n'
 import { GLYPH_IDS } from '@/engine/glyphs'
 import { puzzleFor } from '@/engine/machine/clueSet'
 import { answerCards, BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
@@ -139,7 +140,8 @@ export function ClueSetRound({ state, sound }: RoundProps) {
     return (
       <div className={styles.picker}>
         <p className={styles.prompt}>
-          <strong>{state.teams[clueSet.activeTeam].name}</strong>, choose a hieroglyph
+          <strong>{state.teams[clueSet.activeTeam].name}</strong>
+          {t('play.chooseGlyph')}
         </p>
         <div className={styles.glyphGrid}>
           {GLYPH_IDS.map((glyph) => (
@@ -150,7 +152,7 @@ export function ClueSetRound({ state, sound }: RoundProps) {
     )
   }
 
-  if (!puzzle) return <p className="muted">That puzzle is missing from the game file.</p>
+  if (!puzzle) return <p className="muted">{t('host.puzzleMissing')}</p>
 
   const isSequence = clueSet.round === 'sequences'
   const clues = cluesOf(puzzle)
@@ -304,11 +306,11 @@ function ClueTimer({
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={seconds}
-      aria-label="Time left on this question"
+      aria-label={t('play.timeLeft')}
     >
       <div className={styles.timerFill} style={{ width: `${fraction * 100}%` }} />
       <span className={styles.timerLabel}>
-        {points} {points === 1 ? 'Point' : 'Points'}
+        {t('play.points', { count: points })}
       </span>
     </div>
   )

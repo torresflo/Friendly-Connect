@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { musicFile } from '@/assets/manifest'
+import { t } from '@/i18n'
 import { WALL_GLYPHS } from '@/engine/glyphs'
 import {
   connectionRevealed,
@@ -144,7 +145,8 @@ export function WallRound({ state, sound }: RoundProps) {
     return (
       <div className={styles.picker}>
         <p className={styles.prompt}>
-          <strong>{state.teams[wall.team].name}</strong>, choose your wall
+          <strong>{state.teams[wall.team].name}</strong>
+          {t('play.chooseWall')}
         </p>
         <div className={styles.wallGlyphs}>
           {WALL_GLYPHS.map((glyph) => (
@@ -225,16 +227,14 @@ export function WallRound({ state, sound }: RoundProps) {
 
       {wall.stage === 'done' && (
         <div className={styles.result}>
-          <p className="eyebrow">Wall complete</p>
+          <p className="eyebrow">{t('play.wall.complete')}</p>
           <p className={styles.resultScore}>
-            {wall.awarded} point{wall.awarded === 1 ? '' : 's'} to{' '}
-            {state.teams[wall.team].name}
+            {t('host.wall.awarded', { count: wall.awarded ?? 0, team: state.teams[wall.team].name })}
           </p>
           <p className="muted">
-            {wall.solved.length} group{wall.solved.length === 1 ? '' : 's'} resolved ·{' '}
-            {wall.namingResults.filter(Boolean).length} connection
-            {wall.namingResults.filter(Boolean).length === 1 ? '' : 's'} named
-            {wall.awarded === 10 && ' · perfect wall'}
+            {t('play.wall.groups', { count: wall.solved.length })} ·{' '}
+            {t('play.wall.named', { count: wall.namingResults.filter(Boolean).length })}
+            {wall.awarded === 10 && ` · ${t('host.wall.perfect')}`}
           </p>
         </div>
       )}
@@ -261,8 +261,8 @@ function Naming({
   return (
     <div className={styles.naming}>
       <p className="eyebrow">
-        Connection {wall.namingIndex + 1} of {wall.namingOrder.length}
-        {!wasResolved && ' · not resolved'}
+        {t('host.wall.connectionOf', { n: wall.namingIndex + 1, total: wall.namingOrder.length })}
+        {!wasResolved && ` · ${t('host.wall.notResolved')}`}
       </p>
 
       {wall.namingRevealed && (

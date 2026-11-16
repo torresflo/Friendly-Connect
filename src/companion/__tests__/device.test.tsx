@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { initMatch, matchReducer } from '@/engine/machine/match'
 import type { MatchAction, MatchState } from '@/engine/machine/types'
 import { makeGame, groupTileIds } from '@/engine/__tests__/fixture'
+import { getLang, setLang, STORAGE_KEY } from '@/i18n'
 import { DeviceApp } from '../device/DeviceApp'
 import { PROTOCOL_VERSION, type ClientFrame, type HostMessage } from '../protocol'
 import { deviceView } from '../view'
@@ -333,5 +334,29 @@ describe('idle screens', () => {
       })
     })
     expect(screen.getByLabelText(`${scored.teams[0].name} score`).textContent).toBe('7')
+  })
+})
+
+describe('language', () => {
+  it('follows the host’s language, without saving it as this phone’s own choice', async () => {
+    // The host is French; this phone, a separate browser, is English.
+    setLang('fr', { persist: false })
+    const view = deviceView(started(), 0)
+    setLang('en', { persist: false })
+    localStorage.removeItem(STORAGE_KEY)
+
+    await mountDevice()
+    await act(async () => {
+      fake.push({
+        v: PROTOCOL_VERSION,
+        kind: 'msg',
+        from: 'host',
+        body: { t: 'state', rev: ++rev, view } satisfies HostMessage,
+      })
+    })
+
+    expect(await screen.findByLabelText('Buzzer')).toBeTruthy()
+    expect(getLang()).toBe('fr')
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 })

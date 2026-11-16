@@ -1,5 +1,6 @@
 import { formatClock } from '@/engine/machine/match'
 import type { MatchAction, MatchState, TeamIndex } from '@/engine/machine/types'
+import { t } from '@/i18n'
 import styles from './Scoreboard.module.css'
 
 /**
@@ -36,7 +37,7 @@ export function Scoreboard({
                 onClick={() =>
                   dispatch({ type: 'ADJUST_SCORE', team: index as TeamIndex, delta: -1 })
                 }
-                aria-label={`Take a point from ${team.name}`}
+                aria-label={t('score.take', { team: team.name })}
               >
                 −
               </button>
@@ -46,14 +47,14 @@ export function Scoreboard({
                 onClick={() =>
                   dispatch({ type: 'ADJUST_SCORE', team: index as TeamIndex, delta: 1 })
                 }
-                aria-label={`Give ${team.name} a point`}
+                aria-label={t('score.give', { team: team.name })}
               >
                 +
               </button>
             </div>
           )}
           <span className={styles.name}>{team.name}</span>
-          <span className={styles.score} aria-label={`${team.name} score`}>
+          <span className={styles.score} aria-label={t('score.of', { team: team.name })}>
             {team.score}
           </span>
         </div>
@@ -102,7 +103,7 @@ export function Countdown({
         />
       </svg>
       <span className={styles.time}>{formatClock(seconds)}</span>
-      {!running && seconds > 0 && <span className={styles.paused}>paused</span>}
+      {!running && seconds > 0 && <span className={styles.paused}>{t('score.paused')}</span>}
     </div>
   )
 }

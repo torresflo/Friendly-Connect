@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { formatJoinHash, type Nic, type Slot } from './protocol'
 
 /**
@@ -69,7 +70,7 @@ export function joinOrigins(loc: BrowserLocation, nics: Nic[]): JoinOrigin[] {
   // The window's own origin, when it is not loopback. Nothing beats the address
   // that demonstrably already works.
   if (!isLoopback(loc.hostname)) {
-    found.push({ label: 'This window', origin: originFor(loc, loc.hostname), score: 100 })
+    found.push({ label: t('companion.thisWindow'), origin: originFor(loc, loc.hostname), score: 100 })
   }
 
   for (const nic of nics) {

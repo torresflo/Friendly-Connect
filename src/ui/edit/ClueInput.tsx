@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Clue } from '@/engine/schema'
+import { t } from '@/i18n'
 import { GrowingTextarea } from './GrowingTextarea'
 import styles from './edit.module.css'
 
@@ -42,8 +43,10 @@ export function ClueInput({
     if (!file) return
     if (file.size > MAX_EMBED_BYTES) {
       alert(
-        `That file is ${(file.size / 1_000_000).toFixed(1)} MB. Keep embedded media under ` +
-          `${MAX_EMBED_BYTES / 1_000_000} MB so the game file stays portable.`,
+        t('editor.media.tooBig', {
+          size: (file.size / 1_000_000).toFixed(1),
+          max: MAX_EMBED_BYTES / 1_000_000,
+        }),
       )
       return
     }
@@ -101,15 +104,17 @@ export function ClueInput({
               <audio src={clue.dataUrl} controls />
             )
           ) : (
-            <span className="faint">No file chosen</span>
+            <span className="faint">{t('editor.media.none')}</span>
           )}
 
           <input
             className="input"
             value={clue.caption ?? ''}
-            aria-label={`${label} caption`}
+            aria-label={t('editor.media.caption', { label })}
             placeholder={
-              clue.kind === 'image' ? 'What it is - shown with the answer' : 'The track - shown with the answer'
+              clue.kind === 'image'
+                ? t('editor.media.caption.image')
+                : t('editor.media.caption.audio')
             }
             onChange={(event) => setCaption(event.target.value)}
           />

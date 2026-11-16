@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useReducer, useState } from 'react'
 import { useCompanions } from '@/companion/useCompanions'
 import { GLYPH_IDS, WALL_GLYPHS } from '@/engine/glyphs'
-import { initMatch, matchReducer, ROUND_TITLES } from '@/engine/machine/match'
+import { initMatch, matchReducer } from '@/engine/machine/match'
+import { t } from '@/i18n'
+import { roundTitle } from '@/i18n/names'
 import type { ScreenChannel } from '@/player/channel'
 import { useProjector } from '@/player/useProjector'
 import type { GameFile } from '@/engine/schema'
@@ -56,7 +58,9 @@ export function Host({
    */
   makeChannel?: () => ScreenChannel
 }) {
-  const [state, dispatch] = useReducer(matchReducer, game, (g) => initMatch(g))
+  const [state, dispatch] = useReducer(matchReducer, game, (g) =>
+    initMatch(g, {}, [t('setup.teamA'), t('setup.teamB')]),
+  )
   const [hostBarHidden, setHostBarHidden] = useState(false)
   /* The room's sound is in the other window, so this is what to mute. It rides
      the channel envelope rather than `MatchState`: like device presence, it is
@@ -136,14 +140,14 @@ export function Host({
 
   const title =
     state.phase === 'setup'
-      ? 'Set up'
+      ? t('title.setup')
       : state.phase === 'final'
-        ? 'Final scores'
+        ? t('title.final')
         : // The card in front of a round says the round's name in letters a
           // foot high; the header would only be saying it a second time.
           state.phase === 'intro'
-          ? 'Coming up'
-          : ROUND_TITLES[state.phase]
+          ? t('title.comingUp')
+          : roundTitle(state.phase)
 
   const rounds = { state, dispatch }
 
@@ -152,7 +156,7 @@ export function Host({
       <header className={styles.top}>
         <p className="eyebrow">{title}</p>
         <div className="spacer" />
-        {muted && <span className={styles.flag}>Muted</span>}
+        {muted && <span className={styles.flag}>{t('host.muted')}</span>}
         <ProjectorChip projector={projector} />
         {/* The clocks the host is reading. The same three renders hang on the
             player screen; both are driven by the one state. */}
@@ -187,10 +191,10 @@ export function Host({
       */}
       {projector.status !== 'live' && (
         <p className={styles.warning}>
-          The room sees nothing yet.
+          {t('host.warning')}
           <button type="button" className="btn btn--primary" onClick={projector.open}>
             <span className="key">P</span>
-            Open the player screen
+            {t('setup.player.open')}
           </button>
         </p>
       )}
@@ -235,10 +239,10 @@ export function Host({
 function ProjectorChip({ projector }: { projector: ReturnType<typeof useProjector> }) {
   const label =
     projector.status === 'live'
-      ? 'Player screen on'
+      ? t('host.chip.live')
       : projector.status === 'waiting'
-        ? 'Player screen opening…'
-        : 'No player screen'
+        ? t('host.chip.waiting')
+        : t('host.chip.off')
 
   return (
     <span className={styles.chip} data-live={projector.status === 'live' || undefined}>

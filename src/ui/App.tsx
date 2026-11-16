@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { GameFile } from '@/engine/schema'
+import { useLang } from '@/i18n'
 import { loadGame, seedSampleGame } from '@/storage/library'
 import { Menu } from './routes/Menu'
 import { Editor } from './routes/Editor'
@@ -18,6 +19,8 @@ type Route =
 export function App() {
   const [route, setRoute] = useState<Route>({ name: 'menu' })
   const [ready, setReady] = useState(false)
+  // Re-renders the whole tree when the language changes; see `src/i18n`.
+  const lang = useLang()
 
   useEffect(() => {
     seedSampleGame().finally(() => setReady(true))
@@ -36,11 +39,11 @@ export function App() {
   }, [])
 
   if (!ready) {
-    return <div className="app" />
+    return <div className="app" lang={lang} />
   }
 
   return (
-    <div className="app">
+    <div className="app" lang={lang}>
       {route.name === 'menu' && <Menu onEdit={openEditor} onPlay={openPlay} />}
       {route.name === 'edit' && <Editor initialGame={route.game} onExit={goMenu} />}
       {/* Playing a match opens a second window for the room; this one is the

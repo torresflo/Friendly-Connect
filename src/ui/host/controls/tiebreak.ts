@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { TIEBREAK_CORRECT, TIEBREAK_INCORRECT } from '@/engine/scoring'
 import type { MatchState } from '@/engine/machine/types'
 import type { HostControl } from '../HostBar'
@@ -22,7 +23,7 @@ export function tiebreakControls(state: MatchState, dispatch: Dispatch): HostCon
       return [
         {
           id: 'start',
-          label: `Start "${category}"`,
+          label: t('control.startCategory', { category }),
           hotkey: ' ',
           tone: 'primary',
           onPress: () => dispatch({ type: 'START_CATEGORY' }),
@@ -33,13 +34,13 @@ export function tiebreakControls(state: MatchState, dispatch: Dispatch): HostCon
       return [
         {
           id: 'buzz-a',
-          label: `${state.teams[0].name} buzzes`,
+          label: t('control.teamBuzzes', { team: state.teams[0].name }),
           hotkey: 'a',
           onPress: () => dispatch({ type: 'BUZZ', team: 0 }),
         },
         {
           id: 'buzz-b',
-          label: `${state.teams[1].name} buzzes`,
+          label: t('control.teamBuzzes', { team: state.teams[1].name }),
           hotkey: 'l',
           onPress: () => dispatch({ type: 'BUZZ', team: 1 }),
         },
@@ -51,14 +52,14 @@ export function tiebreakControls(state: MatchState, dispatch: Dispatch): HostCon
       return [
         {
           id: 'right',
-          label: `Correct - wins it (${signed(TIEBREAK_CORRECT)})`,
+          label: t('control.tiebreakCorrect', { points: signed(TIEBREAK_CORRECT) }),
           hotkey: 'c',
           tone: 'good',
           onPress: () => dispatch({ type: 'VOWELS_VERDICT', correct: true }),
         },
         {
           id: 'wrong',
-          label: `Wrong - loses it (${signed(TIEBREAK_INCORRECT)})`,
+          label: t('control.tiebreakWrong', { points: signed(TIEBREAK_INCORRECT) }),
           hotkey: 'x',
           tone: 'danger',
           onPress: () => dispatch({ type: 'VOWELS_VERDICT', correct: false }),
@@ -69,7 +70,7 @@ export function tiebreakControls(state: MatchState, dispatch: Dispatch): HostCon
       return [
         {
           id: 'final',
-          label: 'Final scores',
+          label: t('control.finalScores'),
           hotkey: ' ',
           tone: 'primary',
           onPress: () => dispatch({ type: 'NEXT_ROUND' }),

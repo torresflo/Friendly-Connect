@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { isLang, setLang, t, useLang } from '@/i18n'
 import { useWakeLock } from '@/ui/hooks/useWakeLock'
 import { relayUrl, type BrowserLocation } from '../lan'
 import {
@@ -217,6 +218,15 @@ export function DeviceApp({
   // is released the moment it is not, so a pocketed phone is not held on.
   useWakeLock(view?.yourTurn === true)
 
+  // The host's language wins over this phone's own: the room reads one
+  // language. It is adopted without being saved, so it never overwrites the
+  // choice its owner made on this browser.
+  useLang()
+  const hostLang = view?.lang
+  useEffect(() => {
+    if (isLang(hostLang)) setLang(hostLang, { persist: false })
+  }, [hostLang])
+
   const side = claim?.slot === 1 ? 'b' : 'a'
 
   return (
@@ -251,32 +261,32 @@ function Body({
   if (connection.kind === 'bad-link') {
     return (
       <Waiting
-        title="That link is not a team link"
-        detail="Scan the QR code on the host's screen again."
+        title={t('device.badLink.title')}
+        detail={t('device.badLink.detail')}
       />
     )
   }
   if (connection.kind === 'replaced') {
     return (
       <Waiting
-        title="This phone reconnected elsewhere"
-        detail="Another tab on this phone took its place. Scan again to come back."
+        title={t('device.replaced.title')}
+        detail={t('device.replaced.detail')}
       />
     )
   }
   if (connection.kind === 'full') {
     return (
       <Waiting
-        title="This team already has three phones"
-        detail="Ask a teammate to close theirs, then scan again."
+        title={t('device.full.title')}
+        detail={t('device.full.detail')}
       />
     )
   }
   if (connection.kind === 'no-room') {
     return (
       <Waiting
-        title="Waiting for the host"
-        detail="That room is not open yet. This will connect on its own."
+        title={t('device.noRoom.title')}
+        detail={t('device.noRoom.detail')}
         retrying
       />
     )
@@ -284,14 +294,18 @@ function Body({
   if (connection.kind === 'host-gone') {
     return (
       <Waiting
-        title="The host closed the match"
-        detail="Still listening, in case it comes back."
+        title={t('device.hostGone.title')}
+        detail={t('device.hostGone.detail')}
         retrying
       />
     )
   }
   if (connection.kind === 'connecting' || !view) {
-    return <Waiting title="Connecting" detail="Finding the host on this network." retrying />
+    return <Waiting
+        title={t('device.connecting.title')}
+        detail={t('device.connecting.detail')}
+        retrying
+      />
   }
 
   if (view.screen === 'buzzer' && view.buzzer) {
@@ -304,12 +318,12 @@ function Body({
 }
 
 function idleDetail(view: DeviceView): string {
-  if (view.phase === 'setup') return 'Waiting for the host to start the match.'
-  if (view.phase === 'intro') return 'The host is explaining this round.'
-  if (view.phase === 'final') return 'That is the match.'
+  if (view.phase === 'setup') return t('device.idle.setup')
+  if (view.phase === 'intro') return t('device.idle.intro')
+  if (view.phase === 'final') return t('device.idle.final')
   if (view.screen === 'spectate' && view.wall) {
-    if (!view.wall.yours) return `${view.otherTeamName} is on the wall.`
-    return 'The host is checking your connections - hands off.'
+    if (!view.wall.yours) return t('device.idle.otherWall', { team: view.otherTeamName })
+    return t('device.idle.checking')
   }
-  return 'Waiting for the host.'
+  return t('device.idle.default')
 }

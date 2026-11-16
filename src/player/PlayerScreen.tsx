@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { JoinCodes } from '@/companion/JoinCodes'
-import { ROUND_TITLES } from '@/engine/machine/match'
+import { t, useLang } from '@/i18n'
+import { roundTitle } from '@/i18n/names'
 import { ClueSetRound } from '@/ui/play/ClueSetRound'
 import { FinalScores } from '@/ui/play/FinalScores'
 import { MissingVowelsRound } from '@/ui/play/MissingVowelsRound'
@@ -37,6 +38,7 @@ export function PlayerScreen({
   /** Test seam, the same one `useProjector` takes. */
   makeChannel?: () => ScreenChannel
 }) {
+  useLang()
   const link = usePlayerLink(session, makeChannel)
   const { toggle: toggleFullscreen, request: requestFullscreen } = useFullscreen()
 
@@ -71,9 +73,9 @@ export function PlayerScreen({
     return (
       <div className={styles.splash}>
         <p className="eyebrow">Friendly Connect</p>
-        <h1 className={styles.splashTitle}>Player screen</h1>
+        <h1 className={styles.splashTitle}>{t('setup.player.title')}</h1>
         <p className="muted">
-          Press start, then drag this window to the screen the room can see.
+          {t('player.splash.hint')}
         </p>
         <button
           type="button"
@@ -83,9 +85,9 @@ export function PlayerScreen({
             requestFullscreen()
           }}
         >
-          Start
+          {t('player.start')}
         </button>
-        <p className="faint">Sound plays here. Press F at any time for full screen.</p>
+        <p className="faint">{t('player.splash.sound')}</p>
       </div>
     )
   }
@@ -96,10 +98,10 @@ export function PlayerScreen({
       <div className={styles.splash}>
         <p className="eyebrow">Friendly Connect</p>
         <h1 className={styles.splashTitle}>
-          {link.status === 'ended' ? 'Match ended' : 'Waiting for the host'}
+          {link.status === 'ended' ? t('player.ended') : t('player.waiting')}
         </h1>
         {link.status !== 'ended' && (
-          <p className="muted">This screen follows the host's window.</p>
+          <p className="muted">{t('player.follows')}</p>
         )}
       </div>
     )
@@ -109,12 +111,12 @@ export function PlayerScreen({
     state.phase === 'setup'
       ? state.game.title
       : state.phase === 'final'
-        ? 'Final scores'
+        ? t('title.final')
         : // The title card below is already saying which round it is, and
           // saying it far louder than the header can.
           state.phase === 'intro'
-          ? 'Coming up'
-          : ROUND_TITLES[state.phase]
+          ? t('title.comingUp')
+          : roundTitle(state.phase)
 
   const rounds = { state, sound }
 
@@ -153,9 +155,9 @@ export function PlayerScreen({
           <div className={styles.waiting} data-joining={link.join ? '' : undefined}>
             <h1 className={styles.gameTitle}>{state.game.title}</h1>
             <p className={styles.versus}>
-              {state.teams[0].name} <span className="muted">vs</span> {state.teams[1].name}
+              {state.teams[0].name} <span className="muted">{t('player.versus')}</span> {state.teams[1].name}
             </p>
-            <p className={styles.firstUp}>{state.teams[state.setupFirst].name} plays first</p>
+            <p className={styles.firstUp}>{t('player.playsFirst', { team: state.teams[state.setupFirst].name })}</p>
             {/* Only once the host has turned devices on. Setting up is when the
                 teams are pairing, and the codes go when the match starts - the
                 board needs the room after that. */}

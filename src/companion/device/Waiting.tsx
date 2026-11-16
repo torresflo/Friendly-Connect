@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import type { DeviceView } from '../view'
 import { ScoreLine } from './ScoreLine'
 import styles from './Waiting.module.css'
@@ -23,7 +24,7 @@ export function Waiting({
         {retrying && (
           <p className={styles.retrying} role="status">
             <span className={styles.pulse} aria-hidden="true" />
-            Trying to reconnect
+            {t('device.reconnecting')}
           </p>
         )}
       </div>

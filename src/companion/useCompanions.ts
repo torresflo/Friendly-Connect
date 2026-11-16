@@ -13,6 +13,7 @@ import {
   type Slot,
 } from './protocol'
 import { backoffDelay, webSocketTransport, type Transport } from './transport'
+import { t } from '@/i18n'
 import { deviceView } from './view'
 import { resolveIntent } from './intents'
 
@@ -176,7 +177,7 @@ export function useCompanions(
       helloTimer = setTimeout(() => {
         if (cancelled || welcomed) return
         setStatus('off')
-        setNote('No relay answered on this address. Is the app running via npm run dev?')
+        setNote(t('companion.note.noRelay'))
         setWanted(false)
       }, HELLO_TIMEOUT_MS)
 
@@ -263,7 +264,7 @@ export function useCompanions(
           }
           case 'error': {
             if (frame.reason === 'full') {
-              setNote('The relay is out of rooms. Restart the dev server.')
+              setNote(t('companion.note.full'))
               setWanted(false)
             }
             return

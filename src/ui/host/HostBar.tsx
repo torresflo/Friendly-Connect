@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import styles from './HostBar.module.css'
 
 /**
@@ -23,7 +24,7 @@ const TONE_CLASS: Record<NonNullable<HostControl['tone']>, string> = {
 }
 
 function keyHint(hotkey: string): string {
-  return hotkey === ' ' ? 'Space' : hotkey.toUpperCase()
+  return hotkey === ' ' ? t('key.space') : hotkey.toUpperCase()
 }
 
 export function HostBar({
@@ -63,15 +64,15 @@ export function HostBar({
       <div className={styles.system}>
         <button type="button" className="btn btn--ghost" onClick={onToggleMute}>
           <span className="key">M</span>
-          {muted ? 'Unmute' : 'Mute'}
+          {muted ? t('bar.unmute') : t('bar.mute')}
         </button>
         <button type="button" className="btn btn--ghost" onClick={onToggleFullscreen}>
           <span className="key">F</span>
-          {isFullscreen ? 'Exit full screen' : 'Full screen'}
+          {isFullscreen ? t('bar.exitFullscreen') : t('bar.fullscreen')}
         </button>
         <button type="button" className="btn btn--ghost" onClick={onExit}>
           <span className="key">Esc</span>
-          Quit
+          {t('bar.quit')}
         </button>
       </div>
     </footer>

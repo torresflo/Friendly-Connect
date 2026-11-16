@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { musicFile } from '@/assets/manifest'
 import { currentGroup, currentItem } from '@/engine/machine/missingVowels'
 import type { VowelsStage } from '@/engine/machine/types'
+import { t } from '@/i18n'
 import type { RoundProps } from './RoundProps'
 import { VowelsBoard } from './VowelsBoard'
 import styles from './VowelsBoard.module.css'
@@ -82,9 +83,9 @@ export function MissingVowelsRound({ state, sound }: RoundProps) {
   if (vowels.stage === 'done') {
     return (
       <div className={styles.centered}>
-        <p className="eyebrow">Missing Vowels</p>
+        <p className="eyebrow">{t('round.missingVowels.title')}</p>
         <p className={styles.doneText}>
-          {vowels.timedOut ? "Time's up" : 'All clues played'}
+          {vowels.timedOut ? t('host.vowels.timedOut') : t('host.vowels.allPlayed')}
         </p>
       </div>
     )
@@ -93,7 +94,7 @@ export function MissingVowelsRound({ state, sound }: RoundProps) {
   if (vowels.stage === 'category') {
     return (
       <div className={styles.centered}>
-        <p className="eyebrow">Missing Vowels</p>
+        <p className="eyebrow">{t('round.missingVowels.title')}</p>
         <h2 className={styles.category}>{group?.category}</h2>
       </div>
     )
@@ -118,7 +119,9 @@ export function MissingVowelsRound({ state, sound }: RoundProps) {
           ? null
           : {
               team: vowels.buzzed,
-              text: passed ? `Over to ${onTheHook}` : `${onTheHook} buzzed in`,
+              text: passed
+                ? t('play.overTo', { team: onTheHook ?? '' })
+                : t('play.buzzedIn', { team: onTheHook ?? '' }),
             }
       }
       lit={vowels.buzzed}

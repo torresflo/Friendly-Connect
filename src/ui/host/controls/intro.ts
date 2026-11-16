@@ -1,4 +1,5 @@
-import { ROUND_TITLES } from '@/engine/machine/match'
+import { t } from '@/i18n'
+import { roundTitle } from '@/i18n/names'
 import type { MatchState } from '@/engine/machine/types'
 import type { HostControl } from '../HostBar'
 import type { Dispatch } from './controls'
@@ -17,7 +18,7 @@ export function introControls(state: MatchState, dispatch: Dispatch): HostContro
   return [
     {
       id: 'start-round',
-      label: `Start ${ROUND_TITLES[intro.round]}`,
+      label: t('control.startRound', { round: roundTitle(intro.round) }),
       hotkey: ' ',
       tone: 'primary',
       onPress: () => dispatch({ type: 'NEXT_ROUND' }),

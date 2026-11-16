@@ -1,4 +1,5 @@
 import { useState, type DragEvent, type ReactNode } from 'react'
+import { t } from '@/i18n'
 import styles from './edit.module.css'
 
 /**
@@ -44,7 +45,7 @@ export function useReorder(scope: string, onMove: (from: number, to: number) => 
       draggable
       role="img"
       aria-label={label}
-      title="Drag to reorder"
+      title={t('editor.reorder')}
       onDragStart={(event) => {
         event.stopPropagation()
         event.dataTransfer.setData(type, String(index))

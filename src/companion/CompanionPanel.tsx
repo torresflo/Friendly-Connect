@@ -1,4 +1,5 @@
 import type { TeamIndex } from '@/engine/machine/types'
+import { t } from '@/i18n'
 import { joinUrl } from './lan'
 import { QrCode } from './QrCode'
 import type { Companions } from './useCompanions'
@@ -32,13 +33,11 @@ export function CompanionPanel({
       <div className={`panel ${styles.panel}`}>
         <div className={styles.head}>
           <div>
-            <h2 className={styles.title}>Team devices</h2>
-            <p className="faint">
-              Optional. Each team can buzz and play the wall from their own phone.
-            </p>
+            <h2 className={styles.title}>{t('companion.title')}</h2>
+            <p className="faint">{t('companion.optional')}</p>
           </div>
           <button type="button" className="btn" onClick={companions.start}>
-            Connect team devices
+            {t('companion.connect')}
           </button>
         </div>
         {note && <p className={styles.note}>{note}</p>}
@@ -49,8 +48,8 @@ export function CompanionPanel({
   if (status === 'connecting') {
     return (
       <div className={`panel ${styles.panel}`}>
-        <h2 className={styles.title}>Team devices</h2>
-        <p className="faint">Starting up…</p>
+        <h2 className={styles.title}>{t('companion.title')}</h2>
+        <p className="faint">{t('companion.starting')}</p>
       </div>
     )
   }
@@ -59,20 +58,17 @@ export function CompanionPanel({
     <div className={`panel ${styles.panel}`}>
       <div className={styles.head}>
         <div>
-          <h2 className={styles.title}>Team devices</h2>
-          <p className="faint">
-            Each team scans their own code, on up to {MAX_DEVICES_PER_TEAM} phones. Re-scanning on
-            the same phone takes its place back.
-          </p>
+          <h2 className={styles.title}>{t('companion.title')}</h2>
+          <p className="faint">{t('companion.help', { max: MAX_DEVICES_PER_TEAM })}</p>
         </div>
         <button type="button" className="btn btn--ghost" onClick={companions.stop}>
-          Turn off
+          {t('companion.off')}
         </button>
       </div>
 
       {status === 'lost' && (
         <p className={styles.note} role="status">
-          Lost the connection to the relay. Trying again…
+          {t('companion.lost')}
         </p>
       )}
 
@@ -81,7 +77,7 @@ export function CompanionPanel({
           <TeamSlot
             key={slot}
             slot={slot}
-            name={teamNames[slot] || `Team ${slot === 0 ? 'A' : 'B'}`}
+            name={teamNames[slot] || (slot === 0 ? t('setup.teamA') : t('setup.teamB'))}
             count={devices[slot].length}
             url={room && origin ? joinUrl(origin, room, slot) : null}
           />
@@ -91,13 +87,13 @@ export function CompanionPanel({
       <div className={styles.footer}>
         {room && (
           <p className={styles.code}>
-            Room <strong>{room}</strong>
+            {t('companion.room')} <strong>{room}</strong>
           </p>
         )}
         {/* Only worth a picker when there is genuinely a choice to make. */}
         {origins.length > 1 && (
           <label className={styles.picker}>
-            <span className="faint">Different network?</span>
+            <span className="faint">{t('companion.network')}</span>
             <select
               className="input"
               value={origin ?? ''}
@@ -139,9 +135,9 @@ function TeamSlot({
       </p>
 
       {url ? (
-        <QrCode className={styles.qr} value={url} title={`Join code for ${name}`} />
+        <QrCode className={styles.qr} value={url} title={t('companion.joinCode', { team: name })} />
       ) : (
-        <p className="faint">Waiting for a room…</p>
+        <p className="faint">{t('companion.waitingRoom')}</p>
       )}
 
       {/* The URL doubles as the fallback when a camera will not cooperate. */}
@@ -151,7 +147,7 @@ function TeamSlot({
 }
 
 function phoneCount(count: number): string {
-  if (count === 0) return 'No phones yet'
-  const phones = count === 1 ? '1 phone connected' : `${count} phones connected`
-  return count >= MAX_DEVICES_PER_TEAM ? `${phones} — full` : phones
+  if (count === 0) return t('companion.noPhones')
+  const phones = t('companion.phones', { count })
+  return count >= MAX_DEVICES_PER_TEAM ? `${phones} — ${t('companion.full')}` : phones
 }

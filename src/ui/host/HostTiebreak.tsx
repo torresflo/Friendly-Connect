@@ -1,4 +1,5 @@
 import { missingVowelsDisplay } from '@/engine/vowels'
+import { t } from '@/i18n'
 import type { HostRoundProps } from './HostRoundProps'
 import styles from './host.module.css'
 
@@ -17,7 +18,7 @@ export function HostTiebreak({ state }: HostRoundProps) {
     <div className={styles.panel}>
       <header className={styles.questionHead}>
         <div>
-          <p className="eyebrow">Sudden death</p>
+          <p className="eyebrow">{t('round.tiebreak.title')}</p>
           <p className={styles.stageLine}>{clue.category}</p>
         </div>
       </header>
@@ -40,15 +41,15 @@ function stageLine(state: HostRoundProps['state']): string {
   const name = (team: 0 | 1) => state.teams[team].name
 
   if (tiebreak.stage === 'category') {
-    return 'The scores are level. Read the category, then put the clue up'
+    return t('host.tiebreak.category')
   }
   if (tiebreak.stage === 'buzzed' && tiebreak.buzzed !== null) {
     // There is no pass to warn about: whichever way this verdict goes, it is
     // the last one of the match.
-    return `${name(tiebreak.buzzed)} buzzed in - this answer decides it`
+    return t('host.tiebreak.buzzed', { team: name(tiebreak.buzzed) })
   }
   if (tiebreak.stage === 'playing') {
-    return 'Open to both teams - the first buzz wins or loses the match'
+    return t('host.tiebreak.playing')
   }
-  return 'The match has a winner'
+  return t('host.tiebreak.done')
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { TIEBREAK_MUSIC } from '@/assets/manifest'
 import { matchResult } from '@/engine/machine/match'
 import type { TeamIndex, TiebreakStage } from '@/engine/machine/types'
+import { t } from '@/i18n'
 import type { RoundProps } from './RoundProps'
 import { VowelsBoard } from './VowelsBoard'
 import styles from './VowelsBoard.module.css'
@@ -63,9 +64,9 @@ export function TiebreakRound({ state, sound }: RoundProps) {
   if (tiebreak.stage === 'category') {
     return (
       <div className={styles.centered}>
-        <p className="eyebrow">Sudden death</p>
+        <p className="eyebrow">{t('round.tiebreak.title')}</p>
         <h2 className={styles.category}>{clue.category}</h2>
-        <p className={styles.doneText}>One clue. One buzz. It decides the match.</p>
+        <p className={styles.doneText}>{t('play.tiebreak.rule')}</p>
       </div>
     )
   }
@@ -83,9 +84,9 @@ export function TiebreakRound({ state, sound }: RoundProps) {
       revealed={tiebreak.stage === 'done'}
       banner={
         tiebreak.buzzed !== null
-          ? { team: tiebreak.buzzed, text: `${named(tiebreak.buzzed)} buzzed in` }
+          ? { team: tiebreak.buzzed, text: t('play.buzzedIn', { team: named(tiebreak.buzzed) }) }
           : winner !== null
-            ? { team: winner, text: `${named(winner)} win` }
+            ? { team: winner, text: t('final.wins', { team: named(winner) }) }
             : null
       }
       lit={tiebreak.buzzed ?? winner}

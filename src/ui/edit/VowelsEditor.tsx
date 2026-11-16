@@ -1,5 +1,6 @@
 import { MIN_MISSING_VOWELS_GROUPS, type GameFile, type MissingVowelsGroup } from '@/engine/schema'
 import { missingVowelsDisplay } from '@/engine/vowels'
+import { t } from '@/i18n'
 import { emptyTiebreak, emptyVowelsGroup } from '@/storage/file'
 import type { UpdateFn } from '../routes/Editor'
 import styles from './edit.module.css'
@@ -23,12 +24,9 @@ export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateF
   return (
     <div className={styles.section}>
       <header className={styles.sectionHead}>
-        <h2>Missing Vowels</h2>
+        <h2>{t('round.missingVowels.title')}</h2>
         <p className="muted">
-          Categories of four. Type the real answer; the vowels are removed and
-          the letters regrouped automatically. Override the spacing only if the
-          automatic one gives the game away. Four categories are the minimum -
-          add more and the round simply plays until the clock runs out.
+          {t('editor.vowels.help')}
         </p>
       </header>
 
@@ -43,20 +41,21 @@ export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateF
             <div className="field">
               <div className={styles.vowelGroupHead}>
                 <label htmlFor={`${group.id}-category`}>
-                  {handle(groupIndex, `Move category ${groupIndex + 1}`)} Category {groupIndex + 1}
+                  {handle(groupIndex, t('editor.vowels.move', { n: groupIndex + 1 }))}{' '}
+                  {t('editor.vowels.category', { n: groupIndex + 1 })}
                 </label>
                 {removable && (
                   <button
                     type="button"
                     className="btn btn--ghost btn--sm"
-                    aria-label={`Remove category ${groupIndex + 1}`}
+                    aria-label={t('editor.vowels.removeLabel', { n: groupIndex + 1 })}
                     onClick={() =>
                       update((draft) => {
                         draft.rounds.missingVowels.splice(groupIndex, 1)
                       })
                     }
                   >
-                    Remove
+                    {t('editor.vowels.remove')}
                   </button>
                 )}
               </div>
@@ -64,7 +63,7 @@ export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateF
                 id={`${group.id}-category`}
                 className="input"
                 value={group.category}
-                placeholder="Board games"
+                placeholder={t('editor.vowels.category.placeholder')}
                 onChange={(event) =>
                   update((draft) => {
                     const target = draft.rounds.missingVowels[groupIndex]
@@ -89,7 +88,7 @@ export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateF
             })
           }
         >
-          Add a category
+          {t('editor.vowels.add')}
         </button>
       </div>
 
@@ -109,11 +108,8 @@ function TiebreakCard({ game, update }: { game: GameFile; update: UpdateFn }) {
   if (!tiebreak) {
     return (
       <div className={styles.tiebreak}>
-        <h3>Tiebreak</h3>
-        <p className="muted">
-          This game was written before sudden death and has no spare clue, so a
-          match that ends level would stay level.
-        </p>
+        <h3>{t('editor.tiebreak.title')}</h3>
+        <p className="muted">{t('editor.tiebreak.missing')}</p>
         <button
           type="button"
           className="btn"
@@ -123,7 +119,7 @@ function TiebreakCard({ game, update }: { game: GameFile; update: UpdateFn }) {
             })
           }
         >
-          Add the tiebreak clue
+          {t('editor.tiebreak.add')}
         </button>
       </div>
     )
@@ -131,20 +127,17 @@ function TiebreakCard({ game, update }: { game: GameFile; update: UpdateFn }) {
 
   return (
     <div className={styles.tiebreak}>
-      <h3>Tiebreak</h3>
-      <p className="muted">
-        Played only if the scores are level after Missing Vowels, and played
-        until a team takes it — there is no clock and no way past it.
-      </p>
+      <h3>{t('editor.tiebreak.title')}</h3>
+      <p className="muted">{t('editor.tiebreak.help')}</p>
 
       <div className={`panel ${styles.card} ${styles.tiebreakCard}`}>
         <div className="field">
-          <label htmlFor="tiebreak-category">Category</label>
+          <label htmlFor="tiebreak-category">{t('editor.tiebreak.category')}</label>
           <input
             id="tiebreak-category"
             className="input"
             value={tiebreak.category}
-            placeholder="Capital cities"
+            placeholder={t('editor.tiebreak.category.placeholder')}
             onChange={(event) =>
               update((draft) => {
                 if (draft.rounds.tiebreak) draft.rounds.tiebreak.category = event.target.value
@@ -157,7 +150,7 @@ function TiebreakCard({ game, update }: { game: GameFile; update: UpdateFn }) {
           <input
             className="input"
             value={tiebreak.item.answer}
-            placeholder="The clue"
+            placeholder={t('editor.tiebreak.clue')}
             onChange={(event) =>
               update((draft) => {
                 if (draft.rounds.tiebreak) draft.rounds.tiebreak.item.answer = event.target.value
@@ -174,11 +167,11 @@ function TiebreakCard({ game, update }: { game: GameFile; update: UpdateFn }) {
           </p>
 
           <details className={styles.override}>
-            <summary className="faint">Override spacing</summary>
+            <summary className="faint">{t('editor.vowels.override')}</summary>
             <input
               className="input"
               value={tiebreak.item.displayOverride ?? ''}
-              placeholder="Leave blank to use the automatic spacing"
+              placeholder={t('editor.vowels.override.placeholder')}
               onChange={(event) =>
                 update((draft) => {
                   if (draft.rounds.tiebreak) {
@@ -219,11 +212,11 @@ function VowelItems({
                 {...itemProps(itemIndex)}
                 className={`${styles.vowelItem} ${itemProps(itemIndex).className}`}
               >
-                {handle(itemIndex, `Move answer ${itemIndex + 1}`)}
+                {handle(itemIndex, t('editor.vowels.moveAnswer', { n: itemIndex + 1 }))}
                 <input
                   className="input"
                   value={item.answer}
-                  placeholder={`Answer ${itemIndex + 1}`}
+                  placeholder={t('editor.vowels.answer', { n: itemIndex + 1 })}
                   onChange={(event) =>
                     update((draft) => {
                       const target = draft.rounds.missingVowels[groupIndex]?.items[itemIndex]
@@ -237,11 +230,11 @@ function VowelItems({
                 </p>
 
                 <details className={styles.override}>
-                  <summary className="faint">Override spacing</summary>
+                  <summary className="faint">{t('editor.vowels.override')}</summary>
                   <input
                     className="input"
                     value={item.displayOverride ?? ''}
-                    placeholder="Leave blank to use the automatic spacing"
+                    placeholder={t('editor.vowels.override.placeholder')}
                     onChange={(event) =>
                       update((draft) => {
                         const target = draft.rounds.missingVowels[groupIndex]?.items[itemIndex]

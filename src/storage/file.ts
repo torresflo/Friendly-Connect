@@ -1,5 +1,6 @@
 ﻿import { GLYPH_IDS } from '@/engine/glyphs'
 import { randomSeed } from '@/engine/rng'
+import { t } from '@/i18n'
 import {
   MIN_MISSING_VOWELS_GROUPS,
   SCHEMA_VERSION,
@@ -28,7 +29,7 @@ export function parseGameFile(text: string): ImportResult {
   try {
     raw = JSON.parse(text)
   } catch (error) {
-    return { ok: false, error: `Not valid JSON: ${(error as Error).message}` }
+    return { ok: false, error: t('import.notJson', { message: (error as Error).message }) }
   }
 
   if (typeof raw === 'object' && raw !== null && 'schemaVersion' in raw) {
@@ -36,7 +37,7 @@ export function parseGameFile(text: string): ImportResult {
     if (typeof version === 'number' && version > SCHEMA_VERSION) {
       return {
         ok: false,
-        error: `This file was made with a newer version of the app (schema ${version}, this app reads ${SCHEMA_VERSION}).`,
+        error: t('import.newer', { version, current: SCHEMA_VERSION }),
       }
     }
   }
@@ -50,8 +51,8 @@ export function parseGameFile(text: string): ImportResult {
     return {
       ok: false,
       error:
-        `This file does not look like an Friendly Connect game:\n${lines.join('\n')}` +
-        (more > 0 ? `\n  ...and ${more} more problem${more === 1 ? '' : 's'}` : ''),
+        `${t('import.invalid')}\n${lines.join('\n')}` +
+        (more > 0 ? `\n  ${t('import.more', { count: more })}` : ''),
     }
   }
 
@@ -186,7 +187,7 @@ function uid(prefix: string): string {
  * empty so the editor's validation panel lights up with exactly what is left
  * to fill in.
  */
-export function createEmptyGame(title = 'Untitled game'): GameFile {
+export function createEmptyGame(title = t('library.untitled')): GameFile {
   // A new question is a question in words; the editor's kind selector is how
   // it becomes one in pictures or in music.
   const blankClue = () => blankClueBody('text')
@@ -260,7 +261,7 @@ function emptyWall() {
 export function duplicateGame(game: GameFile): GameFile {
   const copy = structuredClone(game)
   copy.id = uid('game')
-  copy.title = `${game.title} (copy)`
+  copy.title = t('library.copy', { title: game.title })
   copy.createdAt = new Date().toISOString()
   copy.updatedAt = copy.createdAt
   return copy

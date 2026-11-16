@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { glyphImage } from '@/assets/manifest'
-import { glyphLabel, type GlyphId } from '@/engine/glyphs'
+import { type GlyphId } from '@/engine/glyphs'
+import { glyphName } from '@/i18n/names'
 import styles from './Glyph.module.css'
 
 /**
@@ -20,7 +21,7 @@ export function Glyph({
   if (failed) {
     return (
       <span className={`${styles.fallback} ${styles[size]}`} aria-hidden="true">
-        {glyphLabel(id)}
+        {glyphName(id)}
       </span>
     )
   }
@@ -47,7 +48,7 @@ export function GlyphTile({ id, taken }: { id: GlyphId; taken: boolean }) {
       className={`${styles.button} ${styles.tile}`}
       data-taken={taken || undefined}
       role="img"
-      aria-label={glyphLabel(id)}
+      aria-label={glyphName(id)}
     >
       <Glyph id={id} size="fill" />
     </div>
@@ -73,8 +74,8 @@ export function GlyphButton({
       data-taken={taken || undefined}
       disabled={taken || disabled}
       onClick={onPick}
-      title={glyphLabel(id)}
-      aria-label={glyphLabel(id)}
+      title={glyphName(id)}
+      aria-label={glyphName(id)}
     >
       <Glyph id={id} size="fill" />
     </button>

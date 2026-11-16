@@ -2,7 +2,6 @@ import {
   CLUE_SET_SECONDS,
   MISSING_VOWELS_SECONDS,
   WALL_SECONDS,
-  maxClues,
 } from '../scoring'
 import type { GameFile } from '../schema'
 import { clueSetReducer, initClueSet } from './clueSet'
@@ -35,42 +34,6 @@ export const DEFAULT_SETTINGS: MatchSettings = {
 export const ROUND_ORDER: RoundId[] = ['connections', 'sequences', 'wall', 'missingVowels']
 
 /**
- * What each phase of play is called, on both screens and on a phone. Sudden
- * death is in here but not in `ROUND_ORDER`: it is a phase the match may reach,
- * never a round anything schedules.
- */
-export const ROUND_TITLES: Record<RoundId | 'tiebreak', string> = {
-  connections: 'Connections',
-  sequences: 'Sequences',
-  wall: 'Connecting Wall',
-  missingVowels: 'Missing Vowels',
-  tiebreak: 'Sudden death',
-}
-
-/**
- * What each round is, in the two sentences that go up in front of it. This is
- * the host's script for explaining the rules before a ball is bowled, so it is
- * addressed to the room rather than to the host.
- *
- * There is one entry per `RoundId` and there is deliberately no entry for
- * sudden death: to the room that is round 4 continuing, and a rules card at
- * that point would be explaining a round they have just played.
- *
- * No number in here is typed out that could ever change. The count of clues is
- * read from `scoring.ts`, so a round given a fifth clue explains itself
- * correctly without anyone remembering that these strings exist - the same
- * reason no component spells a point value. The shape of the wall is the
- * exception, and it is not a knob: sixteen tiles in four groups is what
- * `schema.ts` will parse and nothing else.
- */
-export const ROUND_INTROS: Record<RoundId, string> = {
-  connections: `${maxClues('connections')} clues, one connection.`,
-  sequences: `What's come next?`,
-  wall: `4 groups to find.`,
-  missingVowels: `One category, no vowels and spaces moved.`,
-}
-
-/**
  * Everything that belongs to one round, cleared. Whatever comes next fills in
  * its own slot; every other one has to go, or a snapshot of the round just
  * finished would still be hanging off the state the next screen renders.
@@ -83,13 +46,17 @@ const NO_ROUND = {
   tiebreak: null,
 } as const
 
-export function initMatch(game: GameFile, settings: Partial<MatchSettings> = {}): MatchState {
+export function initMatch(
+  game: GameFile,
+  settings: Partial<MatchSettings> = {},
+  teamNames: readonly [string, string] = ['Team A', 'Team B'],
+): MatchState {
   return {
     game,
     settings: { ...DEFAULT_SETTINGS, ...settings },
     teams: [
-      { name: 'Team A', score: 0 },
-      { name: 'Team B', score: 0 },
+      { name: teamNames[0], score: 0 },
+      { name: teamNames[1], score: 0 },
     ],
     phase: 'setup',
     ...NO_ROUND,

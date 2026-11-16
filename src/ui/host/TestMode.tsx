@@ -1,4 +1,6 @@
-import { ROUND_ORDER, ROUND_TITLES } from '@/engine/machine/match'
+import { ROUND_ORDER } from '@/engine/machine/match'
+import { t } from '@/i18n'
+import { roundTitle } from '@/i18n/names'
 import type { MatchAction, MatchState, RoundId, TeamIndex } from '@/engine/machine/types'
 import styles from './TestMode.module.css'
 
@@ -37,12 +39,11 @@ export function TestModePanel({ state, dispatch, firstPick }: Props & { firstPic
             dispatch({ type: 'SET_TEST_MODE', enabled: event.target.checked })
           }
         />
-        Test mode
+        {t('test.mode')}
       </label>
 
       <p className={`faint ${styles.blurb}`}>
-        Open any round without playing the ones before it. Scoring is untouched,
-        and the player screen looks exactly as it will on the night.
+        {t('test.blurb')}
       </p>
 
       {state.testMode && (
@@ -60,7 +61,7 @@ export function TestModePanel({ state, dispatch, firstPick }: Props & { firstPic
                 })
               }
             >
-              {ROUND_TITLES[round]}
+              {roundTitle(round)}
             </button>
           ))}
         </div>
@@ -73,7 +74,7 @@ export function TestModePanel({ state, dispatch, firstPick }: Props & { firstPic
 export function TestModeBar({ state, dispatch }: Props) {
   return (
     <div className={styles.bar}>
-      <span className={styles.flag}>Test mode</span>
+      <span className={styles.flag}>{t('test.mode')}</span>
 
       {ROUND_ORDER.map((round) => (
         <button
@@ -87,7 +88,7 @@ export function TestModeBar({ state, dispatch }: Props) {
             dispatch({ type: 'GO_TO_ROUND', round, firstTeam: round === 'sequences' ? 1 : 0 })
           }
         >
-          {ROUND_TITLES[round]}
+          {roundTitle(round)}
         </button>
       ))}
 
@@ -105,7 +106,9 @@ export function TestModeBar({ state, dispatch }: Props) {
             })
           }
         >
-          {state.wall?.team === 0 ? `${state.teams[1].name}'s wall` : `${state.teams[0].name}'s wall`}
+          {t('test.wallOf', {
+            team: state.wall?.team === 0 ? state.teams[1].name : state.teams[0].name,
+          })}
         </button>
       )}
 
@@ -117,7 +120,7 @@ export function TestModeBar({ state, dispatch }: Props) {
         onClick={() => dispatch({ type: 'SET_TEST_MODE', enabled: false })}
       >
         <span className="key">D</span>
-        Leave test mode
+        {t('test.leave')}
       </button>
     </div>
   )

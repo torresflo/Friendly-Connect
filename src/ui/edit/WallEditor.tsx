@@ -1,6 +1,7 @@
 import { randomSeed } from '@/engine/rng'
 import { buildTiles } from '@/engine/machine/wall'
 import type { GameFile } from '@/engine/schema'
+import { t } from '@/i18n'
 import type { UpdateFn } from '../routes/Editor'
 import { GrowingTextarea } from './GrowingTextarea'
 import { NotesField } from './NotesField'
@@ -17,18 +18,17 @@ export function WallEditor({ game, update }: { game: GameFile; update: UpdateFn 
   return (
     <div className={styles.section}>
       <header className={styles.sectionHead}>
-        <h2>Connecting Wall</h2>
+        <h2>{t('round.wall.title')}</h2>
         <p className="muted">
-          Sixteen clues resolving into four groups. Worth up to 10: a point per
-          group, a point per connection named, and two more for a perfect wall.
+          {t('editor.wall.help')}
         </p>
       </header>
 
       {game.rounds.walls.map((wall, wallIndex) => (
         <section key={wall.id} className={styles.wallBlock}>
           <header className={styles.wallHead}>
-            <h3>Wall {wallIndex + 1}</h3>
-            <span className="faint">played by team {wallIndex === 0 ? 'A' : 'B'}</span>
+            <h3>{t('editor.wall.n', { n: wallIndex + 1 })}</h3>
+            <span className="faint">{wallIndex === 0 ? t('editor.wall.playedByA') : t('editor.wall.playedByB')}</span>
             <div className="spacer" />
             <button
               type="button"
@@ -40,7 +40,7 @@ export function WallEditor({ game, update }: { game: GameFile; update: UpdateFn 
                 })
               }
             >
-              Shuffle layout
+              {t('editor.wall.shuffle')}
             </button>
           </header>
 
@@ -53,11 +53,11 @@ export function WallEditor({ game, update }: { game: GameFile; update: UpdateFn 
                   style={{ borderLeft: `3px solid var(${GROUP_COLOURS[groupIndex]})` }}
                 >
                   <div className="field">
-                    <label>Connection {groupIndex + 1}</label>
+                    <label>{t('editor.wall.connection', { n: groupIndex + 1 })}</label>
                     <input
                       className="input"
                       value={group.connection}
-                      placeholder="They are all…"
+                      placeholder={t('editor.answer.connections.placeholder')}
                       onChange={(event) =>
                         update((draft) => {
                           const target = draft.rounds.walls[wallIndex]?.groups[groupIndex]
@@ -87,8 +87,8 @@ export function WallEditor({ game, update }: { game: GameFile; update: UpdateFn 
                       <GrowingTextarea
                         key={clueIndex}
                         value={clue}
-                        placeholder={`Clue ${clueIndex + 1}`}
-                        label={`Clue ${clueIndex + 1}`}
+                        placeholder={t('editor.clue', { n: clueIndex + 1 })}
+                        label={t('editor.clue', { n: clueIndex + 1 })}
                         onChange={(next) =>
                           update((draft) => {
                             const target = draft.rounds.walls[wallIndex]?.groups[groupIndex]
@@ -117,7 +117,7 @@ function WallPreview({ wall }: { wall: GameFile['rounds']['walls'][number] }) {
 
   return (
     <div className={styles.previewWrap}>
-      <p className="eyebrow">Preview</p>
+      <p className="eyebrow">{t('editor.wall.preview')}</p>
       <div className={styles.preview}>
         {tiles.map((tile) => {
           const index = groupIndexById.get(tile.groupId) ?? 0
@@ -126,15 +126,15 @@ function WallPreview({ wall }: { wall: GameFile['rounds']['walls'][number] }) {
               key={tile.id}
               className={styles.previewTile}
               style={{ boxShadow: `inset 0 -3px 0 var(${GROUP_COLOURS[index]})` }}
-              title={wall.groups[index]?.connection || 'No connection set'}
+              title={wall.groups[index]?.connection || t('editor.wall.noConnection')}
             >
-              {tile.text || <span className="faint">empty</span>}
+              {tile.text || <span className="faint">{t('editor.wall.empty')}</span>}
             </div>
           )
         })}
       </div>
       <p className="faint">
-        Colours are the editor's hint only — teams see a plain grid.
+        {t('editor.wall.previewNote')}
       </p>
     </div>
   )

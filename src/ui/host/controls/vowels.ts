@@ -1,4 +1,5 @@
 import { currentGroup } from '@/engine/machine/missingVowels'
+import { t } from '@/i18n'
 import { MISSING_VOWELS_CORRECT, MISSING_VOWELS_INCORRECT } from '@/engine/scoring'
 import type { MatchState } from '@/engine/machine/types'
 import type { HostControl } from '../HostBar'
@@ -15,7 +16,7 @@ export function vowelsControls(state: MatchState, dispatch: Dispatch): HostContr
       return [
         {
           id: 'start',
-          label: `Start "${group?.category ?? ''}"`,
+          label: t('control.startCategory', { category: group?.category ?? '' }),
           hotkey: ' ',
           tone: 'primary',
           onPress: () => dispatch({ type: 'START_CATEGORY' }),
@@ -26,21 +27,21 @@ export function vowelsControls(state: MatchState, dispatch: Dispatch): HostContr
       return [
         {
           id: 'buzz-a',
-          label: `${state.teams[0].name} buzzes`,
+          label: t('control.teamBuzzes', { team: state.teams[0].name }),
           hotkey: 'a',
           disabled: vowels.lockedOut.includes(0),
           onPress: () => dispatch({ type: 'BUZZ', team: 0 }),
         },
         {
           id: 'buzz-b',
-          label: `${state.teams[1].name} buzzes`,
+          label: t('control.teamBuzzes', { team: state.teams[1].name }),
           hotkey: 'l',
           disabled: vowels.lockedOut.includes(1),
           onPress: () => dispatch({ type: 'BUZZ', team: 1 }),
         },
         {
           id: 'skip',
-          label: 'Nobody has it - show answer',
+          label: t('control.nobody'),
           hotkey: ' ',
           onPress: () => dispatch({ type: 'NEXT_CLUE' }),
         },
@@ -50,14 +51,14 @@ export function vowelsControls(state: MatchState, dispatch: Dispatch): HostContr
       return [
         {
           id: 'right',
-          label: `Correct (${signed(MISSING_VOWELS_CORRECT)})`,
+          label: t('control.correct', { points: signed(MISSING_VOWELS_CORRECT) }),
           hotkey: 'c',
           tone: 'good',
           onPress: () => dispatch({ type: 'VOWELS_VERDICT', correct: true }),
         },
         {
           id: 'wrong',
-          label: `Wrong (${signed(MISSING_VOWELS_INCORRECT)})`,
+          label: t('control.wrongPoints', { points: signed(MISSING_VOWELS_INCORRECT) }),
           hotkey: 'x',
           tone: 'danger',
           onPress: () => dispatch({ type: 'VOWELS_VERDICT', correct: false }),
@@ -68,7 +69,7 @@ export function vowelsControls(state: MatchState, dispatch: Dispatch): HostContr
       return [
         {
           id: 'next',
-          label: 'Next clue',
+          label: t('control.nextClue'),
           hotkey: ' ',
           tone: 'primary',
           onPress: () => dispatch({ type: 'NEXT_CLUE' }),
@@ -79,7 +80,7 @@ export function vowelsControls(state: MatchState, dispatch: Dispatch): HostContr
       return [
         {
           id: 'final',
-          label: 'Final scores',
+          label: t('control.finalScores'),
           hotkey: ' ',
           tone: 'primary',
           onPress: () => dispatch({ type: 'NEXT_ROUND' }),

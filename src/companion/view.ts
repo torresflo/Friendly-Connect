@@ -1,4 +1,5 @@
-import { ROUND_TITLES } from '@/engine/machine/match'
+import { getLang, t, type Lang } from '@/i18n'
+import { roundTitle } from '@/i18n/names'
 import { livesLeft, looseTiles } from '@/engine/machine/wall'
 import type {
   ClueSetState,
@@ -81,6 +82,11 @@ export type DeviceBuzzerView = {
 export type DeviceScreen = 'idle' | 'buzzer' | 'wall' | 'spectate'
 
 export type DeviceView = {
+  /**
+   * The host's interface language. Every sentence in this view is already
+   * written in it; the phone needs the code only for its own fixed labels.
+   */
+  lang: Lang
   slot: Slot
   teamName: string
   otherTeamName: string
@@ -116,7 +122,7 @@ function clueSetBuzzer(clueSet: ClueSetState, slot: Slot, total: number): Device
     return {
       ...base,
       armed: false,
-      reason: stage.team === slot ? 'You buzzed in' : 'They buzzed in',
+      reason: stage.team === slot ? t('device.youBuzzed') : t('device.theyBuzzed'),
     }
   }
   if (stage.kind === 'bonus') {
@@ -124,20 +130,20 @@ function clueSetBuzzer(clueSet: ClueSetState, slot: Slot, total: number): Device
     return {
       ...base,
       armed: false,
-      reason: clueSet.activeTeam === slot ? 'Their bonus' : 'Bonus - answer out loud',
+      reason: clueSet.activeTeam === slot ? t('device.theirBonus') : t('device.bonusAloud'),
     }
   }
   if (stage.kind !== 'revealing') {
     return { ...base, armed: false, reason: null }
   }
   if (clueSet.activeTeam !== slot) {
-    return { ...base, armed: false, reason: "Not your question" }
+    return { ...base, armed: false, reason: t('device.reject.notYourTurn') }
   }
   if (stage.revealed === 0) {
-    return { ...base, armed: false, reason: 'Wait for the first clue' }
+    return { ...base, armed: false, reason: t('device.reject.tooEarly') }
   }
   if (clueSet.secondsLeft <= 0) {
-    return { ...base, armed: false, reason: "Time's up" }
+    return { ...base, armed: false, reason: t('device.reject.outOfTime') }
   }
   return { ...base, armed: true, reason: null }
 }
@@ -159,18 +165,18 @@ function vowelsBuzzer(vowels: VowelsState, slot: Slot, total: number): DeviceBuz
     const yours = vowels.buzzed === slot
     const reason = passed
       ? yours
-        ? 'Over to you - answer now'
-        : 'Passed to them'
+        ? t('device.overToYou')
+        : t('device.passedToThem')
       : yours
-        ? 'You buzzed in'
-        : 'They buzzed in'
+        ? t('device.youBuzzed')
+        : t('device.theyBuzzed')
     return { ...base, armed: false, reason }
   }
   if (vowels.stage !== 'playing') {
     return { ...base, armed: false, reason: null }
   }
   if (lockedOut) {
-    return { ...base, armed: false, reason: "You're out on this one" }
+    return { ...base, armed: false, reason: t('device.reject.lockedOut') }
   }
   return { ...base, armed: true, reason: null }
 }
@@ -191,7 +197,7 @@ function tiebreakBuzzer(tiebreak: TiebreakState, slot: Slot): DeviceBuzzerView {
 
   if (tiebreak.stage === 'buzzed') {
     const yours = tiebreak.buzzed === slot
-    return { ...base, armed: false, reason: yours ? 'You buzzed in' : 'They buzzed in' }
+    return { ...base, armed: false, reason: yours ? t('device.youBuzzed') : t('device.theyBuzzed') }
   }
   if (tiebreak.stage !== 'playing') {
     return { ...base, armed: false, reason: null }
@@ -261,24 +267,25 @@ export function deviceView(state: MatchState, slot: Slot): DeviceView {
   const otherTeamName = teams[other(slot)]?.name ?? ''
   // A title card names the round it is introducing, so a phone says what the
   // room is reading rather than "Coming up" - it is a header, not a headline.
-  const roundTitle =
+  const title =
     phase === 'setup'
-      ? 'Set up'
+      ? t('title.setup')
       : phase === 'final'
-        ? 'Final scores'
+        ? t('title.final')
         : phase === 'intro'
           ? state.intro
-            ? ROUND_TITLES[state.intro.round]
-            : 'Coming up'
-          : ROUND_TITLES[phase]
+            ? roundTitle(state.intro.round)
+            : t('title.comingUp')
+          : roundTitle(phase)
 
   const common = {
+    lang: getLang(),
     slot,
     teamName,
     otherTeamName,
     scores: [teams[0].score, teams[1].score] as [number, number],
     phase,
-    roundTitle,
+    roundTitle: title,
   }
 
   if ((phase === 'connections' || phase === 'sequences') && state.clueSet) {

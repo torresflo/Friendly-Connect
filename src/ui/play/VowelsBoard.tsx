@@ -1,6 +1,7 @@
 import { missingVowelsDisplay } from '@/engine/vowels'
 import type { MissingVowelsItem } from '@/engine/schema'
 import type { MatchState, TeamIndex } from '@/engine/machine/types'
+import { t } from '@/i18n'
 import styles from './VowelsBoard.module.css'
 
 /**
@@ -84,7 +85,7 @@ export function VowelsBoard({
             data-dim={!live || lockedOut.includes(team) || undefined}
           >
             {state.teams[team].name}
-            {lockedOut.includes(team) && <span className={styles.out}>out</span>}
+            {lockedOut.includes(team) && <span className={styles.out}>{t('play.out')}</span>}
           </div>
         ))}
       </div>

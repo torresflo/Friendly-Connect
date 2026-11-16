@@ -58,6 +58,8 @@ export default defineConfig(({ mode }) => {
       // `@vitest-environment jsdom` docblock at the top of the file.
       environment: 'node',
       include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+      // Pins the interface language to English; see the file.
+      setupFiles: ['src/test-setup.ts'],
     },
   }
 })

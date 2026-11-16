@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '@/i18n'
 import { GrowingTextarea } from './GrowingTextarea'
 import styles from './edit.module.css'
 
@@ -20,8 +21,8 @@ export function NotesField({
   id,
   value,
   onChange,
-  label = 'Host notes (optional)',
-  placeholder = 'Accept also…',
+  label = t('editor.notes'),
+  placeholder = t('editor.notes.placeholder'),
 }: {
   id?: string
   value: string | undefined
@@ -50,7 +51,7 @@ export function NotesField({
       />
       {focused && (
         <p className={`faint ${styles.notesHint}`}>
-          One thought per line. Start a line with “-” to make it a bullet.
+          {t('editor.notes.hint')}
         </p>
       )}
     </div>

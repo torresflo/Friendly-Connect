@@ -1,4 +1,6 @@
-import { ROUND_INTROS, ROUND_ORDER, ROUND_TITLES } from '@/engine/machine/match'
+import { ROUND_ORDER } from '@/engine/machine/match'
+import { t } from '@/i18n'
+import { roundIntro, roundTitle } from '@/i18n/names'
 import type { RoundProps } from './RoundProps'
 import styles from './RoundIntro.module.css'
 
@@ -22,10 +24,10 @@ export function RoundIntro({ state }: RoundProps) {
   return (
     <div className={styles.card}>
       <p className={styles.number}>
-        Round {ROUND_ORDER.indexOf(intro.round) + 1} of {ROUND_ORDER.length}
+        {t('host.roundOf', { n: ROUND_ORDER.indexOf(intro.round) + 1, total: ROUND_ORDER.length })}
       </p>
-      <h1 className={styles.title}>{ROUND_TITLES[intro.round]}</h1>
-      <p className={styles.blurb}>{ROUND_INTROS[intro.round]}</p>
+      <h1 className={styles.title}>{roundTitle(intro.round)}</h1>
+      <p className={styles.blurb}>{roundIntro(intro.round)}</p>
     </div>
   )
 }

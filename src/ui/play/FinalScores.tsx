@@ -1,5 +1,6 @@
 import { matchResult } from '@/engine/machine/match'
 import type { MatchState } from '@/engine/machine/types'
+import { t } from '@/i18n'
 import styles from './FinalScores.module.css'
 
 /**
@@ -31,12 +32,12 @@ export function FinalScores({ state, onExit }: { state: MatchState; onExit?: () 
           ends level goes to sudden death first, and sudden death has no way out
           but a correct answer. */}
       <h1 className={styles.verdict}>
-        {tie ? 'A tie' : `${state.teams[winner ?? 0].name} win`}
+        {tie ? t('final.tie') : t('final.wins', { team: state.teams[winner ?? 0].name })}
       </h1>
 
       {onExit && (
         <button type="button" className="btn btn--lg" onClick={onExit}>
-          Back to the library
+          {t('final.back')}
         </button>
       )}
     </div>

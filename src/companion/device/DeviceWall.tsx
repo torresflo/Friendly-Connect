@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { WALL_LIVES } from '@/engine/scoring'
+import { t } from '@/i18n'
 import type { DeviceView, DeviceWallView } from '../view'
 import { Clock } from './Clock'
 import { ScoreLine } from './ScoreLine'
@@ -56,7 +57,7 @@ export function DeviceWall({
       <Clock secondsLeft={wall.secondsLeft} total={wall.totalSeconds} running={wall.running} />
 
       {wall.lives !== null && (
-        <div className={styles.lives} aria-label={`${wall.lives} lives left`}>
+        <div className={styles.lives} aria-label={t('host.wall.lives', { count: wall.lives })}>
           {Array.from({ length: WALL_LIVES }, (_, index) => (
             <span key={index} className={styles.life} data-spent={index >= wall.lives!} />
           ))}
@@ -94,7 +95,7 @@ export function DeviceWall({
         disabled={!interactive || wall.selected.length === 0}
         onClick={() => onClear()}
       >
-        Clear selection
+        {t('control.clearSelection')}
       </button>
     </div>
   )

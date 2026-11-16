@@ -1,4 +1,5 @@
 import { puzzleFor } from '@/engine/machine/clueSet'
+import { t } from '@/i18n'
 import { answerCards, BONUS_POINTS, cluePoints, maxClues } from '@/engine/scoring'
 import { answerClues } from '@/engine/schema'
 import type { MatchState } from '@/engine/machine/types'
@@ -36,7 +37,7 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
       return [
         {
           id: 'pick-hint',
-          label: 'Pick a hieroglyph (1-6)',
+          label: t('control.pickGlyph'),
           onPress: () => {},
           disabled: true,
         },
@@ -48,7 +49,7 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
       return [
         {
           id: 'reveal',
-          label: stage.revealed === 0 ? 'Reveal first clue' : 'Next clue',
+          label: stage.revealed === 0 ? t('control.revealFirst') : t('control.nextClue'),
           hotkey: ' ',
           tone: 'primary',
           disabled: stage.revealed >= limit,
@@ -56,7 +57,10 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
         },
         {
           id: 'buzz',
-          label: clueSet.secondsLeft === 0 ? 'Out of time' : `Buzz (${signed(worth)})`,
+          label:
+            clueSet.secondsLeft === 0
+              ? t('control.outOfTime')
+              : t('control.buzz', { points: signed(worth) }),
           hotkey: 'b',
           tone: 'good',
           disabled: stage.revealed === 0 || clueSet.secondsLeft === 0,
@@ -64,7 +68,7 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
         },
         {
           id: 'wrong',
-          label: 'Out of time / pass',
+          label: t('control.pass'),
           hotkey: 'x',
           tone: 'danger',
           disabled: stage.revealed === 0,
@@ -79,14 +83,14 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
       return [
         {
           id: 'correct',
-          label: `Correct (${signed(worth)})`,
+          label: t('control.correct', { points: signed(worth) }),
           hotkey: 'c',
           tone: 'good',
           onPress: () => dispatch({ type: 'CORRECT' }),
         },
         {
           id: 'wrong',
-          label: 'Wrong',
+          label: t('control.wrong'),
           hotkey: 'x',
           tone: 'danger',
           onPress: () => dispatch({ type: 'WRONG' }),
@@ -110,7 +114,7 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
           ? [
               {
                 id: 'play-audio',
-                label: played ? 'All clues played' : `Play clue ${next + 1}`,
+                label: played ? t('control.allPlayed') : t('control.playClue', { n: next + 1 }),
                 hotkey: 'a',
                 disabled: played,
                 onPress: () => dispatch({ type: 'PLAY_CLUE_AUDIO', index: next }),
@@ -119,14 +123,14 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
           : []),
         {
           id: 'bonus-correct',
-          label: `Bonus correct (${signed(BONUS_POINTS)})`,
+          label: t('control.bonusCorrect', { points: signed(BONUS_POINTS) }),
           hotkey: 'c',
           tone: 'good',
           onPress: () => dispatch({ type: 'CORRECT' }),
         },
         {
           id: 'bonus-wrong',
-          label: 'No bonus',
+          label: t('control.noBonus'),
           hotkey: 'x',
           tone: 'danger',
           onPress: () => dispatch({ type: 'WRONG' }),
@@ -150,8 +154,8 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
           id: `play-audio-${index}`,
           label:
             clueSet.round === 'sequences' && index === fourth
-              ? 'Play the fourth'
-              : `Play clue ${index + 1}`,
+              ? t('control.playFourth')
+              : t('control.playClue', { n: index + 1 }),
           hotkey: String(index + 1),
           onPress: () => dispatch({ type: 'PLAY_CLUE_AUDIO', index }),
         })),
@@ -166,7 +170,7 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
           ? [
               {
                 id: 'stop-audio',
-                label: 'Stop the music',
+                label: t('control.stopMusic'),
                 hotkey: 's',
                 disabled: !clueSet.audio,
                 onPress: () => dispatch({ type: 'STOP_CLUE_AUDIO' }),
@@ -175,7 +179,7 @@ export function clueSetControls(state: MatchState, dispatch: Dispatch): HostCont
           : []),
         {
           id: 'next',
-          label: 'Next question',
+          label: t('control.nextQuestion'),
           hotkey: ' ',
           tone: 'primary' as const,
           onPress: () => dispatch({ type: 'NEXT_QUESTION' }),

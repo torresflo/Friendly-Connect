@@ -1,4 +1,5 @@
 import type { MatchState } from '@/engine/machine/types'
+import { t } from '@/i18n'
 import type { HostControl } from '../HostBar'
 import type { Dispatch } from './controls'
 
@@ -8,14 +9,14 @@ export function wallControls(state: MatchState, dispatch: Dispatch): HostControl
   if (!wall) return []
 
   if (wall.stage === 'picking') {
-    return [{ id: 'pick-hint', label: 'Pick a wall (1-2)', disabled: true, onPress: () => {} }]
+    return [{ id: 'pick-hint', label: t('control.pickWall'), disabled: true, onPress: () => {} }]
   }
 
   if (wall.stage === 'ready') {
     return [
       {
         id: 'reveal-wall',
-        label: 'Reveal the wall',
+        label: t('control.revealWall'),
         hotkey: ' ',
         tone: 'primary',
         onPress: () => dispatch({ type: 'REVEAL_WALL' }),
@@ -27,7 +28,7 @@ export function wallControls(state: MatchState, dispatch: Dispatch): HostControl
     return [
       {
         id: 'clear',
-        label: 'Clear selection',
+        label: t('control.clearSelection'),
         hotkey: 'x',
         disabled: wall.selected.length === 0,
         onPress: () => dispatch({ type: 'CLEAR_SELECTION' }),
@@ -38,7 +39,7 @@ export function wallControls(state: MatchState, dispatch: Dispatch): HostControl
   if (wall.stage === 'failed') {
     const naming: HostControl = {
       id: 'begin-naming',
-      label: 'Ask for the connections',
+      label: t('control.askConnections'),
       hotkey: wall.solutionShown ? ' ' : 'n',
       tone: wall.solutionShown ? 'primary' : 'plain',
       onPress: () => dispatch({ type: 'BEGIN_NAMING' }),
@@ -47,7 +48,7 @@ export function wallControls(state: MatchState, dispatch: Dispatch): HostControl
     return [
       {
         id: 'show-solution',
-        label: 'Show the solved wall',
+        label: t('control.showSolution'),
         hotkey: ' ',
         tone: 'primary',
         onPress: () => dispatch({ type: 'SHOW_WALL_SOLUTION' }),
@@ -61,7 +62,7 @@ export function wallControls(state: MatchState, dispatch: Dispatch): HostControl
       return [
         {
           id: 'reveal-connection',
-          label: `Show connection ${wall.namingIndex + 1}`,
+          label: t('control.showConnection', { n: wall.namingIndex + 1 }),
           hotkey: ' ',
           tone: 'primary',
           onPress: () => dispatch({ type: 'REVEAL_CONNECTION' }),
@@ -74,14 +75,14 @@ export function wallControls(state: MatchState, dispatch: Dispatch): HostControl
         id: 'named-yes',
         // `wallScore` scores a named connection as a flat +1, folded into its
         // `groups + named` sum rather than named as a constant of its own.
-        label: 'Connection correct (+1)',
+        label: t('control.connectionCorrect', { points: '+1' }),
         hotkey: 'c',
         tone: 'good',
         onPress: () => dispatch({ type: 'NAME_VERDICT', correct: true }),
       },
       {
         id: 'named-no',
-        label: 'Not quite',
+        label: t('control.notQuite'),
         hotkey: 'x',
         tone: 'danger',
         onPress: () => dispatch({ type: 'NAME_VERDICT', correct: false }),
@@ -92,7 +93,7 @@ export function wallControls(state: MatchState, dispatch: Dispatch): HostControl
   return [
     {
       id: 'next-wall',
-      label: wall.team === 0 ? 'Second wall' : 'On to Missing Vowels',
+      label: wall.team === 0 ? t('control.secondWall') : t('control.toVowels'),
       hotkey: ' ',
       tone: 'primary',
       onPress: () => dispatch({ type: 'NEXT_WALL' }),

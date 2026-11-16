@@ -115,7 +115,7 @@ describe('missing vowels categories', () => {
   it('holds four as the floor', () => {
     const game = makeGame()
     game.rounds.missingVowels.pop()
-    expect(validateGame(game).some((issue) => /at least four/i.test(issue.message))).toBe(true)
+    expect(validateGame(game).some((issue) => issue.message === 'issue.minCategories')).toBe(true)
   })
 
   it('still checks every category it is given', () => {
@@ -132,7 +132,7 @@ describe('the tiebreak clue', () => {
     const game = makeGame()
     delete game.rounds.tiebreak
     const issues = validateGame(game)
-    expect(issues.some((issue) => /tiebreak clue is required/i.test(issue.message))).toBe(true)
+    expect(issues.some((issue) => issue.message === 'issue.tiebreak')).toBe(true)
     expect(issues.every((issue) => issue.section === 'missingVowels')).toBe(true)
   })
 
@@ -162,20 +162,20 @@ describe('cross-field rules', () => {
     const game = makeGame()
     game.rounds.walls[0].groups[1].clues[0] = game.rounds.walls[0].groups[0].clues[0]
     const issues = validateGame(game)
-    expect(issues.some((issue) => /unsolvable/.test(issue.message))).toBe(true)
+    expect(issues.some((issue) => issue.message === 'issue.wallDuplicate')).toBe(true)
   })
 
   it('ignores case and surrounding space when comparing wall clues', () => {
     const game = makeGame()
     game.rounds.walls[0].groups[1].clues[0] = `  ${game.rounds.walls[0].groups[0].clues[0].toUpperCase()} `
-    expect(validateGame(game).some((issue) => /unsolvable/.test(issue.message))).toBe(true)
+    expect(validateGame(game).some((issue) => issue.message === 'issue.wallDuplicate')).toBe(true)
   })
 
   it('catches a hieroglyph used twice in a round', () => {
     const game = makeGame()
     game.rounds.sequences[1]!.glyph = game.rounds.sequences[0]!.glyph
     const issues = validateGame(game)
-    expect(issues.some((issue) => /exactly once/.test(issue.message))).toBe(true)
+    expect(issues.some((issue) => issue.message === 'issue.glyphCount')).toBe(true)
   })
 
   /*
@@ -188,12 +188,12 @@ describe('cross-field rules', () => {
     game.rounds.walls[0].groups[1].clues[0] = 'Duplicate'
 
     const issues = validateGame(game)
-    expect(issues.some((issue) => /unsolvable/.test(issue.message))).toBe(true)
+    expect(issues.some((issue) => issue.message === 'issue.wallDuplicate')).toBe(true)
   })
 
   it('does not flag the many blank cells of a new game as duplicates', () => {
     const issues = crossFieldIssues(createEmptyGame())
-    expect(issues.some((issue) => /unsolvable/.test(issue.message))).toBe(false)
+    expect(issues.some((issue) => issue.message === 'issue.wallDuplicate')).toBe(false)
   })
 
   it('survives junk instead of a game', () => {

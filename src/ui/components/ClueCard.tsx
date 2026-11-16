@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AUDIO_CLUE_IMAGE } from '@/assets/manifest'
+import { t } from '@/i18n'
 import type { Clue } from '@/engine/schema'
 import { FitText } from './FitText'
 import styles from './ClueCard.module.css'
@@ -110,7 +111,7 @@ function AudioClue({ soft = false }: { soft?: boolean }) {
           className={styles.audioImage}
           src={AUDIO_CLUE_IMAGE}
           /* Not decorative: on a music clue this picture is the whole card. */
-          alt="Music clue"
+          alt={t('play.musicClue')}
           onError={() => setFailed(true)}
           draggable={false}
         />

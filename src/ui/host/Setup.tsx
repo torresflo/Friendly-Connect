@@ -1,6 +1,7 @@
 import { CompanionPanel } from '@/companion/CompanionPanel'
 import type { Companions } from '@/companion/useCompanions'
 import type { Projector } from '@/player/useProjector'
+import { t } from '@/i18n'
 import type { TeamIndex } from '@/engine/machine/types'
 import type { HostRoundProps } from './HostRoundProps'
 import { TestModePanel } from './TestMode'
@@ -24,7 +25,7 @@ export function Setup({
         {state.teams.map((team, index) => (
           <div key={index} className={`panel ${styles.team}`} data-side={index === 0 ? 'a' : 'b'}>
             <div className="field">
-              <label htmlFor={`team-${index}`}>Team {index === 0 ? 'A' : 'B'}</label>
+              <label htmlFor={`team-${index}`}>{index === 0 ? t('setup.teamA') : t('setup.teamB')}</label>
               <input
                 id={`team-${index}`}
                 className="input"
@@ -45,7 +46,7 @@ export function Setup({
                 checked={first === index}
                 onChange={() => setFirst(index as TeamIndex)}
               />
-              Picks first
+              {t('setup.picksFirst')}
             </label>
           </div>
         ))}
@@ -56,27 +57,27 @@ export function Setup({
         className="btn btn--ghost"
         onClick={() => setFirst(Math.random() < 0.5 ? 0 : 1)}
       >
-        Pick who plays first at random
+        {t('setup.random')}
       </button>
 
       <details className={`panel ${styles.settings}`}>
-        <summary>Clocks and house rules</summary>
+        <summary>{t('setup.clocks')}</summary>
         <div className={styles.settingsGrid}>
           <NumberField
-            label="Connections & Sequences"
-            suffix="seconds per question"
+            label={t('setup.clocks.clueSet')}
+            suffix={t('setup.clocks.perQuestion')}
             value={state.settings.clueSetSeconds}
             onChange={(clueSetSeconds) => dispatch({ type: 'SET_SETTINGS', settings: { clueSetSeconds } })}
           />
           <NumberField
-            label="Connecting Wall"
-            suffix="seconds per wall"
+            label={t('round.wall.title')}
+            suffix={t('setup.clocks.perWall')}
             value={state.settings.wallSeconds}
             onChange={(wallSeconds) => dispatch({ type: 'SET_SETTINGS', settings: { wallSeconds } })}
           />
           <NumberField
-            label="Missing Vowels"
-            suffix="seconds for the round"
+            label={t('round.missingVowels.title')}
+            suffix={t('setup.clocks.perRound')}
             value={state.settings.missingVowelsSeconds}
             onChange={(missingVowelsSeconds) =>
               dispatch({ type: 'SET_SETTINGS', settings: { missingVowelsSeconds } })
@@ -95,11 +96,11 @@ export function Setup({
         >
           <div className={styles.projectorHead}>
             <div>
-              <h2 className={styles.panelTitle}>Player screen</h2>
+              <h2 className={styles.panelTitle}>{t('setup.player.title')}</h2>
               <p className="faint">
                 {projector.status === 'live'
-                  ? 'On. Drag it onto the screen the room can see.'
-                  : 'Opens in a second window. It shows the board and plays the sound.'}
+                  ? t('setup.player.on')
+                  : t('setup.player.off')}
               </p>
             </div>
             <button
@@ -108,7 +109,7 @@ export function Setup({
               onClick={projector.open}
             >
               <span className="key">P</span>
-              {projector.status === 'live' ? 'Bring it to the front' : 'Open the player screen'}
+              {projector.status === 'live' ? t('setup.player.front') : t('setup.player.open')}
             </button>
           </div>
         </div>
@@ -128,17 +129,19 @@ export function Setup({
         className="btn btn--primary btn--lg"
         onClick={() => dispatch({ type: 'START_MATCH', firstTeam: first })}
       >
-        Start the match
+        {t('setup.start')}
       </button>
 
       {/* Shortcuts live on this screen only - there is nothing to press on the
           other one. */}
       <p className={`faint ${styles.hint}`}>
-        During play: <span className="key">Space</span> reveal ·{' '}
-        <span className="key">C</span> correct · <span className="key">X</span> wrong ·{' '}
-        <span className="key">A</span>/<span className="key">L</span> buzzers ·{' '}
-        <span className="key">P</span> player screen · <span className="key">M</span> mute the room ·{' '}
-        <span className="key">H</span> hide this bar · <span className="key">D</span> test mode
+        {t('setup.keys.during')} <span className="key">{t('key.space')}</span>{' '}
+        {t('setup.keys.reveal')} · <span className="key">C</span> {t('setup.keys.correct')} ·{' '}
+        <span className="key">X</span> {t('setup.keys.wrong')} ·{' '}
+        <span className="key">A</span>/<span className="key">L</span> {t('setup.keys.buzzers')} ·{' '}
+        <span className="key">P</span> {t('setup.keys.player')} · <span className="key">M</span>{' '}
+        {t('setup.keys.mute')} · <span className="key">H</span> {t('setup.keys.hide')} ·{' '}
+        <span className="key">D</span> {t('setup.keys.test')}
       </p>
     </div>
   )

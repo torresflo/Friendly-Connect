@@ -1,4 +1,6 @@
 import type { ValidationIssue } from '@/engine/schema'
+import { t } from '@/i18n'
+import { issueText, prettyPath } from '@/i18n/issues'
 import type { Section } from '../routes/Editor'
 import styles from './edit.module.css'
 
@@ -16,8 +18,8 @@ export function ValidationPanel({
   if (issues.length === 0) {
     return (
       <div className={styles.validOk}>
-        <strong>Ready to play</strong>
-        <p className="faint">Every round is complete.</p>
+        <strong>{t('editor.valid.ready')}</strong>
+        <p className="faint">{t('editor.valid.complete')}</p>
       </div>
     )
   }
@@ -35,29 +37,21 @@ export function ValidationPanel({
   return (
     <div className={styles.validPanel}>
       <p className={styles.validHead}>
-        {issues.length} thing{issues.length === 1 ? '' : 's'} to fix
+        {t('editor.valid.count', { count: issues.length })}
       </p>
       <ul className={`${styles.validList} scroll`}>
         {unique.slice(0, 40).map((issue, index) => (
           <li key={index}>
             <button type="button" onClick={() => onJump(issue.section)}>
               <span className={styles.validPath}>{prettyPath(issue.path)}</span>
-              {issue.message}
+              {issueText(issue)}
             </button>
           </li>
         ))}
         {unique.length > 40 && (
-          <li className="faint">…and {unique.length - 40} more</li>
+          <li className="faint">{t('editor.valid.more', { count: unique.length - 40 })}</li>
         )}
       </ul>
     </div>
   )
-}
-
-/** "rounds.connections.2.answer" -> "Connections 3 · answer" */
-function prettyPath(path: string): string {
-  const parts = path.split('.').filter((part) => part !== 'rounds')
-  return parts
-    .map((part) => (/^\d+$/.test(part) ? `#${Number(part) + 1}` : part))
-    .join(' · ')
 }

@@ -5,6 +5,8 @@ import {
   exportGameFile,
   importGameFile,
 } from '@/storage/file'
+import { locale, t } from '@/i18n'
+import { LanguageSelect } from '../components/LanguageSelect'
 import { deleteGame, listGames, saveGame, type LibraryEntry } from '@/storage/library'
 import styles from './Menu.module.css'
 
@@ -40,7 +42,7 @@ export function Menu({
       return
     }
     await saveGame(result.game)
-    setNotice(`Imported "${result.game.title}".`)
+    setNotice(t('library.imported', { title: result.game.title }))
     await refresh()
   }
 
@@ -50,7 +52,7 @@ export function Menu({
   }
 
   const handleDelete = async (entry: LibraryEntry) => {
-    if (!confirm(`Delete "${entry.game.title}"? This cannot be undone.`)) return
+    if (!confirm(t('library.confirmDelete', { title: entry.game.title }))) return
     await deleteGame(entry.game.id)
     await refresh()
   }
@@ -59,15 +61,16 @@ export function Menu({
     <div className={styles.page}>
       <header className={styles.header}>
         <div>
-          <p className="eyebrow">Quiz Night</p>
+          <p className="eyebrow">{t('library.eyebrow')}</p>
           <h1 className={styles.title}>Friendly Connect</h1>
         </div>
         <div className="row">
+          <LanguageSelect />
           <button type="button" className="btn" onClick={handleImport}>
-            Import
+            {t('library.import')}
           </button>
           <button type="button" className="btn btn--primary" onClick={handleNew}>
-            New game
+            {t('library.new')}
           </button>
         </div>
       </header>
@@ -79,7 +82,7 @@ export function Menu({
             type="button"
             className="btn btn--ghost"
             onClick={() => setNotice(null)}
-            aria-label="Dismiss"
+            aria-label={t('library.dismiss')}
           >
             ×
           </button>
@@ -87,14 +90,13 @@ export function Menu({
       )}
 
       <div className={`${styles.list} scroll`}>
-        {entries === null && <p className="muted">Loading…</p>}
+        {entries === null && <p className="muted">{t('library.loading')}</p>}
 
         {entries?.length === 0 && (
           <div className={`panel ${styles.empty}`}>
-            <h2>No games yet</h2>
+            <h2>{t('library.empty.title')}</h2>
             <p className="muted">
-              Create one from scratch, or import a <code>.oc.json</code> file someone
-              sent you.
+              {t('library.empty.body')}
             </p>
           </div>
         )}
@@ -105,13 +107,18 @@ export function Menu({
               <h2 className={styles.cardTitle}>{entry.game.title}</h2>
               <p className={styles.cardMeta}>
                 {entry.problems === 0 ? (
-                  <span className={styles.ready}>Ready to play</span>
+                  <span className={styles.ready}>{t('editor.valid.ready')}</span>
                 ) : (
                   <span className={styles.draft}>
-                    {entry.problems} thing{entry.problems === 1 ? '' : 's'} left to fix
+                    {t('library.problems', { count: entry.problems })}
                   </span>
                 )}
-                <span className="faint"> · edited {formatDate(entry.game.updatedAt ?? entry.game.createdAt)}</span>
+                <span className="faint">
+                  {' · '}
+                  {t('library.edited', {
+                    date: formatDate(entry.game.updatedAt ?? entry.game.createdAt),
+                  })}
+                </span>
               </p>
             </div>
 
@@ -121,33 +128,33 @@ export function Menu({
                 className="btn btn--primary"
                 disabled={entry.problems > 0}
                 onClick={() => onPlay(entry.game.id)}
-                title={entry.problems > 0 ? 'Finish the game before playing it' : undefined}
+                title={entry.problems > 0 ? t('library.finishFirst') : undefined}
               >
-                Play
+                {t('library.play')}
               </button>
               <button type="button" className="btn" onClick={() => onEdit(entry.game.id)}>
-                Edit
+                {t('library.edit')}
               </button>
               <button
                 type="button"
                 className="btn btn--ghost"
                 onClick={() => exportGameFile(entry.game)}
               >
-                Export
+                {t('library.export')}
               </button>
               <button
                 type="button"
                 className="btn btn--ghost"
                 onClick={() => void handleDuplicate(entry)}
               >
-                Duplicate
+                {t('library.duplicate')}
               </button>
               <button
                 type="button"
                 className="btn btn--ghost btn--danger"
                 onClick={() => void handleDelete(entry)}
               >
-                Delete
+                {t('library.delete')}
               </button>
             </div>
           </article>
@@ -159,6 +166,6 @@ export function Menu({
 
 function formatDate(iso: string): string {
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return 'unknown'
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  if (Number.isNaN(date.getTime())) return t('library.unknownDate')
+  return date.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }

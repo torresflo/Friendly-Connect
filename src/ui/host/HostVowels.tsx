@@ -1,5 +1,6 @@
 import { currentGroup } from '@/engine/machine/missingVowels'
 import { missingVowelsDisplay } from '@/engine/vowels'
+import { t } from '@/i18n'
 import type { HostRoundProps } from './HostRoundProps'
 import styles from './host.module.css'
 
@@ -19,7 +20,10 @@ export function HostVowels({ state }: HostRoundProps) {
       <header className={styles.questionHead}>
         <div>
           <p className="eyebrow">
-            Category {vowels.groupIndex + 1} of {state.game.rounds.missingVowels.length}
+            {t('host.vowels.categoryOf', {
+              n: vowels.groupIndex + 1,
+              total: state.game.rounds.missingVowels.length,
+            })}
           </p>
           <p className={styles.stageLine}>{group?.category ?? ''}</p>
         </div>
@@ -53,16 +57,20 @@ function stageLine(state: HostRoundProps['state']): string {
   if (!vowels) return ''
   const name = (team: 0 | 1) => state.teams[team].name
 
-  if (vowels.stage === 'category') return 'Announce the category, then start the clock'
+  if (vowels.stage === 'category') return t('host.vowels.category')
   if (vowels.stage === 'buzzed' && vowels.buzzed !== null) {
     // Nobody buzzes for a pass - the other team simply missed it.
     const passed = vowels.lockedOut.length > 0
-    return passed ? `Over to ${name(vowels.buzzed)}` : `${name(vowels.buzzed)} buzzed in`
+    return passed
+      ? t('host.vowels.overTo', { team: name(vowels.buzzed) })
+      : t('host.vowels.buzzed', { team: name(vowels.buzzed) })
   }
   if (vowels.stage === 'playing') {
     const out = vowels.lockedOut.map((team) => name(team))
-    return out.length > 0 ? `${out.join(' and ')} out on this one` : 'Open to both teams'
+    return out.length > 0
+      ? t('host.vowels.out', { teams: out.join(t('host.and')) })
+      : t('host.vowels.open')
   }
-  if (vowels.stage === 'revealed') return 'Answer is up'
-  return vowels.timedOut ? "Time's up" : 'All clues played'
+  if (vowels.stage === 'revealed') return t('host.vowels.revealed')
+  return vowels.timedOut ? t('host.vowels.timedOut') : t('host.vowels.allPlayed')
 }
