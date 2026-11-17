@@ -11,4 +11,6 @@ import type { MatchAction, MatchState } from '@/engine/machine/types'
 export type HostRoundProps = {
   state: MatchState
   dispatch: (action: MatchAction) => void
+  /** Reports the hieroglyph under the pointer on a picker, for the room's screen. */
+  onHover?: (glyph: string | null) => void
 }

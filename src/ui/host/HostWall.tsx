@@ -22,7 +22,7 @@ import styles from './host.module.css'
  * The grid is derived with the same engine helpers the projected board uses, so
  * the two cannot drift into showing different tiles.
  */
-export function HostWall({ state, dispatch }: HostRoundProps) {
+export function HostWall({ state, dispatch, onHover }: HostRoundProps) {
   const wall = state.wall
   const wallData = wall ? wallFor(wall, state.game) : null
 
@@ -52,6 +52,7 @@ export function HostWall({ state, dispatch }: HostRoundProps) {
                   taken={wall.taken.includes(glyph)}
                   disabled={false}
                   onPick={() => dispatch({ type: 'PICK_WALL', glyph })}
+                  onHover={onHover}
                 />
               </div>
               <div className={styles.pickText}>

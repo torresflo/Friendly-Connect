@@ -42,11 +42,21 @@ export function Glyph({
  * plate and the greyed-out `data-taken` look so the room sees exactly the
  * picker the host is working from - it just is not a button.
  */
-export function GlyphTile({ id, taken }: { id: GlyphId; taken: boolean }) {
+export function GlyphTile({
+  id,
+  taken,
+  hovered = false,
+}: {
+  id: GlyphId
+  taken: boolean
+  /** The host's pointer is over this one on their screen. */
+  hovered?: boolean
+}) {
   return (
     <div
       className={`${styles.button} ${styles.tile}`}
       data-taken={taken || undefined}
+      data-hovered={(hovered && !taken) || undefined}
       role="img"
       aria-label={glyphName(id)}
     >
@@ -61,11 +71,14 @@ export function GlyphButton({
   taken,
   disabled,
   onPick,
+  onHover,
 }: {
   id: GlyphId
   taken: boolean
   disabled: boolean
   onPick: () => void
+  /** Told when the pointer or keyboard focus enters (the id) or leaves (null). */
+  onHover?: (id: GlyphId | null) => void
 }) {
   return (
     <button
@@ -74,6 +87,10 @@ export function GlyphButton({
       data-taken={taken || undefined}
       disabled={taken || disabled}
       onClick={onPick}
+      onMouseEnter={() => onHover?.(id)}
+      onMouseLeave={() => onHover?.(null)}
+      onFocus={() => onHover?.(id)}
+      onBlur={() => onHover?.(null)}
       title={glyphName(id)}
       aria-label={glyphName(id)}
     >

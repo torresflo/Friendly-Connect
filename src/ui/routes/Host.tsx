@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useReducer, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { useCompanions } from '@/companion/useCompanions'
 import { GLYPH_IDS, WALL_GLYPHS } from '@/engine/glyphs'
 import { initMatch, matchReducer } from '@/engine/machine/match'
@@ -66,6 +66,14 @@ export function Host({
      the channel envelope rather than `MatchState`: like device presence, it is
      not a rule of the game. */
   const [muted, setMuted] = useState(false)
+  /* Which hieroglyph the host's pointer is over on a picker. Envelope state like
+     `muted`: the room mirrors it, the rulebook never reads it. */
+  const [hover, setHover] = useState<string | null>(null)
+  const picking = state.clueSet?.stage.kind === 'picking' || state.wall?.stage === 'picking'
+  useEffect(() => {
+    // A picked button unmounts without a mouseleave, so clear it by hand.
+    if (!picking) setHover(null)
+  }, [picking])
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   /* Opens no socket until the host asks for phones, so a match without them
      touches the network exactly as much as it did before: not at all. */
@@ -79,6 +87,7 @@ export function Host({
     state,
     {
       muted,
+      hover: picking ? hover : null,
       join:
         companions.status === 'ready' && companions.room && companions.origin
           ? { room: companions.room, origin: companions.origin }
@@ -149,7 +158,7 @@ export function Host({
           ? t('title.comingUp')
           : roundTitle(state.phase)
 
-  const rounds = { state, dispatch }
+  const rounds = { state, dispatch, onHover: setHover }
 
   return (
     <div className={styles.board} data-hidden-bar={hostBarHidden || undefined}>

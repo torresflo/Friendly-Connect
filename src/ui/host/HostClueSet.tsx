@@ -23,7 +23,7 @@ import styles from './host.module.css'
  * come dimmed, and the answer and the host's notes sit under them the whole
  * time. The board that reveals things one at a time is the other window's job.
  */
-export function HostClueSet({ state, dispatch }: HostRoundProps) {
+export function HostClueSet({ state, dispatch, onHover }: HostRoundProps) {
   const clueSet = state.clueSet
   const stage = clueSet?.stage
   if (!clueSet || !stage) return null
@@ -47,6 +47,7 @@ export function HostClueSet({ state, dispatch }: HostRoundProps) {
                     taken={taken}
                     disabled={false}
                     onPick={() => dispatch({ type: 'PICK_GLYPH', glyph })}
+                    onHover={onHover}
                   />
                 </div>
                 <div className={styles.pickText}>

@@ -118,7 +118,7 @@ export function PlayerScreen({
           ? t('title.comingUp')
           : roundTitle(state.phase)
 
-  const rounds = { state, sound }
+  const rounds = { state, sound, hover: link.hover }
 
   return (
     <div className={styles.board}>

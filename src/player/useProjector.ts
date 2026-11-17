@@ -56,7 +56,7 @@ export function useProjector(
    * envelope inline in its render cannot make this post a snapshot on every
    * render just by handing over a new object each time.
    */
-  const { muted } = envelope
+  const { muted, hover } = envelope
   const room = envelope.join?.room ?? null
   const origin = envelope.join?.origin ?? null
   const join = useMemo(() => (room && origin ? { room, origin } : null), [room, origin])
@@ -133,8 +133,8 @@ export function useProjector(
       sendGame(channel, session, state)
       gameSentRef.current = true
     }
-    sendState(channel, session, ++revRef.current, { muted, join }, state)
-  }, [state, muted, join, status, handshake, session])
+    sendState(channel, session, ++revRef.current, { muted, join, hover }, state)
+  }, [state, muted, join, hover, status, handshake, session])
 
   const open = useCallback(() => {
     const opened = window.open(`${PLAYER_URL}#${session}`, WINDOW_NAME)

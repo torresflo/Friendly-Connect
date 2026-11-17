@@ -35,6 +35,8 @@ export type PlayerLink = {
   muted: boolean
   /** Where teams point their phones, once the host has asked for devices. */
   join: JoinInfo | null
+  /** The hieroglyph the host is pointing at on a picker. */
+  hover: string | null
 }
 
 /** The session named in the URL, when the host opened this window itself. */
@@ -55,6 +57,7 @@ export function usePlayerLink(
   const [state, setState] = useState<MatchState | null>(null)
   const [muted, setMuted] = useState(false)
   const [join, setJoin] = useState<JoinInfo | null>(null)
+  const [hover, setHover] = useState<string | null>(null)
 
   /* The game file arrives once and is then re-attached to every snapshot. A
      snapshot that lands before it is kept here until it can be assembled. */
@@ -103,6 +106,7 @@ export function usePlayerLink(
       if (frame.t === 'state') {
         setMuted(frame.muted)
         setJoin(frame.join)
+        setHover(frame.hover)
         const game = gameRef.current
         if (!game) {
           pendingRef.current = frame.state
@@ -139,5 +143,5 @@ export function usePlayerLink(
     }
   }, [session])
 
-  return { status, state, muted, join }
+  return { status, state, muted, join, hover }
 }

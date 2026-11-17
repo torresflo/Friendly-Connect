@@ -15,4 +15,6 @@ import type { useSound } from '../hooks/useSound'
 export type RoundProps = {
   state: MatchState
   sound: ReturnType<typeof useSound>
+  /** The hieroglyph the host is hovering on a picker, mirrored on the room's screen. */
+  hover?: string | null
 }

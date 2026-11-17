@@ -75,6 +75,7 @@
 }
 
 .button:hover:not(:disabled),
+.button[data-hovered],
 .button:focus-visible:not(:disabled) {
   transform: translateY(-3px);
   border-color: var(--c-btn-primary-border);
@@ -83,11 +84,13 @@
 
 /* The glyph itself lights up, so the focus reads from the back of the room. */
 .button:hover:not(:disabled) .image,
+.button[data-hovered] .image,
 .button:focus-visible:not(:disabled) .image {
   filter: var(--shadow-glyph) var(--glyph-hover-light);
 }
 
 .button:hover:not(:disabled) .fallback,
+.button[data-hovered] .fallback,
 .button:focus-visible:not(:disabled) .fallback {
   border-color: var(--c-btn-primary-border);
   color: var(--c-text);

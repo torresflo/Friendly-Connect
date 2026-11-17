@@ -45,7 +45,7 @@ import styles from './WallRound.module.css'
  * as for the host. The host screen carries every connection from the start; that
  * is the screen to check a wall from.
  */
-export function WallRound({ state, sound }: RoundProps) {
+export function WallRound({ state, sound, hover }: RoundProps) {
   const wall = state.wall
   const wallData = wall ? wallFor(wall, state.game) : null
   const groupsById = useMemo(() => {
@@ -150,7 +150,12 @@ export function WallRound({ state, sound }: RoundProps) {
         </p>
         <div className={styles.wallGlyphs}>
           {WALL_GLYPHS.map((glyph) => (
-            <GlyphTile key={glyph} id={glyph} taken={wall.taken.includes(glyph)} />
+            <GlyphTile
+              key={glyph}
+              id={glyph}
+              taken={wall.taken.includes(glyph)}
+              hovered={hover === glyph}
+            />
           ))}
         </div>
       </div>

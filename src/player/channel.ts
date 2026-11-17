@@ -53,6 +53,8 @@ export type Envelope = {
   muted: boolean
   /** Non-null only once team devices are up. */
   join: JoinInfo | null
+  /** The hieroglyph the host's pointer is over on a picker, so the room sees it lit too. */
+  hover: string | null
 }
 
 export type HostFrame =
@@ -106,6 +108,7 @@ export function parseHostFrame(frame: unknown): HostFrame | null {
       rev: frame.rev,
       muted: frame.muted === true,
       join: parseJoin(frame.join),
+      hover: typeof frame.hover === 'string' ? frame.hover : null,
       state: frame.state as StateSnapshot,
     }
   }

@@ -23,7 +23,7 @@ import styles from './ClueSetRound.module.css'
  * This is the projected board: it shows and it sounds, and nothing on it can
  * be pressed. The buttons that used to be here are on the host screen.
  */
-export function ClueSetRound({ state, sound }: RoundProps) {
+export function ClueSetRound({ state, sound, hover }: RoundProps) {
   const clueSet = state.clueSet
   const stage = clueSet?.stage
 
@@ -145,7 +145,12 @@ export function ClueSetRound({ state, sound }: RoundProps) {
         </p>
         <div className={styles.glyphGrid}>
           {GLYPH_IDS.map((glyph) => (
-            <GlyphTile key={glyph} id={glyph} taken={clueSet.taken.includes(glyph)} />
+            <GlyphTile
+              key={glyph}
+              id={glyph}
+              taken={clueSet.taken.includes(glyph)}
+              hovered={hover === glyph}
+            />
           ))}
         </div>
       </div>
