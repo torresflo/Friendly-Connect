@@ -191,7 +191,23 @@ describe('missing vowels', () => {
     state = run(state, [{ type: 'BUZZ', team: 0 }, { type: 'VOWELS_VERDICT', correct: false }])
     // Team A is out, and the clue is with Team B - so there is no buzz at all.
     expect(bar(state).ids).toEqual(['right', 'wrong'])
+
+    state = run(state, [{ type: 'VOWELS_VERDICT', correct: false }])
+    expect(bar(state).ids).toEqual(['next'])
+  })
+
+  it('shows the penalty on Wrong for the first team to answer', () => {
+    const state = run(atVowels(), [{ type: 'START_CATEGORY' }, { type: 'BUZZ', team: 0 }])
     expect(bar(state).labels).toEqual(['Correct (+1)', 'Wrong (−1)'])
+  })
+
+  it('shows no penalty on Wrong for the team the clue was passed to', () => {
+    const state = run(atVowels(), [
+      { type: 'START_CATEGORY' },
+      { type: 'BUZZ', team: 0 },
+      { type: 'VOWELS_VERDICT', correct: false },
+    ])
+    expect(bar(state).labels).toEqual(['Correct (+1)', 'Wrong'])
   })
 })
 

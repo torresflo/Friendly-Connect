@@ -14,6 +14,7 @@ import type { MatchAction, TeamIndex, VowelsState } from './types'
  *
  * A correct answer scores a point. A wrong one loses a point and hands the
  * clue straight to the other team, who answer on the spot without buzzing.
+ * That second team loses nothing if they miss too.
  * Once both teams have missed it - or the host skips it - the answer goes up,
  * and a second press moves play on.
  */
@@ -128,7 +129,10 @@ export function vowelsReducer(
           buzzed: bothOut ? null : other,
           lockedOut,
         },
-        award: { team, points: MISSING_VOWELS_INCORRECT },
+        // Only the first miss costs a point; the second team answers free.
+        ...(state.lockedOut.length === 0
+          ? { award: { team, points: MISSING_VOWELS_INCORRECT } }
+          : {}),
       }
     }
 

@@ -610,6 +610,16 @@ describe('missing vowels', () => {
     expect(state.vowels?.stage).toBe('revealed')
   })
 
+  it('costs nothing for the second team to miss', () => {
+    const state = run(atVowels(), [
+      { type: 'START_CATEGORY' },
+      { type: 'BUZZ', team: 0 },
+      { type: 'VOWELS_VERDICT', correct: false },
+      { type: 'VOWELS_VERDICT', correct: false },
+    ])
+    expect(state.teams.map((team) => team.score)).toEqual([-1, 0])
+  })
+
   it('reveals the answer once both teams have missed', () => {
     const state = run(atVowels(), [
       { type: 'START_CATEGORY' },
@@ -619,7 +629,7 @@ describe('missing vowels', () => {
     ])
     expect(state.vowels?.stage).toBe('revealed')
     expect(state.vowels?.buzzed).toBe(null)
-    expect(state.teams.map((team) => team.score)).toEqual([-1, -1])
+    expect(state.vowels?.lockedOut).toEqual([0, 1])
   })
 
   it('shows the answer before moving on from a skipped clue', () => {

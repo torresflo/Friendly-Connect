@@ -58,7 +58,11 @@ export function vowelsControls(state: MatchState, dispatch: Dispatch): HostContr
         },
         {
           id: 'wrong',
-          label: t('control.wrongPoints', { points: signed(MISSING_VOWELS_INCORRECT) }),
+          // Only the first miss costs a point; the second team answers free.
+          label:
+            vowels.lockedOut.length === 0
+              ? t('control.wrongPoints', { points: signed(MISSING_VOWELS_INCORRECT) })
+              : t('control.wrong'),
           hotkey: 'x',
           tone: 'danger',
           onPress: () => dispatch({ type: 'VOWELS_VERDICT', correct: false }),
