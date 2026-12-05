@@ -1,6 +1,6 @@
 ﻿import { GLYPH_IDS } from '@/engine/glyphs'
 import { randomSeed } from '@/engine/rng'
-import { t } from '@/i18n'
+import { getLang, t } from '@/i18n'
 import {
   MIN_MISSING_VOWELS_GROUPS,
   SCHEMA_VERSION,
@@ -198,6 +198,9 @@ export function createEmptyGame(title = t('library.untitled')): GameFile {
     title,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
+    // Most people write their questions in the language they read the app in;
+    // the editor's Game info section is where to say otherwise.
+    language: getLang(),
     rounds: {
       connections: GLYPH_IDS.map((glyph) => ({
         id: uid('conn'),

@@ -19,6 +19,22 @@ describe('stripVowels', () => {
     expect(stripVowels('MYSTERY 99')).toBe('MYSTRY99')
   })
 
+  it('keeps Y in English, and in files that predate game languages', () => {
+    expect(stripVowels('MYSTERY', 'en')).toBe('MYSTRY')
+    expect(stripVowels('MYSTERY')).toBe(stripVowels('MYSTERY', 'en'))
+  })
+
+  it('removes Y in French, where it is a vowel', () => {
+    expect(stripVowels('LE PAYS DES MERVEILLES', 'fr')).toBe('LPSDSMRVLLS')
+    expect(stripVowels('Ÿ', 'fr')).toBe('')
+  })
+
+  it('treats the French ligatures as two vowels, not a word break', () => {
+    expect(stripVowels('SŒUR', 'fr')).toBe('SR')
+    expect(stripVowels('ÆTHER', 'en')).toBe('THR')
+    expect(originalBoundaries('SŒUR', 'fr').size).toBe(0)
+  })
+
   it('treats accented vowels as vowels', () => {
     expect(stripVowels('CRÈME BRÛLÉE')).toBe('CRMBRL')
   })
@@ -105,19 +121,26 @@ describe('deriveDisplay / missingVowelsDisplay', () => {
     }
   })
 
+  it('strips by the game language it is given', () => {
+    const item = { id: 'y', answer: 'YOYO' }
+    expect(missingVowelsDisplay(item, 'en')).toBe('YY')
+    expect(missingVowelsDisplay(item, 'fr')).toBe('')
+    expect(missingVowelsDisplay(item, undefined)).toBe(missingVowelsDisplay(item, 'en'))
+  })
+
   it('honours a display override verbatim', () => {
     const item = { id: 'a', answer: 'ONLY CONNECT', displayOverride: 'NL YC NNC T' }
-    expect(missingVowelsDisplay(item)).toBe('NL YC NNC T')
+    expect(missingVowelsDisplay(item, undefined)).toBe('NL YC NNC T')
   })
 
   it('falls back to the derived value when the override is blank', () => {
     const item = { id: 'a', answer: 'ONLY CONNECT', displayOverride: '   ' }
-    expect(missingVowelsDisplay(item)).toBe(deriveDisplay('ONLY CONNECT', expectedSeed('a')))
+    expect(missingVowelsDisplay(item, undefined)).toBe(deriveDisplay('ONLY CONNECT', expectedSeed('a')))
   })
 
   it('derives the same display for the same item id across calls', () => {
     const item = { id: 'stable-id', answer: 'BLACKADDER' }
-    expect(missingVowelsDisplay(item)).toBe(missingVowelsDisplay(item))
+    expect(missingVowelsDisplay(item, undefined)).toBe(missingVowelsDisplay(item, undefined))
   })
 })
 

@@ -28,9 +28,9 @@ describe('the bundled sample game', () => {
 
     for (const group of result.game.rounds.missingVowels) {
       for (const item of group.items) {
-        const display = missingVowelsDisplay(item)
+        const display = missingVowelsDisplay(item, result.game.language)
         expect(display.length).toBeGreaterThan(0)
-        expect(display.replace(/ /g, '')).toBe(stripVowels(item.answer))
+        expect(display.replace(/ /g, '')).toBe(stripVowels(item.answer, result.game.language))
       }
     }
   })

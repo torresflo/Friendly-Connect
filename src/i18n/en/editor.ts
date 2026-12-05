@@ -11,6 +11,9 @@ export const editor = {
   'editor.info.gameTitle.placeholder': 'Christmas 2026',
   'editor.info.author': 'Author (optional)',
   'editor.info.author.placeholder': 'Your name',
+  'editor.info.language': 'Language of the questions',
+  'editor.info.language.help':
+    'Decides which letters Missing Vowels removes: in French, Y is a vowel too.',
   'editor.info.fileId': 'File id',
   'editor.info.created': 'Created',
   'editor.info.format': 'Format',
@@ -156,6 +159,7 @@ export const editor = {
   'path.caption': 'caption',
   'path.item': 'clue',
   'path.author': 'author',
+  'path.language': 'language',
   'path.id': 'id',
   'path.displayOverride': 'spacing',
   'path.layoutSeed': 'layout',

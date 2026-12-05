@@ -46,6 +46,7 @@ const SEGMENTS = new Set([
   'caption',
   'item',
   'author',
+  'language',
   'id',
   'displayOverride',
   'layoutSeed',

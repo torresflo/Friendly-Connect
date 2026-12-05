@@ -1,5 +1,5 @@
 ﻿import { hashSeed, makeRng } from './rng'
-import type { MissingVowelsItem } from './schema'
+import type { GameLanguage, MissingVowelsItem } from './schema'
 
 /**
  * Missing Vowels: an answer has its vowels removed and the remaining letters
@@ -12,22 +12,46 @@ import type { MissingVowelsItem } from './schema'
  * the same item respaces identically on every render and every machine.
  */
 
-const VOWELS = new Set(['A', 'E', 'I', 'O', 'U'])
+/**
+ * What counts as a vowel depends on the language the answers are written in,
+ * not on the interface: English keeps Y on the board, as on the show, while
+ * French counts it among its six vowels and strips it with the rest.
+ */
+const VOWELS: Record<GameLanguage, ReadonlySet<string>> = {
+  en: new Set(['A', 'E', 'I', 'O', 'U']),
+  fr: new Set(['A', 'E', 'I', 'O', 'U', 'Y']),
+}
 
-/** Uppercase and drop diacritics, so "É" is recognised as a vowel. */
+/** Files written before games had a language are English. */
+function vowelsOf(language: GameLanguage | undefined): ReadonlySet<string> {
+  return VOWELS[language ?? 'en']
+}
+
+/**
+ * Uppercase, drop diacritics so "É" is recognised as a vowel, and spell out
+ * the ligatures NFD leaves whole, so "SŒUR" reads as one word with two vowels
+ * in it rather than two words either side of a stray symbol.
+ */
 function normalize(input: string): string {
-  return input.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/Œ/g, 'OE')
+    .replace(/Æ/g, 'AE')
 }
 
 /**
  * The consonants (and digits) of an answer, in order, with everything else -
- * vowels, spaces, punctuation - removed. Y is kept, as on the show.
+ * vowels, spaces, punctuation - removed. Which letters are vowels is the
+ * game's language's call (see `VOWELS`).
  */
-export function stripVowels(answer: string): string {
+export function stripVowels(answer: string, language?: GameLanguage): string {
+  const vowels = vowelsOf(language)
   const out: string[] = []
   for (const ch of normalize(answer)) {
     if (!/[A-Z0-9]/.test(ch)) continue
-    if (VOWELS.has(ch)) continue
+    if (vowels.has(ch)) continue
     out.push(ch)
   }
   return out.join('')
@@ -38,7 +62,8 @@ export function stripVowels(answer: string): string {
  * into the stripped string. The respacer avoids reproducing these exactly -
  * matching the real words would give the answer away.
  */
-export function originalBoundaries(answer: string): Set<number> {
+export function originalBoundaries(answer: string, language?: GameLanguage): Set<number> {
+  const vowels = vowelsOf(language)
   const boundaries = new Set<number>()
   let count = 0
   let pendingBoundary = false
@@ -51,7 +76,7 @@ export function originalBoundaries(answer: string): Set<number> {
       boundaries.add(count)
       pendingBoundary = false
     }
-    if (!VOWELS.has(ch)) count++
+    if (!vowels.has(ch)) count++
   }
   boundaries.delete(0)
   return boundaries
@@ -119,13 +144,22 @@ export function respace(letters: string, seed: number, avoid?: Set<number>): str
 }
 
 /** The full derivation, from an answer to what goes on the board. */
-export function deriveDisplay(answer: string, seed: number): string {
-  return respace(stripVowels(answer), seed, originalBoundaries(answer))
+export function deriveDisplay(answer: string, seed: number, language?: GameLanguage): string {
+  return respace(stripVowels(answer, language), seed, originalBoundaries(answer, language))
 }
 
-/** What a Missing Vowels item shows on the board. Honours displayOverride. */
-export function missingVowelsDisplay(item: MissingVowelsItem): string {
+/**
+ * What a Missing Vowels item shows on the board. Honours displayOverride.
+ *
+ * `language` is the game's (`game.language`) and deliberately not optional:
+ * every board has to be asked which game it belongs to, or the host, the
+ * player screen and the editor could strip the same answer differently.
+ */
+export function missingVowelsDisplay(
+  item: MissingVowelsItem,
+  language: GameLanguage | undefined,
+): string {
   const override = item.displayOverride?.trim()
   if (override) return override
-  return deriveDisplay(item.answer, hashSeed(item.id))
+  return deriveDisplay(item.answer, hashSeed(item.id), language)
 }

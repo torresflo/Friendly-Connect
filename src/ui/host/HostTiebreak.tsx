@@ -25,7 +25,7 @@ export function HostTiebreak({ state }: HostRoundProps) {
 
       <ol className={styles.clueList}>
         <li className={styles.vowelsRow} data-shown data-newest>
-          <span className={styles.vowelsBoard}>{missingVowelsDisplay(clue.item)}</span>
+          <span className={styles.vowelsBoard}>{missingVowelsDisplay(clue.item, state.game.language)}</span>
           <span className={styles.clueText}>{clue.item.answer}</span>
         </li>
       </ol>

@@ -20,6 +20,21 @@ describe('validateGame', () => {
   })
 })
 
+describe('the language of a game', () => {
+  it('is optional, so files written before it existed still play', () => {
+    const game = makeGame()
+    delete game.language
+    expect(validateGame(game)).toEqual([])
+  })
+
+  it('takes French or English and nothing else', () => {
+    expect(validateGame({ ...makeGame(), language: 'fr' })).toEqual([])
+    const issues = validateGame({ ...makeGame(), language: 'de' })
+    expect(issues.map((issue) => issue.path)).toEqual(['language'])
+    expect(issues[0]!.section).toBe('info')
+  })
+})
+
 describe('the kind of a question', () => {
   it('is stored once, on the question, and joined back onto every clue', () => {
     const game = makeGame()

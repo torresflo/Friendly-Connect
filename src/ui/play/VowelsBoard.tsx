@@ -50,7 +50,7 @@ export function VowelsBoard({
   /** Whether a buzz would be taken right now - both lamps dim when it would not. */
   live: boolean
 }) {
-  const display = item ? missingVowelsDisplay(item) : ''
+  const display = item ? missingVowelsDisplay(item, state.game.language) : ''
 
   return (
     <div className={styles.round}>

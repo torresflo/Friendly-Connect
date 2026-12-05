@@ -694,7 +694,7 @@ describe('missing vowels', () => {
     // The clue is on the board as the engine derives it - vowels gone.
     const firstItem = game.rounds.missingVowels[0]!.items[0]
     expect(firstItem.answer).toBe('SNAKES AND LADDERS')
-    expect(player.getByText(missingVowelsDisplay(firstItem))).toBeDefined()
+    expect(player.getByText(missingVowelsDisplay(firstItem, game.language))).toBeDefined()
 
     // Team B buzzes and gets it.
     fireEvent.keyDown(window, { key: 'l' })
@@ -752,11 +752,11 @@ describe('missing vowels', () => {
     // The answer replaces the clue rather than sitting above it: the room has
     // been reading that string all question and the answer is what it is for.
     // The host keeps both, because the host is reading it out.
-    expect(player.queryByText(missingVowelsDisplay(items[0]!))).toBeNull()
-    expect(host.getByText(missingVowelsDisplay(items[0]!))).toBeDefined()
+    expect(player.queryByText(missingVowelsDisplay(items[0]!, game.language))).toBeNull()
+    expect(host.getByText(missingVowelsDisplay(items[0]!, game.language))).toBeDefined()
 
     fireEvent.keyDown(window, { key: ' ' }) // and on to the next one
-    expect(player.getByText(missingVowelsDisplay(items[1]!))).toBeDefined()
+    expect(player.getByText(missingVowelsDisplay(items[1]!, game.language))).toBeDefined()
   })
 })
 
@@ -800,7 +800,7 @@ describe('sudden death', () => {
     // The clue goes up stripped, and stays stripped: revealing it would hand
     // the match to whoever reads fastest.
     fireEvent.keyDown(window, { key: ' ' })
-    expect(player.getByText(missingVowelsDisplay(tiebreak.item))).toBeDefined()
+    expect(player.getByText(missingVowelsDisplay(tiebreak.item, game.language))).toBeDefined()
     expect(player.queryByText(tiebreak.item.answer)).toBeNull()
   })
 
@@ -816,7 +816,7 @@ describe('sudden death', () => {
     // Over, so the answer can go up at last - and it goes up the way round 4's
     // answers do: in place of the clue, which leaves the board with it alone.
     expect(player.getByText(tiebreak.item.answer)).toBeDefined()
-    expect(player.queryByText(missingVowelsDisplay(tiebreak.item))).toBeNull()
+    expect(player.queryByText(missingVowelsDisplay(tiebreak.item, game.language))).toBeNull()
     expect(player.getByText(/team a win/i)).toBeDefined()
 
     fireEvent.keyDown(window, { key: ' ' })

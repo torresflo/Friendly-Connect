@@ -11,6 +11,9 @@ export const editor = {
   'editor.info.gameTitle.placeholder': 'Noël 2026',
   'editor.info.author': 'Auteur (facultatif)',
   'editor.info.author.placeholder': 'Votre nom',
+  'editor.info.language': 'Langue des questions',
+  'editor.info.language.help':
+    'Détermine les lettres retirées dans Voyelles manquantes : en français, le Y est aussi une voyelle.',
   'editor.info.fileId': 'Identifiant du fichier',
   'editor.info.created': 'Créé le',
   'editor.info.format': 'Format',
@@ -160,6 +163,7 @@ export const editor = {
   'path.caption': 'légende',
   'path.item': 'indice',
   'path.author': 'auteur',
+  'path.language': 'langue',
   'path.id': 'identifiant',
   'path.displayOverride': 'espacement',
   'path.layoutSeed': 'disposition',

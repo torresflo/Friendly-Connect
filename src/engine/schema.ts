@@ -12,6 +12,15 @@ export const SCHEMA_VERSION = 2
 
 export const glyphIdSchema = z.enum(GLYPH_IDS)
 
+/**
+ * The language the game's own words are written in - not the interface's,
+ * which is a per-browser preference. It decides what Missing Vowels strips
+ * (French counts Y as a vowel). Optional: a file without one is English, which
+ * every file written before the field existed was.
+ */
+export const GAME_LANGUAGES = ['en', 'fr'] as const
+export const gameLanguageSchema = z.enum(GAME_LANGUAGES)
+
 /* ------------------------------------------------------------------ clues */
 
 /** Words, the show's picture question, or its music question. */
@@ -187,11 +196,13 @@ export const gameFileSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string().optional(),
   author: z.string().optional(),
+  language: gameLanguageSchema.optional(),
   rounds: roundsSchema,
 })
 
 /* ------------------------------------------------------ inferred types */
 
+export type GameLanguage = z.infer<typeof gameLanguageSchema>
 export type ClueKind = z.infer<typeof clueKindSchema>
 type ClueBody<K extends ClueKind> = z.infer<(typeof clueBodies)[K]>
 /** What a clue stores, whichever kind of question it belongs to. */

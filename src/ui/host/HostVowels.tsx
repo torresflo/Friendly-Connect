@@ -40,7 +40,7 @@ export function HostVowels({ state }: HostRoundProps) {
               data-newest={live || undefined}
               data-done={index < vowels.itemIndex || undefined}
             >
-              <span className={styles.vowelsBoard}>{missingVowelsDisplay(item)}</span>
+              <span className={styles.vowelsBoard}>{missingVowelsDisplay(item, state.game.language)}</span>
               <span className={styles.clueText}>{item.answer}</span>
             </li>
           )

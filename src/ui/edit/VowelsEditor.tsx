@@ -1,4 +1,9 @@
-import { MIN_MISSING_VOWELS_GROUPS, type GameFile, type MissingVowelsGroup } from '@/engine/schema'
+import {
+  MIN_MISSING_VOWELS_GROUPS,
+  type GameFile,
+  type GameLanguage,
+  type MissingVowelsGroup,
+} from '@/engine/schema'
 import { missingVowelsDisplay } from '@/engine/vowels'
 import { t } from '@/i18n'
 import { emptyTiebreak, emptyVowelsGroup } from '@/storage/file'
@@ -73,7 +78,12 @@ export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateF
               />
             </div>
 
-            <VowelItems group={group} groupIndex={groupIndex} update={update} />
+            <VowelItems
+              group={group}
+              groupIndex={groupIndex}
+              language={game.language}
+              update={update}
+            />
           </article>
         ))}
       </div>
@@ -160,7 +170,7 @@ function TiebreakCard({ game, update }: { game: GameFile; update: UpdateFn }) {
 
           <p className={styles.vowelPreview}>
             {tiebreak.item.answer ? (
-              missingVowelsDisplay(tiebreak.item)
+              missingVowelsDisplay(tiebreak.item, game.language)
             ) : (
               <span className="faint">—</span>
             )}
@@ -191,10 +201,12 @@ function TiebreakCard({ game, update }: { game: GameFile; update: UpdateFn }) {
 function VowelItems({
   group,
   groupIndex,
+  language,
   update,
 }: {
   group: MissingVowelsGroup
   groupIndex: number
+  language: GameLanguage | undefined
   update: UpdateFn
 }) {
   const { itemProps, handle } = useReorder(`vowels-item-${group.id}`, (from, to) =>
@@ -226,7 +238,7 @@ function VowelItems({
                 />
 
                 <p className={styles.vowelPreview}>
-                  {item.answer ? missingVowelsDisplay(item) : <span className="faint">—</span>}
+                  {item.answer ? missingVowelsDisplay(item, language) : <span className="faint">—</span>}
                 </p>
 
                 <details className={styles.override}>

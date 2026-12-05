@@ -1,5 +1,5 @@
-import type { GameFile } from '@/engine/schema'
-import { locale, t } from '@/i18n'
+import { GAME_LANGUAGES, type GameFile, type GameLanguage } from '@/engine/schema'
+import { locale, t, type MessageKey } from '@/i18n'
 import type { UpdateFn } from '../routes/Editor'
 import styles from './edit.module.css'
 
@@ -42,6 +42,27 @@ export function GameInfo({ game, update }: { game: GameFile; update: UpdateFn })
               })
             }
           />
+        </div>
+
+        <div className="field">
+          <label htmlFor="game-language">{t('editor.info.language')}</label>
+          <select
+            id="game-language"
+            className="input"
+            value={game.language ?? 'en'}
+            onChange={(event) =>
+              update((draft) => {
+                draft.language = event.target.value as GameLanguage
+              })
+            }
+          >
+            {GAME_LANGUAGES.map((code) => (
+              <option key={code} value={code}>
+                {t(`lang.${code}` as MessageKey)}
+              </option>
+            ))}
+          </select>
+          <p className="faint">{t('editor.info.language.help')}</p>
         </div>
 
         <dl className={styles.meta}>
