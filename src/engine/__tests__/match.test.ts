@@ -515,6 +515,36 @@ describe('round transitions', () => {
     expect(state.phase).toBe('missingVowels')
     expect(state.vowels?.stage).toBe('category')
   })
+
+  /*
+   * The team picked on the setup screen opens Connections and plays the first
+   * wall; the other team opens Sequences and plays the second wall.
+   */
+  it('follows the setup pick when the second team starts', () => {
+    let state = run(initMatch(game), [
+      { type: 'START_MATCH', firstTeam: 1 },
+      { type: 'NEXT_ROUND' },
+    ])
+    expect(state.clueSet?.activeTeam).toBe(1)
+
+    state = playOutClueSet(state)
+    expect(state.clueSet?.activeTeam).toBe(0)
+
+    state = playOutClueSet(state)
+    expect(state.phase).toBe('wall')
+    expect(state.wall?.team).toBe(1)
+
+    state = run(state, [
+      { type: 'PICK_WALL', glyph: 'water' },
+      { type: 'NEXT_WALL' },
+    ])
+    expect(state.phase).toBe('wall')
+    expect(state.wall?.team).toBe(0)
+    expect(state.wall?.taken).toEqual(['water'])
+
+    state = matchReducer(state, { type: 'NEXT_WALL' })
+    expect(state.intro?.round).toBe('missingVowels')
+  })
 })
 
 describe('the card in front of a round', () => {

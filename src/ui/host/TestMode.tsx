@@ -1,7 +1,7 @@
-import { ROUND_ORDER } from '@/engine/machine/match'
+import { firstTeamFor, ROUND_ORDER } from '@/engine/machine/match'
 import { t } from '@/i18n'
 import { roundTitle } from '@/i18n/names'
-import type { MatchAction, MatchState, RoundId, TeamIndex } from '@/engine/machine/types'
+import type { MatchAction, MatchState, TeamIndex } from '@/engine/machine/types'
 import styles from './TestMode.module.css'
 
 /**
@@ -17,14 +17,6 @@ import styles from './TestMode.module.css'
 type Props = {
   state: MatchState
   dispatch: (action: MatchAction) => void
-}
-
-/** Which wall a round button opens, and which team picks first. */
-function firstTeamFor(round: RoundId, setupPick: TeamIndex): TeamIndex {
-  if (round === 'connections') return setupPick
-  // Sequences normally goes to whoever did not pick first in Connections.
-  if (round === 'sequences') return (setupPick === 0 ? 1 : 0) as TeamIndex
-  return 0
 }
 
 /** The switch, and a way straight into any round. Setup screen. */
@@ -85,7 +77,7 @@ export function TestModeBar({ state, dispatch }: Props) {
             state.phase === round || state.intro?.round === round || undefined
           }
           onClick={() =>
-            dispatch({ type: 'GO_TO_ROUND', round, firstTeam: round === 'sequences' ? 1 : 0 })
+            dispatch({ type: 'GO_TO_ROUND', round })
           }
         >
           {roundTitle(round)}

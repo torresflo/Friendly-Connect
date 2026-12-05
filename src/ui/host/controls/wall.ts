@@ -1,3 +1,4 @@
+import { isFirstWall } from '@/engine/machine/match'
 import type { MatchState } from '@/engine/machine/types'
 import { t } from '@/i18n'
 import type { HostControl } from '../HostBar'
@@ -93,7 +94,7 @@ export function wallControls(state: MatchState, dispatch: Dispatch): HostControl
   return [
     {
       id: 'next-wall',
-      label: wall.team === 0 ? t('control.secondWall') : t('control.toVowels'),
+      label: isFirstWall(state) ? t('control.secondWall') : t('control.toVowels'),
       hotkey: ' ',
       tone: 'primary',
       onPress: () => dispatch({ type: 'NEXT_WALL' }),

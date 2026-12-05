@@ -82,6 +82,23 @@ export function enterIntro(state: MatchState, round: RoundId, firstTeam: TeamInd
   return { ...state, ...NO_ROUND, phase: 'intro', intro: { round, firstTeam } }
 }
 
+const otherTeam = (team: TeamIndex): TeamIndex => (team === 0 ? 1 : 0)
+
+/**
+ * Which team opens a round, given the team picked on the setup screen.
+ *
+ * The starting team opens Connections and plays the first wall; the other team
+ * opens Sequences. Missing Vowels is on the buzzer, so nobody opens it.
+ */
+export function firstTeamFor(round: RoundId, starter: TeamIndex): TeamIndex {
+  return round === 'sequences' ? otherTeam(starter) : starter
+}
+
+/** Whether the wall on the board is the first of round 3's two turns. */
+export function isFirstWall(state: MatchState): boolean {
+  return state.wall !== null && state.wall.team === state.setupFirst
+}
+
 /** Sets up whichever round comes after the current one. */
 export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamIndex): MatchState {
   switch (round) {
@@ -95,8 +112,8 @@ export function enterRound(state: MatchState, round: RoundId, firstTeam: TeamInd
       }
     case 'wall':
       // `firstTeam` says whose turn it is, not which wall they get - the team
-      // picks that. A real match always starts at team 0; test mode uses this
-      // to open the second team's turn without playing the first.
+      // picks that. A real match starts with the setup screen's pick; test
+      // mode uses this to open the second team's turn without playing the first.
       return {
         ...state,
         ...NO_ROUND,
@@ -146,7 +163,8 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
       return { ...state, settings: { ...state.settings, ...action.settings } }
 
     case 'START_MATCH':
-      return enterIntro(state, 'connections', action.firstTeam)
+      // The pick is kept: it decides who opens Connections and the wall.
+      return enterIntro({ ...state, setupFirst: action.firstTeam }, 'connections', action.firstTeam)
 
     case 'ADJUST_SCORE':
       return addScore(state, action.team, action.delta)
@@ -161,7 +179,11 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
       if (!state.testMode) return state
       // Straight into the round, past its title card. The card is part of the
       // running order and this button exists to leave the running order.
-      return enterRound(state, action.round, action.firstTeam ?? 0)
+      return enterRound(
+        state,
+        action.round,
+        action.firstTeam ?? firstTeamFor(action.round, state.setupFirst),
+      )
     }
 
     case 'NEXT_ROUND': {
@@ -181,19 +203,20 @@ export function matchReducer(state: MatchState, action: MatchAction): MatchState
         }
         return { ...state, ...NO_ROUND, phase: 'final' }
       }
-      // Sequences starts with whoever did not pick first in Connections; the
-      // wall and vowels rounds do not have a picking team. Worked out here, at
-      // the end of the round before, and carried by the card that comes next.
-      const firstTeam: TeamIndex = state.phase === 'connections' ? 1 : 0
-      return enterIntro(state, next, firstTeam)
+      // Worked out here, at the end of the round before, and carried by the
+      // card that comes next.
+      return enterIntro(state, next, firstTeamFor(next, state.setupFirst))
     }
 
     case 'NEXT_WALL': {
       if (state.phase !== 'wall' || state.wall === null) return state
-      if (state.wall.team === 0) {
+      if (isFirstWall(state)) {
         // Whatever the first team took is off the board for the second.
         const taken = state.wall.glyph === null ? [] : [state.wall.glyph]
-        return { ...state, wall: initWall(1, state.settings.wallSeconds, taken) }
+        return {
+          ...state,
+          wall: initWall(otherTeam(state.wall.team), state.settings.wallSeconds, taken),
+        }
       }
       return matchReducer(state, { type: 'NEXT_ROUND' })
     }

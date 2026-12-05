@@ -135,7 +135,7 @@ export type SolvedGroup = {
 export type WallStage = 'picking' | 'ready' | 'solving' | 'failed' | 'naming' | 'done'
 
 export type WallRoundState = {
-  /** Whose wall this is. Team 0 plays first, then team 1. */
+  /** Whose wall this is. The setup screen's pick plays first, then the other. */
   team: TeamIndex
   /**
    * The hieroglyph the team picked, and so which of the two walls they play.
@@ -282,7 +282,10 @@ export type MatchState = {
    * every connection whether this is on or off.
    */
   testMode: boolean
-  /** Who plays first, as chosen on the setup screen (shown on the player screen). */
+  /**
+   * Who plays first, as chosen on the setup screen. Fixed by `START_MATCH`; it
+   * opens Connections and plays the first wall (`firstTeamFor`).
+   */
   setupFirst: TeamIndex
 }
 
