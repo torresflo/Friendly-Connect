@@ -102,6 +102,7 @@ export const play = {
   'host.vowels.revealed': 'La réponse est affichée',
   'host.vowels.timedOut': 'Temps écoulé',
   'host.vowels.allPlayed': 'Tous les indices sont joués',
+  'host.vowels.clueTime': 'Temps passé sur cet indice',
 
   'host.tiebreak.category': 'Les scores sont égaux. Lisez la catégorie, puis affichez l’indice',
   'host.tiebreak.buzzed': '{team} a buzzé - cette réponse tranche',

@@ -102,6 +102,7 @@ export const play = {
   'host.vowels.revealed': 'Answer is up',
   'host.vowels.timedOut': "Time's up",
   'host.vowels.allPlayed': 'All clues played',
+  'host.vowels.clueTime': 'Time on this clue',
 
   'host.tiebreak.category': 'The scores are level. Read the category, then put the clue up',
   'host.tiebreak.buzzed': '{team} buzzed in - this answer decides it',

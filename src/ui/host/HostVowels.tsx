@@ -1,4 +1,6 @@
+import { formatClock } from '@/engine/machine/match'
 import { currentGroup } from '@/engine/machine/missingVowels'
+import { MISSING_VOWELS_CLUE_WARN_SECONDS } from '@/engine/scoring'
 import { missingVowelsDisplay } from '@/engine/vowels'
 import { t } from '@/i18n'
 import type { HostRoundProps } from './HostRoundProps'
@@ -7,6 +9,11 @@ import styles from './host.module.css'
 /**
  * Round 4, as the host reads it: the whole category at once, each answer beside
  * the stripped board the room is looking at, with the live clue marked.
+ *
+ * The header carries the live clue's own count - how long it has been up
+ * unanswered - set large, so the host can tell at a glance when one has
+ * stalled and is worth skipping. It turns red once a clue has been up for
+ * `MISSING_VOWELS_CLUE_WARN_SECONDS`.
  *
  * The buzzers stay on the host bar, where A and L have always been.
  */
@@ -27,6 +34,19 @@ export function HostVowels({ state }: HostRoundProps) {
           </p>
           <p className={styles.stageLine}>{group?.category ?? ''}</p>
         </div>
+        {vowels.stage !== 'category' && (
+          <div className={styles.clueTimer}>
+            <p className="eyebrow">{t('host.vowels.clueTime')}</p>
+            <span
+              className={styles.clueTimerValue}
+              aria-label={t('host.vowels.clueTime')}
+              data-frozen={(vowels.stage !== 'playing' && vowels.stage !== 'buzzed') || undefined}
+              data-stale={vowels.clueSeconds >= MISSING_VOWELS_CLUE_WARN_SECONDS || undefined}
+            >
+              {formatClock(vowels.clueSeconds)}
+            </span>
+          </div>
+        )}
       </header>
 
       <ol className={styles.clueList}>

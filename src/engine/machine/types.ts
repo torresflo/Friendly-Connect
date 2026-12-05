@@ -230,6 +230,13 @@ export type VowelsState = {
   lockedOut: TeamIndex[]
   /** True when the round ended because the clock expired. */
   timedOut: boolean
+  /**
+   * How long the live clue has been up unanswered, in seconds - for the host
+   * to judge when to skip it. It counts on the round clock's ticks while the
+   * clue is open or a team is answering, freezes once the answer is up, and
+   * starts again from zero with the next clue. Nothing in the rules reads it.
+   */
+  clueSeconds: number
 }
 
 /* ------------------------------------------------- sudden death (a tie) */

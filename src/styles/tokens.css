@@ -310,6 +310,8 @@
   --fs-tile: clamp(0.95rem, 1.55vw, 1.65rem);
   --fs-vowels: clamp(2rem, 7vw, 6rem);
   --fs-score: clamp(1.8rem, 4vw, 3.5rem);
+  /* The host's per-clue count in round 4: read at a glance, mid-sentence. */
+  --fs-host-timer: clamp(2.2rem, 5vw, 4rem);
   --fs-title: clamp(1rem, 1.6vw, 1.4rem);
 
   /* --------------------------------------------------------------------

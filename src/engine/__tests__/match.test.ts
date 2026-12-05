@@ -704,6 +704,42 @@ describe('missing vowels', () => {
     expect(state.vowels?.secondsLeft).toBe(total - beats.length)
   })
 
+  it('times each clue while it is up unanswered', () => {
+    let state = atVowels()
+    // The category card is not a clue: the round clock runs, this one does not.
+    state = run(state, [{ type: 'START_CATEGORY' }])
+    expect(state.vowels?.clueSeconds).toBe(0)
+
+    state = run(state, [{ type: 'TICK' }, { type: 'TICK' }])
+    expect(state.vowels?.clueSeconds).toBe(2)
+
+    // Still counting while a team is answering.
+    state = run(state, [{ type: 'BUZZ', team: 0 }, { type: 'TICK' }])
+    expect(state.vowels?.clueSeconds).toBe(3)
+
+    // Frozen once the answer is up...
+    state = run(state, [{ type: 'VOWELS_VERDICT', correct: true }, { type: 'TICK' }])
+    expect(state.vowels?.clueSeconds).toBe(3)
+
+    // ...and back to zero for the next clue.
+    state = run(state, [{ type: 'NEXT_CLUE' }])
+    expect(state.vowels?.itemIndex).toBe(1)
+    expect(state.vowels?.clueSeconds).toBe(0)
+    state = run(state, [{ type: 'TICK' }])
+    expect(state.vowels?.clueSeconds).toBe(1)
+  })
+
+  it('does not time a new category card', () => {
+    let state = run(atVowels(), [{ type: 'START_CATEGORY' }, { type: 'TICK' }])
+    // Reveal and move on through the first category's four clues.
+    for (let i = 0; i < 8; i++) state = matchReducer(state, { type: 'NEXT_CLUE' })
+    expect(state.vowels?.stage).toBe('category')
+    expect(state.vowels?.clueSeconds).toBe(0)
+
+    state = run(state, [{ type: 'TICK' }])
+    expect(state.vowels?.clueSeconds).toBe(0)
+  })
+
   it('plays every category a game carries, not just four', () => {
     const longer = makeGame()
     longer.rounds.missingVowels.push(makeVowelsGroup(4))

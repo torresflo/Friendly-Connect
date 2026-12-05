@@ -29,6 +29,7 @@ export function initVowels(seconds: number): VowelsState {
     buzzed: null,
     lockedOut: [],
     timedOut: false,
+    clueSeconds: 0,
   }
 }
 
@@ -58,6 +59,7 @@ function advance(game: GameFile, state: VowelsState): VowelsState {
       stage: 'playing',
       buzzed: null,
       lockedOut: [],
+      clueSeconds: 0,
     }
   }
 
@@ -75,6 +77,7 @@ function advance(game: GameFile, state: VowelsState): VowelsState {
     stage: 'category',
     buzzed: null,
     lockedOut: [],
+    clueSeconds: 0,
   }
 }
 
@@ -92,9 +95,20 @@ export function vowelsReducer(
     case 'TICK': {
       if (!state.running || state.secondsLeft <= 0) return { state }
       const secondsLeft = state.secondsLeft - 1
-      if (secondsLeft > 0) return { state: { ...state, secondsLeft } }
+      // The clue's own count runs only while it is up and unanswered: not on
+      // a category card, and not once the answer is showing.
+      const open = state.stage === 'playing' || state.stage === 'buzzed'
+      const clueSeconds = open ? state.clueSeconds + 1 : state.clueSeconds
+      if (secondsLeft > 0) return { state: { ...state, secondsLeft, clueSeconds } }
       return {
-        state: { ...state, secondsLeft: 0, running: false, stage: 'done', timedOut: true },
+        state: {
+          ...state,
+          secondsLeft: 0,
+          clueSeconds,
+          running: false,
+          stage: 'done',
+          timedOut: true,
+        },
         roundComplete: true,
       }
     }

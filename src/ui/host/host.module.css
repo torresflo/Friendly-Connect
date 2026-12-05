@@ -152,6 +152,34 @@
   letter-spacing: 0.08em;
 }
 
+/* How long the live clue has been up - the host's cue to skip a stalled one.
+   Pushed to the far end of the header and set large, to be read at a glance. */
+.clueTimer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+  text-align: right;
+}
+
+.clueTimerValue {
+  color: var(--c-text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-host-timer);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Up long enough that it is probably worth skipping. */
+.clueTimerValue[data-stale] {
+  color: var(--c-danger);
+}
+
+/* Answer up or round over: the count stops, and steps back. */
+.clueTimerValue[data-frozen] {
+  color: var(--c-text-faint);
+}
+
 .answerBlock {
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--c-note-border);

@@ -30,6 +30,11 @@ export const WALL_PERFECT_BONUS = 2
 export const MISSING_VOWELS_SECONDS = 180
 export const MISSING_VOWELS_CORRECT = 1
 export const MISSING_VOWELS_INCORRECT = -1
+/**
+ * How long a clue may sit unanswered before the host's count of it turns red:
+ * a nudge to skip it, not a rule. Nothing happens when it is reached.
+ */
+export const MISSING_VOWELS_CLUE_WARN_SECONDS = 15
 
 /**
  * Sudden death, scored exactly as round 4 is: a point on, a point off. Either

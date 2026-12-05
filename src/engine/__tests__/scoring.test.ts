@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MISSING_VOWELS_CLUE_WARN_SECONDS,
   MISSING_VOWELS_CORRECT,
   MISSING_VOWELS_INCORRECT,
   TIEBREAK_CORRECT,
@@ -43,6 +44,10 @@ describe('missing vowels', () => {
   it('is a point on, a point off', () => {
     expect(MISSING_VOWELS_CORRECT).toBe(1)
     expect(MISSING_VOWELS_INCORRECT).toBe(-1)
+  })
+
+  it('flags a clue to the host after 15 seconds', () => {
+    expect(MISSING_VOWELS_CLUE_WARN_SECONDS).toBe(15)
   })
 
   it('scores the spare clue exactly as round 4 does', () => {

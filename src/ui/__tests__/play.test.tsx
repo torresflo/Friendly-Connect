@@ -12,7 +12,12 @@ import { missingVowelsDisplay } from '@/engine/vowels'
 import { formatClock } from '@/engine/machine/match'
 import { setLang } from '@/i18n'
 import { roundIntro } from '@/i18n/names'
-import { CLUE_SET_SECONDS, MISSING_VOWELS_SECONDS, WALL_SECONDS } from '@/engine/scoring'
+import {
+  CLUE_SET_SECONDS,
+  MISSING_VOWELS_CLUE_WARN_SECONDS,
+  MISSING_VOWELS_SECONDS,
+  WALL_SECONDS,
+} from '@/engine/scoring'
 import type { GameFile } from '@/engine/schema'
 
 /**
@@ -740,6 +745,45 @@ describe('missing vowels', () => {
     fireEvent.keyDown(window, { key: 'c' }) // Team B answers on the spot
     expect(host.getByLabelText('Team A score').textContent).toBe('-1')
     expect(host.getByLabelText('Team B score').textContent).toBe('1')
+  })
+
+  it('times the live clue on the host screen only', () => {
+    openVowels()
+    // No clue is up on the category card, so there is nothing to time.
+    expect(host.queryByLabelText(/time on this clue/i)).toBeNull()
+
+    fireEvent.keyDown(window, { key: ' ' }) // start the category
+    expect(host.getByLabelText(/time on this clue/i).textContent).toBe(formatClock(0))
+    expect(player.queryByLabelText(/time on this clue/i)).toBeNull()
+  })
+
+  it('turns the clue timer red once a clue has stalled', () => {
+    vi.useFakeTimers()
+    try {
+      openVowels()
+      fireEvent.keyDown(window, { key: ' ' }) // start the category
+      const timer = () => host.getByLabelText(/time on this clue/i)
+
+      act(() => {
+        vi.advanceTimersByTime((MISSING_VOWELS_CLUE_WARN_SECONDS - 1) * 1000)
+      })
+      expect(timer().hasAttribute('data-stale')).toBe(false)
+
+      // Ticks ride animation frames, so give the last second a frame to land.
+      // The exact count is the engine's business and tested there.
+      act(() => {
+        vi.advanceTimersByTime(1100)
+      })
+      expect(timer().textContent).toBe(formatClock(MISSING_VOWELS_CLUE_WARN_SECONDS))
+      expect(timer().hasAttribute('data-stale')).toBe(true)
+
+      // The next clue starts clean.
+      fireEvent.keyDown(window, { key: ' ' }) // nobody has it: answer up
+      fireEvent.keyDown(window, { key: ' ' }) // next clue
+      expect(timer().hasAttribute('data-stale')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows the answer before moving on from a skipped clue', () => {
