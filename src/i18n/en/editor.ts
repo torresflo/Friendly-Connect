@@ -95,6 +95,10 @@ export const editor = {
   'library.import': 'Import',
   'library.new': 'New game',
   'library.dismiss': 'Dismiss',
+  'library.version': 'Version {version}',
+  'library.update.ready':
+    'Version {version} is ready. It will be installed the next time you close the app.',
+  'library.update.install': 'Restart now',
   'library.loading': 'Loading…',
   'library.empty.title': 'No games yet',
   'library.empty.body': 'Create one from scratch, or import a .oc.json file someone sent you.',

@@ -8,6 +8,9 @@ import {
 import { locale, t } from '@/i18n'
 import { LanguageSelect } from '../components/LanguageSelect'
 import { deleteGame, listGames, saveGame, type LibraryEntry } from '@/storage/library'
+import { desktop } from '@/desktop'
+import { APP_VERSION } from '@/version'
+import { useUpdateReady } from '../hooks/useUpdateReady'
 import styles from './Menu.module.css'
 
 /** The library: everything authored so far, with a way in to play or edit. */
@@ -20,6 +23,8 @@ export function Menu({
 }) {
   const [entries, setEntries] = useState<LibraryEntry[] | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // Offered here and nowhere else, so an update never interrupts a match.
+  const update = useUpdateReady()
 
   const refresh = useCallback(async () => {
     setEntries(await listGames())
@@ -63,6 +68,9 @@ export function Menu({
         <div>
           <p className="eyebrow">{t('library.eyebrow')}</p>
           <h1 className={styles.title}>Friendly Connect</h1>
+          <p className={`faint ${styles.version}`}>
+            {t('library.version', { version: APP_VERSION })}
+          </p>
         </div>
         <div className="row">
           <LanguageSelect />
@@ -74,6 +82,19 @@ export function Menu({
           </button>
         </div>
       </header>
+
+      {update && (
+        <div className={styles.update} role="status">
+          <p className={styles.updateText}>{t('library.update.ready', { version: update })}</p>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => void desktop()?.installUpdate()}
+          >
+            {t('library.update.install')}
+          </button>
+        </div>
+      )}
 
       {notice && (
         <div className={styles.notice} role="status">

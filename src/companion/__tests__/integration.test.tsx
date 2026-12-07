@@ -375,3 +375,67 @@ describe('playing with no phones at all', () => {
     expect(host.getByLabelText('Team A score').textContent).toBe('5')
   })
 })
+
+describe('in the desktop app', () => {
+  const noUpdates = { onUpdateReady: () => () => {}, installUpdate: async () => {} }
+
+  afterEach(() => {
+    delete window.friendlyConnect
+  })
+
+  it('opens the server to the network only when phones are asked for, and before the socket', async () => {
+    const order: string[] = []
+    window.friendlyConnect = {
+      ...noUpdates,
+      openToLan: async () => {
+        order.push('lan')
+      },
+    }
+    const link = linkedRelay()
+    const view = render(
+      <Host
+        game={game}
+        onExit={() => {}}
+        makeChannel={channelBus().make}
+        makeTransport={() => {
+          order.push('socket')
+          return link.host
+        }}
+      />,
+    )
+    await flush()
+    // Listening on the network is what makes Windows Firewall ask.
+    expect(order).toEqual([])
+
+    fireEvent.click(within(view.container).getByRole('button', { name: /connect team devices/i }))
+    await flush()
+    expect(order).toEqual(['lan', 'socket'])
+  })
+
+  it('says why when the network cannot be opened, and builds no socket', async () => {
+    const built: string[] = []
+    window.friendlyConnect = {
+      ...noUpdates,
+      openToLan: () => Promise.reject(new Error('EADDRINUSE')),
+    }
+    const view = render(
+      <Host
+        game={game}
+        onExit={() => {}}
+        makeChannel={channelBus().make}
+        makeTransport={(url: string) => {
+          built.push(url)
+          throw new Error('no socket after a refusal')
+        }}
+      />,
+    )
+    const host = within(view.container)
+
+    fireEvent.click(host.getByRole('button', { name: /connect team devices/i }))
+    await flush()
+
+    expect(built).toEqual([])
+    expect(host.getByText(/could not open its port to the network/i)).toBeTruthy()
+    expect(host.getByRole('button', { name: /connect team devices/i })).toBeTruthy()
+  })
+})

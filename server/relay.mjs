@@ -14,8 +14,9 @@ import { WebSocketServer } from 'ws'
  * device sitting on it. `addr` narrows that to one, and is assigned here rather
  * than claimed by a phone, so no device can address another.
  *
- * It lives outside `src/` and stays untyped on purpose: it is dev tooling, not
- * part of the app bundle. `src/companion/__tests__/protocol.test.ts` asserts
+ * It lives outside `src/` and stays untyped on purpose: it runs in Node - inside
+ * Vite (`plugin.mjs`) or the desktop app (`standalone.mjs`) - and is never part
+ * of the browser bundle. `src/companion/__tests__/protocol.test.ts` asserts
  * the field names and version below, so renaming them in TypeScript fails
  * `npm test` rather than failing on a phone at quiz night.
  */

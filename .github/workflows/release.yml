@@ -1,0 +1,44 @@
+name: Release
+
+# Pushing a tag such as v1.2.0 builds the Windows installer and uploads it to a
+# *draft* GitHub Release. Installed copies cannot see a draft: try the
+# installer from it first, then press Publish, and only then are friends'
+# apps offered the update.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # create the draft release and upload to it
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      # The updater compares versions from package.json, so a tag that says
+      # otherwise would publish an update nobody is ever offered.
+      - name: Tag matches package.json
+        shell: bash
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version ($expected)"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Build the installer and upload it to a draft release
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

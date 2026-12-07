@@ -1,0 +1,50 @@
+# The Windows installer and its updates. `npm run dist` builds one locally into
+# `release/`; pushing a `v*` tag builds and uploads one as a draft GitHub
+# Release (.github/workflows/release.yml). Publishing the draft is what makes
+# installed copies offer the update.
+
+appId: io.github.torresflo.friendlyconnect
+productName: Friendly Connect
+
+directories:
+  output: release
+  # An icon placed here as `icon.png` (256x256 or larger) replaces Electron's.
+  buildResources: build
+
+# What runs: the built page, the shell, the server. Browser libraries are
+# already bundled into `dist/`; only `dependencies` (Node-side) are shipped.
+files:
+  - dist/**/*
+  - electron/**/*
+  - server/**/*
+  - package.json
+
+# Chromium's own interface strings (menus, dialogs) in the app's two languages
+# only, instead of all of them.
+electronLanguages: [en-US, fr]
+
+win:
+  target: nsis
+
+nsis:
+  # A small wizard: choose the folder, then the desktop shortcut on the last page.
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  # Per user: no administrator rights, so updates install silently.
+  perMachine: false
+  allowElevation: false
+  # Offered as a checkbox by build/installer.nsh rather than always made.
+  createDesktopShortcut: false
+  createStartMenuShortcut: true
+  include: build/installer.nsh
+  # The wizard follows the Windows language.
+  installerLanguages: [en_US, fr_FR]
+  multiLanguageInstaller: true
+  displayLanguageSelector: false
+  artifactName: Friendly-Connect-Setup-${version}.${ext}
+
+publish:
+  provider: github
+  owner: torresflo
+  repo: Friendly-Connect
+  releaseType: draft

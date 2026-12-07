@@ -96,6 +96,10 @@ export const editor = {
   'library.import': 'Importer',
   'library.new': 'Nouveau jeu',
   'library.dismiss': 'Fermer',
+  'library.version': 'Version {version}',
+  'library.update.ready':
+    'La version {version} est prête. Elle sera installée à la prochaine fermeture de l’application.',
+  'library.update.install': 'Redémarrer maintenant',
   'library.loading': 'Chargement…',
   'library.empty.title': 'Aucun jeu pour l’instant',
   'library.empty.body':

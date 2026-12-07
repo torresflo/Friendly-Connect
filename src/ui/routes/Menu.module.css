@@ -23,6 +23,26 @@
   line-height: 1;
 }
 
+.version {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.update {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--c-ok-border);
+  border-radius: var(--radius);
+  background: var(--c-ok-bg);
+}
+
+.updateText {
+  flex: 1;
+  margin: 0;
+}
+
 .notice {
   display: flex;
   align-items: flex-start;

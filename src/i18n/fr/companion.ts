@@ -22,7 +22,9 @@ export const companion = {
   'companion.scan': 'Scannez pour buzzer depuis votre téléphone',
   'companion.note.noRelay':
     'Aucun relais n’a répondu à cette adresse. L’application tourne-t-elle avec npm run dev ?',
-  'companion.note.full': 'Le relais n’a plus de salles. Redémarrez le serveur de développement.',
+  'companion.note.full': 'Le relais n’a plus de salles. Redémarrez l’application.',
+  'companion.note.lanFailed':
+    'Les téléphones ne peuvent pas joindre cet ordinateur : l’application n’a pas pu ouvrir son port au réseau. Redémarrez l’application et réessayez.',
 
   'device.buzz': 'BUZZ',
   'device.buzzLabel': 'Buzzer',

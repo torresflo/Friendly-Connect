@@ -20,7 +20,9 @@ export const companion = {
   'companion.joinLink': 'Join link for {team}',
   'companion.scan': 'Scan to buzz from your phone',
   'companion.note.noRelay': 'No relay answered on this address. Is the app running via npm run dev?',
-  'companion.note.full': 'The relay is out of rooms. Restart the dev server.',
+  'companion.note.full': 'The relay is out of rooms. Restart the app.',
+  'companion.note.lanFailed':
+    'Phones cannot reach this computer: the app could not open its port to the network. Restart the app and try again.',
 
   'device.buzz': 'BUZZ',
   'device.buzzLabel': 'Buzz',

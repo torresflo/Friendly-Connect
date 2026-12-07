@@ -14,6 +14,7 @@ import {
 } from './protocol'
 import { backoffDelay, webSocketTransport, type Transport } from './transport'
 import { t } from '@/i18n'
+import { desktop } from '@/desktop'
 import { deviceView } from './view'
 import { resolveIntent } from './intents'
 
@@ -278,8 +279,21 @@ export function useCompanions(
     /*
      * Deferred by a tick so StrictMode's throwaway first mount - which mounts,
      * unmounts and mounts again synchronously - never opens a socket at all.
+     *
+     * In the desktop app the server listens only on this machine until now:
+     * opening it to the network is what makes Windows Firewall ask, so it
+     * happens when phones are wanted and not before. In a browser there is
+     * nothing to open and the socket goes up on the same tick as ever.
      */
-    const boot = setTimeout(open, 0)
+    const boot = setTimeout(() => {
+      const bridge = desktop()
+      if (!bridge) return open()
+      bridge.openToLan().then(open, () => {
+        if (cancelled) return
+        setNote(t('companion.note.lanFailed'))
+        setWanted(false)
+      })
+    }, 0)
 
     return () => {
       cancelled = true
