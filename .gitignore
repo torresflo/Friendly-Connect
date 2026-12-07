@@ -6,10 +6,10 @@ dist/
 .vite/
 
 # Assets
-public/**/*.mp3
-public/**/*.png
 public/games
 
 # MD files
 *.md
 !README.md
+# Installers built by electron-builder
+release/
