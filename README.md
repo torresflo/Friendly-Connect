@@ -41,6 +41,9 @@ One host runs the board and animates. Two teams buzz on their phone and answer o
 There is no server and no network: everything runs in the browser.
 The app is available in English and French.
 
+> [!NOTE]
+> This app has been mostly vibe coded for the purpose of playing games of **Only Connect** with friends.
+
 ![Player screen during a question](docs/screenshots/3.png)
 
 ### Game Rules
