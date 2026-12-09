@@ -37,8 +37,11 @@
 ## Introduction
 
 **Friendly Connect** is an app that allows to create and play games of **Only Connect**, the famous TV quiz show of the BBC.
-One host runs the board and animates. Two teams buzz on their phone and answer out loud .
+One host runs the board and animates. Two teams buzz on their phone and answer out loud.
 There is no server and no network: everything runs in the browser.
+The app is available in English and French.
+
+![Player screen during a question](docs/screenshots/3.png)
 
 ### Game Rules
 
@@ -48,6 +51,8 @@ There is no server and no network: everything runs in the browser.
 | **Sequences** | Three clues, name the fourth. 5 / 3 / 2 points. 45s. |
 | **Connecting Wall** | Resolve sixteen clues into four groups, then name each connection. Wrong attempts are free until two groups are down, then you have three lives. A point per group, a point per connection, and two more for a perfect wall: 10 max. 3:00. |
 | **Missing Vowels** | Vowels removed, letters regrouped. Buzz in: +1 correct, −1 wrong, and the clue passes straight to the other team, who answer with no buzz of their own. 3:00 for the round, on one clock that never stops. |
+
+Like in the TV show, questions in the first two rounds can be pictures or music instead of text.
 
 Clock lengths are adjustable on the setup screen if needed.
 
@@ -82,7 +87,11 @@ Done! The library opens with a sample game ready to play.
 
 ### Hosting a match
 
-**The projector.** Press *Open the player screen*. With a second display connected, it opens there in full screen.
+**The projector.** Press *Open the player screen*. With a second display connected, it opens there in full screen. The teams see the board on the projector, while the host console shows the answers and notes.
+
+| Player screen | Host console |
+| --- | --- |
+| ![Player screen: a team picks a hieroglyph](docs/screenshots/1.png) | ![Host console: the answer behind each hieroglyph](docs/screenshots/2.png) |
 
 **Keyboard.** Everything on the board can be driven from the keyboard:
 
@@ -100,6 +109,10 @@ Done! The library opens with a sample game ready to play.
 ### Writing a game
 
 **Open the editor.** **New game** in the library opens the editor. The left rail shows each round with a count of what is still missing; **Play** unlocks when everything is green. Work is saved as you type.
+
+![The game editor](docs/screenshots/4.png)
+
+**Pictures and music.** In Connections and Sequences, each question can be *Text*, *Pictures* or *Music*. Media clues are embedded in the game file and can carry a caption (what the picture is, or the track), shown only with the answer.
 
 **Share it.** A game is a single `.oc.json` file: **Export** to share it, **Import** to load one. The format is defined in [`src/engine/schema.ts`](src/engine/schema.ts).
 
