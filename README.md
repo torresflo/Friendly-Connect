@@ -1,68 +1,90 @@
-# Friendly Connect
+![GitHub release](https://img.shields.io/github/v/release/torresflo/Friendly-Connect.svg)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
+![GitHub contributors](https://img.shields.io/github/contributors/torresflo/Friendly-Connect.svg)
+![GitHub issues](https://img.shields.io/github/issues/torresflo/Friendly-Connect.svg)
 
-A local app for hosting a game of *Only Connect* — all four rounds, plus an
-editor for writing your own.
+<p align="center">
+  <h1 align="center">Friendly Connect</h1>
 
-A sample game is bundled, so you can play a full match straight away.
+  <p align="center">
+    A local app for hosting a game of <i>Only Connect</i>: all four rounds, plus an editor for writing your own
+    <br/>
+    Runs entirely on your computer, with optional buzzers on the teams' phones
+    <br/>
+    <a href="https://github.com/torresflo/Friendly-Connect/releases/latest">Download the latest release</a>
+    ·
+    <a href="https://github.com/torresflo/Friendly-Connect/issues">Report a bug or request a feature</a>
+  </p>
+</p>
 
-## Installing on Windows
+## Table of Contents
 
-1. Download `Friendly-Connect-Setup-<version>.exe` from the
-   [latest release](https://github.com/torresflo/Friendly-Connect/releases/latest)
-   and run it.
-2. Windows may say **"Windows protected your PC"**: the app is not signed by a
-   paid certificate. Click **More info**, then **Run anyway**. This happens
-   once.
-3. Choose where to install it. On the last page, tick **Create a desktop
-   shortcut** if you want one. No administrator rights are needed.
+* [Introduction](#introduction)
+  * [Game rules](#game-rules)
+* [Getting Started](#getting-started)
+  * [Installing on Windows](#installing-on-windows)
+  * [Running from source](#running-from-source)
+* [Usage](#usage)
+  * [Hosting a match](#hosting-a-match)
+  * [Writing a game](#writing-a-game)
+  * [Artwork and sound](#artwork-and-sound)
+  * [Playing with phones](#playing-with-phones)
+* [Development](#development)
+  * [The desktop app](#the-desktop-app)
+  * [Releasing](#releasing)
+* [Contributing](#contributing)
 
-Then open **Friendly Connect** from the Start menu or the desktop. Everything
-runs on your computer; closing the window closes the app.
+## Introduction
 
-- **Updates** download by themselves. When one is ready the library says so:
-  restart then, or it installs the next time you close the app. A match is
-  never interrupted.
-- **The projector:** press *Open the player screen*. With a second display
-  connected, it opens there in full screen.
-- **Phones:** the first time you press *Connect team devices*, Windows Firewall
-  asks whether Friendly Connect may use the network. Allow it on **private
-  networks**, or phones will not be able to connect. Each phone then shows a
-  "connection not private" warning once; tap through it (see
-  [Playing with phones](#playing-with-phones)).
-- **Your games** are kept by the app between updates. Use **Export** to keep a
-  copy of a game, or to send it to someone.
+**Friendly Connect** is an app that allows to create and play games of **Only Connect**, the famous TV quiz show of the BBC.
+One host runs the board and animates. Two teams buzz on their phone and answer out loud .
+There is no server and no network: everything runs in the browser.
 
-To run it from source instead:
+### Game Rules
+
+| Round | Rules |
+| --- | --- |
+| **Connections** | Pick a hieroglyph, up to four clues, name the link. 5 / 3 / 2 / 1 points by how many clues you needed; a miss hands the opposition a bonus point. 45s. |
+| **Sequences** | Three clues, name the fourth. 5 / 3 / 2 points. 45s. |
+| **Connecting Wall** | Resolve sixteen clues into four groups, then name each connection. Wrong attempts are free until two groups are down, then you have three lives. A point per group, a point per connection, and two more for a perfect wall: 10 max. 3:00. |
+| **Missing Vowels** | Vowels removed, letters regrouped. Buzz in: +1 correct, −1 wrong, and the clue passes straight to the other team, who answer with no buzz of their own. 3:00 for the round, on one clock that never stops. |
+
+Clock lengths are adjustable on the setup screen if needed.
+
+If the scores are level after Missing Vowels the match does not end: one spare Missing Vowels clue, with a category of its own, goes up with no clock on it, and the first buzz decides the match.
+
+## Getting Started
+
+### Installing on Windows
+
+1. Download `Friendly-Connect-Setup-<version>.exe` from the [latest release](https://github.com/torresflo/Friendly-Connect/releases/latest) and run it.
+2. Choose where to install it. On the last page, tick **Create a desktop shortcut** if you want one. No administrator rights are needed.
+3. Open **Friendly Connect** from the Start menu or the desktop. Everything runs on your computer; closing the window closes the app.
+
+> [!TIP]
+> Windows may say **"Windows protected your PC"**: the app is not signed by a paid certificate. Click **More info**, then **Run anyway**. This happens once.
+
+- **Updates** download by themselves. When one is ready the library says so: restart then, or it installs the next time you close the app. A match is never interrupted.
+- **Your games** are kept by the app between updates. Use **Export** to keep a copy of a game, or to send it to someone.
+
+### Running from source
+
+You need [Node.js](https://nodejs.org/) and npm. Clone the repo (`git clone https://github.com/torresflo/Friendly-Connect.git`), then:
 
 ```bash
 npm install
 npm run dev      # opens http://localhost:5173
 ```
 
-## How it works
+Done! The library opens with a sample game ready to play.
 
-One screen, driven by the host. You run the board with the mouse or keyboard;
-the teams answer out loud and you press **Correct** or **Wrong**. There is no
-server and no network — everything runs in the browser.
+## Usage
 
-### The four rounds
+### Hosting a match
 
-| Round | Rules |
-| --- | --- |
-| **Connections** | Pick a hieroglyph, up to four clues, name the link. 5 / 3 / 2 / 1 points by how many clues you needed; a miss hands the opposition a bonus point. 45s. |
-| **Sequences** | Three clues, name the fourth. 5 / 3 / 2 points. 45s. |
-| **Connecting Wall** | Resolve sixteen clues into four groups, then name each connection. Wrong attempts are free until two groups are down, then you have three lives. A point per group, a point per connection, and two more for a perfect wall — 10 max. 3:00. |
-| **Missing Vowels** | Vowels removed, letters regrouped. Buzz in: +1 correct, −1 wrong — and the clue passes straight to the other team, who answer with no buzz of their own. 3:00 for the round, on one clock that never stops. |
+**The projector.** Press *Open the player screen*. With a second display connected, it opens there in full screen.
 
-Clock lengths are adjustable on the setup screen.
-
-If the scores are level after Missing Vowels the match does not end: one spare
-Missing Vowels clue, with a category of its own, goes up with no clock on it —
-and the first buzz decides the match. Scored exactly as round 4 is: +1 and the
-team that buzzed wins, −1 and the other team is a point clear and wins without
-answering. There is no pass and no second buzz.
-
-### Keyboard
+**Keyboard.** Everything on the board can be driven from the keyboard:
 
 | Key | Does |
 | --- | --- |
@@ -75,70 +97,54 @@ answering. There is no pass and no second buzz.
 | `M` | Mute |
 | `Esc` | Back to the library |
 
-## Writing a game
+### Writing a game
 
-**New game** in the library opens the editor. The left rail shows each round
-with a count of what is still missing; **Play** unlocks when everything is
-green. Work is saved as you type.
+**Open the editor.** **New game** in the library opens the editor. The left rail shows each round with a count of what is still missing; **Play** unlocks when everything is green. Work is saved as you type.
 
-A game is a single `.oc.json` file — **Export** to share it, **Import** to load
-one. The format is defined in [`src/engine/schema.ts`](src/engine/schema.ts).
+**Share it.** A game is a single `.oc.json` file: **Export** to share it, **Import** to load one. The format is defined in [`src/engine/schema.ts`](src/engine/schema.ts).
 
-Missing Vowels clues are *derived* from the answers: type `SNAKES AND LADDERS`
-and the board shows `SNK SNDL DDRS`. The editor previews it live, and you can
-override the spacing per clue if the automatic one gives too much away. Four
-categories of four are the minimum; add as many more as you like and the round
-plays through them until the clock runs out. The tiebreak clue is written in the
-same section — one clue with a category of its own, and the editor will not call
-a game playable without it.
+**Missing Vowels (and tiebreak).** Clues are *derived* from the answers: type `SNAKES AND LADDERS` and the board shows `SNK SNDL DDRS`. The editor previews it live, and you can override the spacing per clue if the automatic one gives too much away. Four categories of four are the minimum; add as many more as you like and the round plays through them until the clock runs out.
 
-## Artwork and sound
+### Artwork and sound
 
-Drop your own files into `public/assets/` — see the READMEs in
-[`glyphs/`](public/assets/glyphs/) and [`audio/`](public/assets/audio/) for the
-exact filenames. Both are optional: without them the app runs silently and
-shows hieroglyph names instead of images.
+Drop your own files into `public/assets/`; see the READMEs in [`glyphs/`](public/assets/glyphs/) and [`audio/`](public/assets/audio/) for the exact filenames.
 
-## Playing with phones
+> [!NOTE]
+> Both are optional: without them the app runs silently and shows hieroglyph names instead of images.
 
-Optional. Each team can buzz in from their own phone, and play the Connecting
-Wall on it directly. Nothing about hosting changes if you skip this — with no
-phones connected the app makes no network calls at all.
+### Playing with phones
+
+Optional (but highly recommended). Each team can buzz in from their own phone, and play the Connecting Wall on it directly. Nothing about hosting changes if you skip this: with no phones connected the app makes no network calls at all.
+
+**Start the server.** Done automatically in the desktop app.
+
+From source, run:
 
 ```bash
 npm run dev:phones     # serves on your LAN over https
 ```
 
-On the setup screen, press **Connect team devices**. Each team gets its own QR
-code; scanning it claims that team, and re-scanning from a different phone
-moves the team over. The room code is shown underneath for anyone whose camera
-will not cooperate.
+**Connect the teams.** On the setup screen, press **Connect team devices**. Each team gets its own QR code; scanning it adds a phone to that team. The room code is shown underneath for anyone whose camera will not cooperate.
 
-During a match a phone shows a buzzer, except on the wall, where the team whose
-wall it is gets the tiles and the other team gets a spectator screen. The host
-screen keeps working exactly as before — the phones are an extra way in, never
-the only one, and the host still marks every answer.
+**Play.** During a match a phone shows a buzzer, except on the wall, where the team whose wall it is gets the tiles and the other team gets a spectator screen. The host screen keeps working exactly as before: the phones are an extra way in, never the only one, and the host still marks every answer.
 
-**The first run installs a certificate.** `dev:phones` uses https because the
-browser API that stops a phone dimming mid-question only works on a secure
-page. Setting that up creates a local certificate authority, which on Windows
-raises a UAC prompt the first time — accept it once and it is done. Phones may
-still show a "not private" warning on first connect; tap through it.
+> [!IMPORTANT]
+> **In the desktop app**, the first time you press *Connect team devices*, Windows Firewall asks whether Friendly Connect may use the network. Allow it on **private networks**, or phones will not be able to connect.
+>
+> **From source**, the first run of `dev:phones` installs a certificate. It uses https because the browser API that stops a phone dimming mid-question only works on a secure page. Setting that up creates a local certificate authority, which on Windows raises a UAC prompt the first time: accept it once and it is done.
+>
+> Either way, each phone may show a "connection not private" warning on first connect; tap through it.
 
 Two things worth knowing:
-
-- Both the host and the phones must be on the **same network**. If the QR
-  points somewhere unreachable — a VPN or a virtual adapter — use the
-  *Different network?* picker under the codes.
-- Wake Lock needs iOS 16.4+ and is refused in Low Power Mode. The buzzer still
-  works; the screen just dims as usual.
+- Both the host and the phones must be on the **same network**. If the QR points somewhere unreachable (a VPN or a virtual adapter), use the *Different network?* picker under the codes.
+- Wake Lock needs iOS 16.4+ and is refused in Low Power Mode. The buzzer still works; the screen just dims as usual.
 
 ## Development
 
 ```bash
-npm test         # the rules engine, the companion protocol, plus UI smoke tests
+npm test             # the rules engine, the companion protocol, plus UI smoke tests
 npm run typecheck
-npm run build    # static output in dist/
+npm run build        # static output in dist/
 npm run preview
 npm run dev:phones   # LAN + https, for team devices
 ```
@@ -147,29 +153,32 @@ npm run dev:phones   # LAN + https, for team devices
 
 ### The desktop app
 
-The Windows app is [Electron](https://www.electronjs.org/) around the same
-build: [`electron/main.mjs`](electron/main.mjs) starts
-[`server/standalone.mjs`](server/standalone.mjs) — `dist/` and the companion
-relay on `https://127.0.0.1:47823`, with a self-signed certificate made on
-first run — and opens the host console on it.
+The Windows app is [Electron](https://www.electronjs.org/) around the same build: [`electron/main.mjs`](electron/main.mjs) starts [`server/standalone.mjs`](server/standalone.mjs) (`dist/` and the companion relay on `https://127.0.0.1:47823`, with a self-signed certificate made on first run) and opens the host console on it.
 
 ```bash
 npm run app      # build, then run the desktop app (its own library, "Friendly Connect (dev)")
 npm run dist     # build the installer into release/
 ```
 
-The port is fixed on purpose: the library is IndexedDB, which belongs to one
-exact origin. The server listens only on this machine until *Connect team
-devices* is pressed, so Windows Firewall only asks people who use phones.
+> [!NOTE]
+> The port is fixed on purpose: the library is IndexedDB, which belongs to one exact origin. The server listens only on this machine until *Connect team devices* is pressed, so Windows Firewall only asks people who use phones.
 
 ### Releasing
 
 1. Bump `version` in `package.json` and commit.
 2. Tag and push: `git tag v1.2.0 && git push origin v1.2.0`.
-3. [The release workflow](.github/workflows/release.yml) runs the tests,
-   builds the installer and uploads it to a **draft** release.
-4. Download the installer from the draft and try it. Then write the notes and
-   press **Publish**: installed copies are offered the update from then on,
-   never before.
+3. [A release workflow](.github/workflows/release.yml) runs the tests, builds the installer and uploads it to a **draft** release.
+4. Download the installer from the draft and try it. Then write the notes and press **Publish**: installed copies are offered the update from then on, never before.
 
-The repository must be public for installed copies to see releases.
+> [!IMPORTANT]
+> The repository must be public for installed copies to see releases.
+
+## Contributing
+
+Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
+
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
