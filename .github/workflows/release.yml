@@ -4,19 +4,41 @@ name: Release
 # *draft* GitHub Release. Installed copies cannot see a draft: try the
 # installer from it first, then press Publish, and only then are friends'
 # apps offered the update.
+#
+# It can also be run by hand (Actions > Release > Run workflow) for a tag that
+# already exists - to retry a failed run, say. Leave "Use workflow from" on
+# main: the run uses this file from there and builds the tag you type.
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and upload, e.g. v1.2.0
+        required: true
+        type: string
 
 permissions:
   contents: write # create the draft release and upload to it
+
+# One run per tag at a time, so a manual run and a push cannot both upload.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+
+env:
+  # The pushed tag, or the one typed in for a manual run. Read from the
+  # environment in scripts rather than written into them.
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # A tag, never a branch that happens to share its name.
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
 
       - uses: actions/setup-node@v5
         with:
@@ -29,16 +51,41 @@ jobs:
         shell: bash
         run: |
           expected="v$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version ($expected)"
+          if [ "$TAG" != "$expected" ]; then
+            echo "::error::Tag $TAG does not match package.json version ($expected)"
             exit 1
           fi
+
+      # A published release is what friends' apps download. Rebuilding into it
+      # would change files under them, so it is refused: release a new version.
+      - name: Release is not already published
+        shell: bash
+        run: |
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null || echo none)
+          if [ "$draft" = "false" ]; then
+            echo "::error::$TAG is already published. Bump the version and tag again."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - run: npm ci
       - run: npm test
       - run: npm run build
 
-      - name: Build the installer and upload it to a draft release
+      # electron-builder uploads the installer and its .blockmap through
+      # separate publishers; if no release exists yet, each creates its own
+      # draft and the files end up split across two. With the draft already
+      # there, both find it. Skipped when the tag already has its draft.
+      - name: Create the draft release
+        shell: bash
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes ""
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the installer and upload it to the draft release
         run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -186,6 +186,8 @@ npm run dist     # build the installer into release/
 3. [A release workflow](.github/workflows/release.yml) runs the tests, builds the installer and uploads it to a **draft** release.
 4. Download the installer from the draft and try it. Then write the notes and press **Publish**: installed copies are offered the update from then on, never before.
 
+To rebuild an existing tag (a failed run, say), open **Actions → Release → Run workflow**, leave *Use workflow from* on `main` and type the tag (`v1.2.0`). It uploads into that tag's draft, and refuses a tag whose release is already published.
+
 > [!IMPORTANT]
 > The repository must be public for installed copies to see releases.
 
