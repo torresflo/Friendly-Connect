@@ -1,3 +1,4 @@
+![GitHub license](https://img.shields.io/github/license/torresflo/Friendly-Connect.svg)
 ![GitHub release](https://img.shields.io/github/v/release/torresflo/Friendly-Connect.svg)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 ![GitHub contributors](https://img.shields.io/github/contributors/torresflo/Friendly-Connect.svg)
