@@ -1,6 +1,7 @@
 import { del, get, keys, set } from 'idb-keyval'
 import { gameFileSchema, validateGame, type GameFile } from '@/engine/schema'
 import { migrateGameFile, parseGameFile } from './file'
+import { forgetGame } from './seasons'
 
 /**
  * The game library, persisted in IndexedDB. One key per game so saving a game
@@ -75,6 +76,7 @@ export async function saveGame(game: GameFile): Promise<GameFile> {
 
 export async function deleteGame(id: string): Promise<void> {
   await del(keyFor(id))
+  await forgetGame(id)
 }
 
 /**

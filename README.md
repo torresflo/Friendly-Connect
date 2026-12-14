@@ -120,6 +120,8 @@ Done! The library opens with a sample game ready to play.
 
 **Share it.** A game is a single `.oc.json` file: **Export** to share it, **Import** to load one. The format is defined in [`src/engine/schema.ts`](src/engine/schema.ts).
 
+**Organise them.** **New season** groups games into a season with numbered episodes: file a game with its *Season* menu, drag episodes into order, fold a season away. Search, filter (ready or draft, question language) and sort the library from the bar above the list. **Export season** saves a whole season as one `.ocs.json` file, which **Import** also takes. Games made before seasons existed simply start under *Unsorted*.
+
 **Missing Vowels (and tiebreak).** Clues are *derived* from the answers: type `SNAKES AND LADDERS` and the board shows `SNK SNDL DDRS`. The editor previews it live, and you can override the spacing per clue if the automatic one gives too much away. Four categories of four are the minimum; add as many more as you like and the round plays through them until the clock runs out.
 
 ### Artwork and sound

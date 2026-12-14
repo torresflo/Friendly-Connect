@@ -1,0 +1,195 @@
+/* The library list: toolbar, season sections and game cards. */
+
+/* ------------------------------------------------------------- toolbar */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  flex-wrap: wrap;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.control > :global(.input) {
+  width: auto;
+}
+
+.search {
+  flex: 1;
+  min-width: 14rem;
+}
+
+.search > :global(.input) {
+  flex: 1;
+  width: 100%;
+}
+
+.matches {
+  font-size: 0.85rem;
+}
+
+.noMatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------- seasons */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--c-rule);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.toggle:disabled {
+  cursor: default;
+}
+
+.chevron {
+  display: inline-block;
+  color: var(--c-label);
+  font-size: 1.2rem;
+  transition: transform var(--t-fast);
+}
+
+.toggle[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}
+
+.sectionTitle {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.rename {
+  max-width: 24rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.sectionMeta {
+  font-size: 0.85rem;
+}
+
+.sectionActions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.episodes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.filed {
+  padding-left: 1rem;
+  border-left: 3px solid var(--c-rule);
+}
+
+.emptySeason {
+  font-size: 0.9rem;
+}
+
+/* --------------------------------------------------------------- cards */
+
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.1rem 1.35rem;
+  flex-wrap: wrap;
+  transition: border-color var(--t-fast);
+}
+
+.card:hover {
+  border-color: var(--c-surface-3);
+}
+
+.cardMain {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 14rem;
+  flex: 1;
+}
+
+.cardTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.episodeNumber {
+  margin-right: 0.5rem;
+  color: var(--c-label);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.cardMeta {
+  font-size: 0.85rem;
+}
+
+.ready {
+  color: var(--c-ready);
+}
+
+.draft {
+  color: var(--c-draft);
+}
+
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.fileIn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.fileIn > :global(.input) {
+  width: auto;
+  max-width: 12rem;
+  padding: 0.35em 0.5em;
+}

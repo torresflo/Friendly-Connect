@@ -11,10 +11,13 @@ import {
   type MissingVowelsGroup,
   type Tiebreak,
 } from '@/engine/schema'
+import { z } from 'zod'
+import { seasonSchema, type Season } from './seasons'
 
 /**
- * Import and export of .oc.json files. The schema in engine/schema.ts is the
- * gatekeeper: nothing enters the app without passing it.
+ * Import and export of .oc.json files, and of seasons (.ocs.json), which are
+ * games bundled in order. The schema in engine/schema.ts is the gatekeeper:
+ * nothing enters the app without passing it, one game at a time.
  */
 
 export const FILE_EXTENSION = '.oc.json'
@@ -25,13 +28,20 @@ export type ImportResult =
 
 /** Parses and validates a .oc.json payload. Never throws. */
 export function parseGameFile(text: string): ImportResult {
-  let raw: unknown
-  try {
-    raw = JSON.parse(text)
-  } catch (error) {
-    return { ok: false, error: t('import.notJson', { message: (error as Error).message }) }
-  }
+  const raw = parseJson(text)
+  return 'error' in raw ? { ok: false, error: raw.error } : parseGameValue(raw.value)
+}
 
+function parseJson(text: string): { value: unknown } | { error: string } {
+  try {
+    return { value: JSON.parse(text) }
+  } catch (error) {
+    return { error: t('import.notJson', { message: (error as Error).message }) }
+  }
+}
+
+/** A game already out of its JSON: one file's whole content, or one episode of a season. */
+function parseGameValue(raw: unknown): ImportResult {
   if (typeof raw === 'object' && raw !== null && 'schemaVersion' in raw) {
     const version = (raw as { schemaVersion: unknown }).schemaVersion
     if (typeof version === 'number' && version > SCHEMA_VERSION) {
@@ -57,6 +67,94 @@ export function parseGameFile(text: string): ImportResult {
   }
 
   return { ok: true, game: result.data }
+}
+
+/* --------------------------------------------------------------- seasons */
+
+/**
+ * A season travels as one file holding its games in episode order. Games keep
+ * their ids, so importing a season over itself replaces it, exactly as
+ * importing a game over itself does; `gameIds` is not written because the
+ * order of `games` already says it.
+ */
+export const SEASON_FILE_EXTENSION = '.ocs.json'
+const SEASON_FORMAT = 'friendly-connect-season'
+const SEASON_FORMAT_VERSION = 1
+
+const seasonFileSchema = z.object({
+  format: z.literal(SEASON_FORMAT),
+  formatVersion: z.number(),
+  season: seasonSchema.omit({ gameIds: true }),
+  games: z.array(z.unknown()),
+})
+
+export type LibraryImport =
+  | { ok: true; kind: 'game'; game: GameFile }
+  | { ok: true; kind: 'season'; season: Season; games: GameFile[] }
+  | { ok: false; error: string }
+
+/**
+ * Either kind of file the library takes. A season is all or nothing: one
+ * episode that fails turns the whole file away, naming that episode.
+ */
+export function parseLibraryFile(text: string): LibraryImport {
+  const raw = parseJson(text)
+  if ('error' in raw) return { ok: false, error: raw.error }
+  const value = raw.value
+  const isSeason =
+    typeof value === 'object' &&
+    value !== null &&
+    (value as { format?: unknown }).format === SEASON_FORMAT
+
+  if (!isSeason) {
+    const result = parseGameValue(value)
+    return result.ok ? { ok: true, kind: 'game', game: result.game } : result
+  }
+
+  const file = seasonFileSchema.safeParse(value)
+  if (!file.success) return { ok: false, error: t('import.season.invalid') }
+  if (file.data.formatVersion > SEASON_FORMAT_VERSION) {
+    return { ok: false, error: t('import.season.newer') }
+  }
+
+  const games: GameFile[] = []
+  for (const [index, raw] of file.data.games.entries()) {
+    const result = parseGameValue(raw)
+    if (!result.ok) {
+      const title = (raw as { title?: unknown } | null)?.title
+      return {
+        ok: false,
+        error: t('import.season.episode', {
+          number: index + 1,
+          title: typeof title === 'string' ? title : '?',
+          error: result.error,
+        }),
+      }
+    }
+    games.push(result.game)
+  }
+
+  return {
+    ok: true,
+    kind: 'season',
+    season: { ...file.data.season, gameIds: games.map((game) => game.id) },
+    games,
+  }
+}
+
+/** A season and its games, in episode order, as the file holds them. */
+export function seasonFile(season: Season, games: GameFile[]): z.infer<typeof seasonFileSchema> {
+  return {
+    format: SEASON_FORMAT,
+    formatVersion: SEASON_FORMAT_VERSION,
+    season: { id: season.id, title: season.title, createdAt: season.createdAt },
+    games,
+  }
+}
+
+/** Downloads a season as one file. */
+export function exportSeasonFile(season: Season, games: GameFile[]): void {
+  download(seasonFile(season, games), `${slugify(season.title, 'season')}${SEASON_FILE_EXTENSION}`)
 }
 
 /* ------------------------------------------------------------- migration */
@@ -125,8 +223,8 @@ function bodyOf(clue: unknown, kind: ClueKind): unknown {
   return body
 }
 
-/** Opens the file picker and returns the chosen game, or null if cancelled. */
-export function importGameFile(): Promise<ImportResult | null> {
+/** Opens the file picker and returns the chosen game or season, or null if cancelled. */
+export function importLibraryFile(): Promise<LibraryImport | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
@@ -139,7 +237,7 @@ export function importGameFile(): Promise<ImportResult | null> {
       }
       file
         .text()
-        .then((text) => resolve(parseGameFile(text)))
+        .then((text) => resolve(parseLibraryFile(text)))
         .catch((error: Error) => resolve({ ok: false, error: error.message }))
     })
     // A cancelled picker fires no 'change' event in most browsers; the promise
@@ -149,7 +247,7 @@ export function importGameFile(): Promise<ImportResult | null> {
   })
 }
 
-function slugify(title: string): string {
+function slugify(title: string, fallback = 'game'): string {
   return (
     title
       .toLowerCase()
@@ -157,18 +255,22 @@ function slugify(title: string): string {
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
-      .slice(0, 60) || 'game'
+      .slice(0, 60) || fallback
   )
 }
 
 /** Downloads a game as a .oc.json file. */
 export function exportGameFile(game: GameFile): void {
-  const json = JSON.stringify(game, null, 2)
+  download(game, `${slugify(game.title)}${FILE_EXTENSION}`)
+}
+
+function download(content: unknown, filename: string): void {
+  const json = JSON.stringify(content, null, 2)
   const blob = new Blob([json], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `${slugify(game.title)}${FILE_EXTENSION}`
+  link.download = filename
   document.body.appendChild(link)
   link.click()
   link.remove()
