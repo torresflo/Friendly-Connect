@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { Clue } from '@/engine/schema'
 import { t } from '@/i18n'
 import { GrowingTextarea } from './GrowingTextarea'
@@ -39,6 +39,15 @@ export function ClueInput({
   /** A drag grip, when the clues of this question can be reordered. */
   handle?: ReactNode
 }) {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const noFile = clue.kind !== 'text' && clue.dataUrl === ''
+
+  // The browser's own file field remembers its file: once the clue is cleared
+  // it would still name it, and choosing the same one again would do nothing.
+  useEffect(() => {
+    if (noFile && fileInput.current) fileInput.current.value = ''
+  }, [noFile])
+
   const handleFile = async (file: File | undefined) => {
     if (!file) return
     if (file.size > MAX_EMBED_BYTES) {
@@ -92,6 +101,7 @@ export function ClueInput({
       {clue.kind !== 'text' && (
         <div className={styles.media}>
           <input
+            ref={fileInput}
             type="file"
             accept={clue.kind === 'image' ? 'image/*' : 'audio/*'}
             aria-label={label}

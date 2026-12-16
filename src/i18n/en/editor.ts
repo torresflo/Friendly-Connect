@@ -42,6 +42,19 @@ export const editor = {
   'editor.notes.placeholder': 'Accept also…',
   'editor.notes.hint': 'One thought per line. Start a line with “-” to make it a bullet.',
 
+  'editor.copy': 'Copy',
+  'editor.copied': 'Copied',
+  'editor.copy.label': 'Copy {name}',
+  'editor.copy.failed': 'The browser did not allow copying.',
+  'editor.paste': 'Paste',
+  'editor.paste.label': 'Paste into {name}',
+  'editor.paste.confirm': 'Replace what is already written in {name}?',
+  'editor.paste.failed':
+    'There was no text to paste. If the browser asks for access to the clipboard, allow it.',
+  'editor.clear': 'Clear',
+  'editor.clear.label': 'Clear {name}',
+  'editor.clear.confirm': 'Empty every field of {name}? This cannot be undone.',
+
   'editor.media.tooBig':
     'That file is {size} MB. Keep embedded media under {max} MB so the game file stays portable.',
   'editor.media.none': 'No file chosen',

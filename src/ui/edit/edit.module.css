@@ -37,6 +37,7 @@
 
 .cardHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   padding-bottom: 0.5rem;
@@ -44,6 +45,7 @@
 }
 
 .cardHead h3 {
+  flex: 1 0 auto;
   font-size: 0.85rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -76,6 +78,14 @@
   font-family: var(--font-mono);
 }
 
+/* Copy, Paste and Clear, in the head of whatever question they belong to. On a
+   narrow card they drop to a line of their own, still on the right. */
+.questionButtons {
+  display: flex;
+  margin-left: auto;
+  gap: 0.3rem;
+}
+
 /* ------------------------------------------------------------ clue input */
 
 .clue {
@@ -101,7 +111,6 @@
 /* The question's kind, up in the card head with the hieroglyph it belongs to -
    one per card, because every clue below follows it. */
 .kind {
-  margin-left: auto;
   padding: 0.15rem 0.3rem;
   border: 1px solid var(--c-border);
   border-radius: 4px;
@@ -230,16 +239,17 @@
 
 /* --------------------------------------------------------- missing vowels */
 
-/* The category label with its Remove beside it - the same row the clue inputs
-   use, so the two read alike down the card. */
-.vowelGroupHead {
+/* A group's label with its buttons beside it: a category and its Remove, a wall
+   connection and its Copy, Paste and Clear. The same row the clue inputs use, so the
+   two read alike down the card. */
+.groupHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
 }
 
-.vowelGroupHead label {
+.groupHead label {
   color: var(--c-label);
   font-size: 0.8rem;
   text-transform: uppercase;

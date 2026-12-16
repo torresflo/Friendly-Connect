@@ -119,6 +119,8 @@ Done! The library opens with a sample game ready to play.
 
 **Pictures and music.** In Connections and Sequences, each question can be *Text*, *Pictures* or *Music*. Media clues are embedded in the game file and can carry a caption (what the picture is, or the track), shown only with the answer.
 
+**Copy and paste.** In the first three rounds, every question has small **Copy** and **Paste** buttons. The text is plain, so it can be written or edited in any text editor, and pasted into any of the three rounds: four clues, one per line, then the answer, then the notes, with a blank line between each. Indent a line to continue the clue above it. On picture and music questions, the clues are the captions. **Clear** next to them empties the whole question, pictures and music included.
+
 **Share it.** A game is a single `.oc.json` file: **Export** to share it, **Import** to load one. The format is defined in [`src/engine/schema.ts`](src/engine/schema.ts).
 
 **Organise them.** **New season** groups games into a season with numbered episodes: file a game with its *Season* menu, drag episodes into order, fold a season away. Search, filter (ready or draft, question language) and sort the library from the bar above the list. **Export season** saves a whole season as one `.ocs.json` file, which **Import** also takes. Games made before seasons existed simply start under *Unsorted*.

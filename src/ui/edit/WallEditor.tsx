@@ -5,6 +5,7 @@ import { t } from '@/i18n'
 import type { UpdateFn } from '../routes/Editor'
 import { GrowingTextarea } from './GrowingTextarea'
 import { NotesField } from './NotesField'
+import { QuestionButtons } from './QuestionButtons'
 import styles from './edit.module.css'
 
 const GROUP_COLOURS = ['--c-wall-1', '--c-wall-2', '--c-wall-3', '--c-wall-4']
@@ -53,7 +54,37 @@ export function WallEditor({ game, update }: { game: GameFile; update: UpdateFn 
                   style={{ borderLeft: `3px solid var(${GROUP_COLOURS[groupIndex]})` }}
                 >
                   <div className="field">
-                    <label>{t('editor.wall.connection', { n: groupIndex + 1 })}</label>
+                    <div className={styles.groupHead}>
+                      <label>{t('editor.wall.connection', { n: groupIndex + 1 })}</label>
+                      <QuestionButtons
+                        name={t('editor.wall.connection', { n: groupIndex + 1 })}
+                        question={{
+                          clues: group.clues,
+                          answer: group.connection,
+                          notes: group.notes,
+                        }}
+                        onPaste={(question) =>
+                          update((draft) => {
+                            const target = draft.rounds.walls[wallIndex]?.groups[groupIndex]
+                            if (!target) return
+                            question.clues.forEach((clue, i) => {
+                              target.clues[i] = clue
+                            })
+                            target.connection = question.answer
+                            target.notes = question.notes
+                          })
+                        }
+                        onClear={() =>
+                          update((draft) => {
+                            const target = draft.rounds.walls[wallIndex]?.groups[groupIndex]
+                            if (!target) return
+                            target.clues = ['', '', '', '']
+                            target.connection = ''
+                            target.notes = undefined
+                          })
+                        }
+                      />
+                    </div>
                     <input
                       className="input"
                       value={group.connection}

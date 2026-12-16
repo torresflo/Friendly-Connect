@@ -42,6 +42,19 @@ export const editor = {
   'editor.notes.placeholder': 'Accepter aussi…',
   'editor.notes.hint': 'Une idée par ligne. Commencez une ligne par « - » pour en faire une puce.',
 
+  'editor.copy': 'Copier',
+  'editor.copied': 'Copié',
+  'editor.copy.label': 'Copier : {name}',
+  'editor.copy.failed': 'Le navigateur n’a pas autorisé la copie.',
+  'editor.paste': 'Coller',
+  'editor.paste.label': 'Coller dans : {name}',
+  'editor.paste.confirm': 'Remplacer ce qui est déjà écrit dans « {name} » ?',
+  'editor.paste.failed':
+    'Aucun texte à coller. Si le navigateur demande l’accès au presse-papiers, autorisez-le.',
+  'editor.clear': 'Effacer',
+  'editor.clear.label': 'Effacer : {name}',
+  'editor.clear.confirm': 'Vider tous les champs de « {name} » ? Cette action est irréversible.',
+
   'editor.media.tooBig':
     'Ce fichier fait {size} Mo. Gardez les médias intégrés sous {max} Mo pour que le fichier de jeu reste portable.',
   'editor.media.none': 'Aucun fichier choisi',

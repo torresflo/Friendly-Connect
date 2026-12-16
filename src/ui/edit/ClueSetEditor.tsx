@@ -15,9 +15,11 @@ import {
   type SequencePuzzle,
 } from '@/engine/schema'
 import { Glyph } from '../components/Glyph'
+import { clueWords, setClueWords, type QuestionText } from '@/storage/questionText'
 import type { UpdateFn } from '../routes/Editor'
 import { ClueInput } from './ClueInput'
 import { NotesField } from './NotesField'
+import { QuestionButtons } from './QuestionButtons'
 import { moveItem, useReorder } from './useReorder'
 import styles from './edit.module.css'
 
@@ -27,6 +29,10 @@ const KIND_KEYS: Record<ClueKind, MessageKey> = {
   image: 'editor.kind.image',
   audio: 'editor.kind.audio',
 }
+
+/** The four stored clues of a question, Sequences' fourth among them. */
+const bodiesOf = (puzzle: ConnectionPuzzle | SequencePuzzle): ClueBodies[] =>
+  'fourth' in puzzle ? [...puzzle.clues, puzzle.fourth] : [...puzzle.clues]
 
 /**
  * Rounds 1 and 2. Six cards, each pinned to a hieroglyph. Sequences shows
@@ -108,6 +114,33 @@ export function ClueSetEditor({
     })
   }
 
+  // The card keeps its kind: pasted onto pictures or music, the clues land in
+  // the captions and the files stay.
+  const paste = (puzzleIndex: number, question: QuestionText) => {
+    update((draft) => {
+      const target = draft.rounds[round][puzzleIndex]
+      if (!target) return
+      bodiesOf(target).forEach((body, i) => setClueWords(body, question.clues[i] ?? ''))
+      target.answer = question.answer
+      target.notes = question.notes
+    })
+  }
+
+  // Everything that was written, files included. The card keeps its
+  // hieroglyph and its kind.
+  const clear = (puzzleIndex: number) => {
+    update((draft) => {
+      const target = draft.rounds[round][puzzleIndex]
+      if (!target) return
+      for (const body of bodiesOf(target)) {
+        setClueWords(body, '')
+        if ('dataUrl' in body) body.dataUrl = ''
+      }
+      target.answer = ''
+      target.notes = undefined
+    })
+  }
+
   return (
     <div className={styles.section}>
       <header className={styles.sectionHead}>
@@ -137,6 +170,17 @@ export function ClueSetEditor({
                   </option>
                 ))}
               </select>
+              <QuestionButtons
+                name={glyphName(puzzle.glyph)}
+                question={{
+                  clues: bodiesOf(puzzle).map(clueWords),
+                  answer: puzzle.answer,
+                  notes: puzzle.notes,
+                }}
+                hasMedia={puzzle.kind !== 'text' && bodiesOf(puzzle).some((body) => !clueIsEmpty(body))}
+                onPaste={(question) => paste(index, question)}
+                onClear={() => clear(index)}
+              />
             </header>
 
             <ClueList

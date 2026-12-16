@@ -44,7 +44,7 @@ export function VowelsEditor({ game, update }: { game: GameFile; update: UpdateF
             className={`panel ${styles.card} ${itemProps(groupIndex).className}`}
           >
             <div className="field">
-              <div className={styles.vowelGroupHead}>
+              <div className={styles.groupHead}>
                 <label htmlFor={`${group.id}-category`}>
                   {handle(groupIndex, t('editor.vowels.move', { n: groupIndex + 1 }))}{' '}
                   {t('editor.vowels.category', { n: groupIndex + 1 })}
