@@ -37,6 +37,8 @@ export type PlayerLink = {
   join: JoinInfo | null
   /** The hieroglyph the host is pointing at on a picker. */
   hover: string | null
+  /** The host is checking the speakers from the setup screen. */
+  soundTest: boolean
 }
 
 /** The session named in the URL, when the host opened this window itself. */
@@ -58,6 +60,7 @@ export function usePlayerLink(
   const [muted, setMuted] = useState(false)
   const [join, setJoin] = useState<JoinInfo | null>(null)
   const [hover, setHover] = useState<string | null>(null)
+  const [soundTest, setSoundTest] = useState(false)
 
   /* The game file arrives once and is then re-attached to every snapshot. A
      snapshot that lands before it is kept here until it can be assembled. */
@@ -107,6 +110,7 @@ export function usePlayerLink(
         setMuted(frame.muted)
         setJoin(frame.join)
         setHover(frame.hover)
+        setSoundTest(frame.soundTest)
         const game = gameRef.current
         if (!game) {
           pendingRef.current = frame.state
@@ -143,5 +147,5 @@ export function usePlayerLink(
     }
   }, [session])
 
-  return { status, state, muted, join, hover }
+  return { status, state, muted, join, hover, soundTest }
 }

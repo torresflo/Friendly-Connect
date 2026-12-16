@@ -74,6 +74,9 @@ export function Host({
     // A picked button unmounts without a mouseleave, so clear it by hand.
     if (!picking) setHover(null)
   }, [picking])
+  /* The speaker check on the setup screen. Envelope state too: the sound plays
+     in the other window, and the match never knows about it. */
+  const [soundTest, setSoundTest] = useState(false)
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
   /* Opens no socket until the host asks for phones, so a match without them
      touches the network exactly as much as it did before: not at all. */
@@ -88,6 +91,7 @@ export function Host({
     {
       muted,
       hover: picking ? hover : null,
+      soundTest,
       join:
         companions.status === 'ready' && companions.room && companions.origin
           ? { room: companions.room, origin: companions.origin }
@@ -95,6 +99,13 @@ export function Host({
     },
     makeChannel,
   )
+
+  /* A test ends with the setup screen or the player window, so neither a match
+     nor a reopened window ever starts with it already playing. */
+  const canTestSound = state.phase === 'setup' && projector.status === 'live'
+  useEffect(() => {
+    if (!canTestSound) setSoundTest(false)
+  }, [canTestSound])
 
   const testMode = state.testMode
 
@@ -210,7 +221,15 @@ export function Host({
 
       <main className={styles.stage} data-scroll={state.phase === 'setup' || undefined}>
         {state.phase === 'setup' && (
-          <Setup {...rounds} companions={companions} projector={projector} />
+          <Setup
+            {...rounds}
+            companions={companions}
+            projector={projector}
+            soundTest={{
+              playing: soundTest,
+              toggle: () => setSoundTest((playing) => !playing),
+            }}
+          />
         )}
         {state.phase === 'intro' && <HostIntro {...rounds} />}
         {(state.phase === 'connections' || state.phase === 'sequences') && (

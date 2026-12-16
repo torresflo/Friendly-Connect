@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SOUND_TEST_MUSIC } from '@/assets/manifest'
 import { JoinCodes } from '@/companion/JoinCodes'
 import { t, useLang } from '@/i18n'
 import { roundTitle } from '@/i18n/names'
@@ -68,6 +69,22 @@ export function PlayerScreen({
   useEffect(() => {
     if (!inRound) sound.stopMusic()
   }, [inRound, sound])
+
+  /*
+   * The one exception: the host testing the speakers from the setup screen.
+   * Looped, so there is time to walk over and turn a knob. It waits for the
+   * splash, because the browser refuses audio before that press and nothing retries it.
+   *
+   * Stopped in the cleanup, which React runs before any new effect: if test
+   * mode jumps straight into a round, its music starts after this stops.
+   */
+  const testingSound =
+    started && link.status === 'live' && phase === 'setup' && link.soundTest
+  useEffect(() => {
+    if (!testingSound) return
+    sound.playMusic(SOUND_TEST_MUSIC, { loop: true })
+    return sound.stopMusic
+  }, [testingSound, sound])
 
   if (!started) {
     return (

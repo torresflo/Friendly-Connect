@@ -91,7 +91,7 @@ Done! The library opens with a sample game ready to play.
 
 ### Hosting a match
 
-**The projector.** Press *Open the player screen*. With a second display connected, it opens there in full screen. The teams see the board on the projector, while the host console shows the answers and notes.
+**The projector.** Press *Open the player screen*. With a second display connected, it opens there in full screen. The teams see the board on the projector, while the host console shows the answers and notes. On the setup screen, *Play a test sound* lets you check the speakers before starting.
 
 | Player screen | Host console |
 | --- | --- |

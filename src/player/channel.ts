@@ -45,8 +45,8 @@ export type StateSnapshot = Omit<MatchState, 'game'>
 export type JoinInfo = { room: string; origin: string }
 
 /**
- * What the room is told besides the match itself. Neither field is a rule, so
- * neither belongs on `MatchState`.
+ * What the room is told besides the match itself. None of these is a rule, so
+ * none belongs on `MatchState`.
  */
 export type Envelope = {
   /** The room's speakers - the host window plays nothing. */
@@ -55,6 +55,8 @@ export type Envelope = {
   join: JoinInfo | null
   /** The hieroglyph the host's pointer is over on a picker, so the room sees it lit too. */
   hover: string | null
+  /** The host is checking the room's speakers from the setup screen. */
+  soundTest: boolean
 }
 
 export type HostFrame =
@@ -109,6 +111,7 @@ export function parseHostFrame(frame: unknown): HostFrame | null {
       muted: frame.muted === true,
       join: parseJoin(frame.join),
       hover: typeof frame.hover === 'string' ? frame.hover : null,
+      soundTest: frame.soundTest === true,
       state: frame.state as StateSnapshot,
     }
   }

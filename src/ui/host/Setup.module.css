@@ -113,6 +113,14 @@
   min-width: 12rem;
 }
 
+/* The speaker check, under the window it plays in. */
+.soundTest {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .panelTitle {
   margin: 0 0 0.15rem;
   font-family: var(--font-display);

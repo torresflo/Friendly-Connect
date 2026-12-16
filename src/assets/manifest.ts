@@ -1,4 +1,5 @@
 import { GLYPH_IDS, type GlyphId } from '@/engine/glyphs'
+import { CLUE_SET_SECONDS } from '@/engine/scoring'
 
 /**
  * The only place asset file paths appear. Files live in public/assets and are
@@ -85,3 +86,11 @@ export function musicFile(seconds: number): string {
  * ends it is the verdict.
  */
 export const TIEBREAK_MUSIC = `${AUDIO_DIR}/tiebreak${AUDIO_EXT}`
+
+/**
+ * What the host's sound test plays: the music rounds 1 and 2 open with, so the
+ * volume is set against what the room is about to hear. It asks for the default
+ * clock rather than the one in Setup, because a retimed clock may have no track
+ * and a silent sound test would look like broken speakers.
+ */
+export const SOUND_TEST_MUSIC = musicFile(CLUE_SET_SECONDS)

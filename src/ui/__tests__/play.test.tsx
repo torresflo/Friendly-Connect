@@ -1033,6 +1033,59 @@ describe('naming a picture or a track', () => {
   })
 })
 
+describe('the sound test', () => {
+  const track = `music${CLUE_SET_SECONDS}.mp3`
+
+  it('plays in the room until the host stops it', () => {
+    renderMatch()
+    click(/play a test sound/i)
+    expect(audioSince()).toEqual([`play ${track}`])
+
+    click(/stop the test sound/i)
+    expect(audioSince()).toEqual([`pause ${track}`])
+    expect(host.getByRole('button', { name: /play a test sound/i })).toBeDefined()
+  })
+
+  it('is not offered without a player screen to play it', () => {
+    const bus = channelBus()
+    const view = render(<Host game={game} onExit={() => {}} makeChannel={bus.make} />)
+    expect(within(view.container).queryByRole('button', { name: /test sound/i })).toBeNull()
+  })
+
+  it('waits for the splash, which is what unlocks the audio', () => {
+    renderMatch({ skipStart: true })
+    click(/play a test sound/i)
+    expect(audioSince()).toEqual([])
+
+    fireEvent.click(player.getByRole('button', { name: /^start$/i }))
+    expect(audioSince()).toEqual([`play ${track}`])
+  })
+
+  it('stops when the match starts', () => {
+    renderMatch()
+    click(/play a test sound/i)
+    audioSince()
+    click(/start the match/i)
+    expect(audioSince()).toEqual([`pause ${track}`])
+  })
+
+  it('is over once the player screen closes, so a new one opens silent', () => {
+    const bus = channelBus()
+    const view = render(<Host game={game} onExit={() => {}} makeChannel={bus.make} />)
+    host = within(view.container)
+    const first = render(<PlayerScreen session={null} makeChannel={bus.make} />)
+    fireEvent.click(within(first.container).getByRole('button', { name: /^start$/i }))
+    click(/play a test sound/i)
+    act(() => first.unmount())
+    audioSince()
+
+    const second = render(<PlayerScreen session={null} makeChannel={bus.make} />)
+    fireEvent.click(within(second.container).getByRole('button', { name: /^start$/i }))
+    expect(audioSince()).toEqual([])
+    expect(host.getByRole('button', { name: /play a test sound/i })).toBeDefined()
+  })
+})
+
 describe('sound', () => {
   /**
    * The music is picked by the clock rather than by the round, and rounds 1

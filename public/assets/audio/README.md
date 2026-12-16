@@ -7,7 +7,7 @@ number of seconds it runs for, and **cues**, named after what they mark.
 
 | File | When it plays |
 | --- | --- |
-| `music45.mp3` | A Connections or Sequences question on a 45s clock |
+| `music45.mp3` | A Connections or Sequences question on a 45s clock, and the sound test on the setup screen (looped) |
 | `music180.mp3` | The Connecting Wall on a 180s clock |
 | `music60.mp3` | Missing Vowels on a 60s clock |
 | `tiebreak.mp3` | The sudden-death clue, if the match ends level |

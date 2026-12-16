@@ -13,7 +13,13 @@ export function Setup({
   dispatch,
   companions,
   projector,
-}: HostRoundProps & { companions?: Companions; projector?: Projector }) {
+  soundTest,
+}: HostRoundProps & {
+  companions?: Companions
+  projector?: Projector
+  /** The speaker check. Offered only while a player window is up to play it. */
+  soundTest?: { playing: boolean; toggle: () => void }
+}) {
   const first = state.setupFirst
   const setFirst = (team: TeamIndex) => dispatch({ type: 'SET_FIRST_TEAM', team })
 
@@ -112,6 +118,14 @@ export function Setup({
               {projector.status === 'live' ? t('setup.player.front') : t('setup.player.open')}
             </button>
           </div>
+          {soundTest && projector.status === 'live' && (
+            <div className={styles.soundTest}>
+              <button type="button" className="btn btn--ghost" onClick={soundTest.toggle}>
+                {soundTest.playing ? t('setup.sound.stop') : t('setup.sound.play')}
+              </button>
+              <p className="faint">{t('setup.sound.hint')}</p>
+            </div>
+          )}
         </div>
       )}
 

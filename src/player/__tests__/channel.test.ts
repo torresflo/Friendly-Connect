@@ -44,6 +44,12 @@ describe('host frames', () => {
     expect(parseHostFrame({ t: 'state', session: 'abc', rev: 1 })).toBeNull()
   })
 
+  it('reads a missing sound test as none', () => {
+    const frame = { t: 'state', session: 'a', rev: 1, state: {} }
+    expect(parseHostFrame(frame)).toMatchObject({ soundTest: false })
+    expect(parseHostFrame({ ...frame, soundTest: true })).toMatchObject({ soundTest: true })
+  })
+
   it('reads a missing mute as unmuted rather than refusing the frame', () => {
     expect(parseHostFrame({ t: 'state', session: 'a', rev: 1, state: {} })).toMatchObject({
       muted: false,
