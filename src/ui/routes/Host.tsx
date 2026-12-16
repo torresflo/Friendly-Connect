@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { useCompanions } from '@/companion/useCompanions'
 import { GLYPH_IDS, WALL_GLYPHS } from '@/engine/glyphs'
-import { initMatch, matchReducer } from '@/engine/machine/match'
+import { clockOn, initMatch, matchReducer } from '@/engine/machine/match'
 import { t } from '@/i18n'
 import { roundTitle } from '@/i18n/names'
 import type { ScreenChannel } from '@/player/channel'
@@ -112,10 +112,14 @@ export function Host({
   /* The engine owns the countdown; this only decides when a second passes. It
      is this window's job alone - the player window renders the clock it is
      handed and never advances one. */
-  const running =
-    state.clueSet?.running || state.wall?.running || state.vowels?.running || false
+  const { paused } = state
+  const canPause = clockOn(state)
   const tick = useCallback(() => dispatch({ type: 'TICK' }), [])
-  useCountdown(running, tick)
+  useCountdown(canPause && !paused, tick)
+  const togglePause = useCallback(
+    () => dispatch({ type: 'SET_PAUSED', paused: !paused }),
+    [paused],
+  )
 
   const controls = useMemo(() => controlsFor(state, dispatch), [state])
 
@@ -126,6 +130,7 @@ export function Host({
       h: () => setHostBarHidden((hidden) => !hidden),
       m: () => setMuted((value) => !value),
       p: projector.open,
+      t: canPause ? togglePause : undefined,
       d: () => dispatch({ type: 'SET_TEST_MODE', enabled: !testMode }),
       escape: onExit,
     }
@@ -147,6 +152,7 @@ export function Host({
     }
     return map
   }, [
+    canPause,
     controls,
     onExit,
     projector.open,
@@ -154,6 +160,7 @@ export function Host({
     state.wall?.stage,
     testMode,
     toggleFullscreen,
+    togglePause,
   ])
 
   useHotkeys(hotkeys)
@@ -183,21 +190,21 @@ export function Host({
         {state.clueSet && state.clueSet.stage.kind !== 'picking' && (
           <Countdown
             seconds={state.clueSet.secondsLeft}
-            running={state.clueSet.running}
+            running={state.clueSet.running && !paused}
             total={state.settings.clueSetSeconds}
           />
         )}
         {state.wall && state.wall.stage !== 'picking' && (
           <Countdown
             seconds={state.wall.secondsLeft}
-            running={state.wall.running}
+            running={state.wall.running && !paused}
             total={state.settings.wallSeconds}
           />
         )}
         {state.vowels && (
           <Countdown
             seconds={state.vowels.secondsLeft}
-            running={state.vowels.running}
+            running={state.vowels.running && !paused}
             total={state.settings.missingVowelsSeconds}
           />
         )}
@@ -254,6 +261,13 @@ export function Host({
           controls={controls}
           isFullscreen={isFullscreen}
           muted={muted}
+          /* Offered for the whole of a round that has a clock and greyed while
+             that clock is off, so it never moves under the host's hand. */
+          pause={
+            state.clueSet || state.wall || state.vowels
+              ? { paused, disabled: !canPause, onToggle: togglePause }
+              : null
+          }
           onToggleFullscreen={toggleFullscreen}
           onToggleMute={() => setMuted((value) => !value)}
           onExit={onExit}

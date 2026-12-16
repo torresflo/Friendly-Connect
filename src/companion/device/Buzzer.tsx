@@ -12,6 +12,7 @@ const REJECTION_TEXT: Record<Rejection['reason'], MessageKey> = {
   'out-of-time': 'device.reject.outOfTime',
   'locked-out': 'device.reject.lockedOut',
   'someone-buzzed': 'device.reject.someoneBuzzed',
+  paused: 'device.reject.paused',
   'not-now': 'device.reject.notNow',
 }
 

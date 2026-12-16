@@ -44,7 +44,22 @@ const NO_ROUND = {
   wall: null,
   vowels: null,
   tiebreak: null,
+  // A pause belongs to the clock it stopped, so it goes with the round.
+  paused: false,
 } as const
+
+/**
+ * What still works during a pause: lifting it, and the host putting things
+ * right. Everything else is play, and a paused match is not being played - a
+ * buzz or a tile that landed while the clock was held would be free time.
+ */
+const ALLOWED_WHILE_PAUSED: ReadonlySet<MatchAction['type']> = new Set([
+  'SET_PAUSED',
+  'ADJUST_SCORE',
+  'SET_TEAM_NAME',
+  'SET_TEST_MODE',
+  'GO_TO_ROUND',
+] as const)
 
 export function initMatch(
   game: GameFile,
@@ -141,6 +156,14 @@ function needsTiebreak(state: MatchState): boolean {
   return matchResult(state).tie && tiebreakClue(state.game) !== undefined
 }
 
+/**
+ * Whether the live round's clock is on, paused or not. This is what there is
+ * to pause; whether it is actually counting is `clockOn(state) && !state.paused`.
+ */
+export function clockOn(state: MatchState): boolean {
+  return state.clueSet?.running || state.wall?.running || state.vowels?.running || false
+}
+
 function nextRoundAfter(phase: MatchState['phase']): RoundId | 'final' {
   const index = ROUND_ORDER.indexOf(phase as RoundId)
   if (index === -1 || index === ROUND_ORDER.length - 1) return 'final'
@@ -148,7 +171,13 @@ function nextRoundAfter(phase: MatchState['phase']): RoundId | 'final' {
 }
 
 export function matchReducer(state: MatchState, action: MatchAction): MatchState {
+  if (state.paused && !ALLOWED_WHILE_PAUSED.has(action.type)) return state
+
   switch (action.type) {
+    case 'SET_PAUSED':
+      if (action.paused && !clockOn(state)) return state
+      return { ...state, paused: action.paused }
+
     case 'SET_TEAM_NAME': {
       const teams = [...state.teams] as MatchState['teams']
       const current = teams[action.team]

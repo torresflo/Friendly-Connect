@@ -279,6 +279,13 @@ export type MatchState = {
   /** Live only while `phase` is 'tiebreak' - which only a level match reaches. */
   tiebreak: TiebreakState | null
   /**
+   * The emergency stop: a phone has dropped out, the projector has died. The
+   * live round is left exactly as it was - its own `running` still says the
+   * clock is on - and nothing in it moves until the host resumes. Only ever
+   * true over a clock that is counting; see `clockOn`.
+   */
+  paused: boolean
+  /**
    * Rehearsal mode. Off for a real match. It unlocks `GO_TO_ROUND`, so any
    * round can be opened without playing the ones before it. It changes no rule
    * and no point value - only what the host may reach.
@@ -306,6 +313,8 @@ export type MatchAction =
   | { type: 'START_MATCH'; firstTeam: TeamIndex }
   /* clocks - the UI ticks, the engine owns the consequences */
   | { type: 'TICK' }
+  /** Holds the whole round, not just its clock. Refused when no clock is on. */
+  | { type: 'SET_PAUSED'; paused: boolean }
   /* rounds 1 & 2 */
   | { type: 'PICK_GLYPH'; glyph: GlyphId }
   | { type: 'REVEAL_NEXT' }

@@ -47,6 +47,7 @@ export const play = {
   'setup.keys.wrong': 'wrong',
   'setup.keys.buzzers': 'buzzers',
   'setup.keys.player': 'player screen',
+  'setup.keys.pause': 'pause',
   'setup.keys.mute': 'mute the room',
   'setup.keys.hide': 'hide this bar',
   'setup.keys.test': 'test mode',
@@ -57,6 +58,8 @@ export const play = {
   'test.wallOf': "{team}'s wall",
   'test.leave': 'Leave test mode',
 
+  'bar.pause': 'Pause',
+  'bar.resume': 'Resume',
   'bar.mute': 'Mute',
   'bar.unmute': 'Unmute',
   'bar.fullscreen': 'Full screen',

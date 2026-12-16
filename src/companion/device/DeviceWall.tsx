@@ -49,12 +49,17 @@ export function DeviceWall({
 
   const locked = wall.tiles.filter((tile) => tile.row !== null)
   const loose = wall.tiles.filter((tile) => tile.row === null)
-  const interactive = wall.yours && wall.stage === 'solving' && !wall.frozen
+  const interactive = wall.yours && wall.stage === 'solving' && !wall.frozen && !wall.paused
 
   return (
     <div className={styles.screen}>
       <ScoreLine view={view} />
-      <Clock secondsLeft={wall.secondsLeft} total={wall.totalSeconds} running={wall.running} />
+      <Clock
+        secondsLeft={wall.secondsLeft}
+        total={wall.totalSeconds}
+        running={wall.running}
+        note={wall.paused ? t('device.reject.paused') : undefined}
+      />
 
       {wall.lives !== null && (
         <div className={styles.lives} aria-label={t('host.wall.lives', { count: wall.lives })}>

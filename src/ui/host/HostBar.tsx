@@ -31,6 +31,7 @@ export function HostBar({
   controls,
   isFullscreen,
   muted,
+  pause,
   onToggleFullscreen,
   onToggleMute,
   onExit,
@@ -38,6 +39,8 @@ export function HostBar({
   controls: HostControl[]
   isFullscreen: boolean
   muted: boolean
+  /** The emergency stop. Null where there is no clock to stop. */
+  pause: { paused: boolean; disabled: boolean; onToggle: () => void } | null
   onToggleFullscreen: () => void
   onToggleMute: () => void
   onExit: () => void
@@ -62,6 +65,17 @@ export function HostBar({
       <div className="spacer" />
 
       <div className={styles.system}>
+        {pause && (
+          <button
+            type="button"
+            className={`btn ${pause.paused ? 'btn--primary' : 'btn--ghost'}`}
+            disabled={pause.disabled}
+            onClick={pause.onToggle}
+          >
+            <span className="key">T</span>
+            {pause.paused ? t('bar.resume') : t('bar.pause')}
+          </button>
+        )}
         <button type="button" className="btn btn--ghost" onClick={onToggleMute}>
           <span className="key">M</span>
           {muted ? t('bar.unmute') : t('bar.mute')}

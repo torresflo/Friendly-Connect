@@ -1108,6 +1108,59 @@ describe('sound', () => {
     expect(audioSince()).toEqual(['play clue.mp3'])
   })
 
+  it('holds the clock and the music on a pause, and picks both up again', () => {
+    vi.useFakeTimers()
+    try {
+      renderMatch()
+      click(/start the match/i)
+      startRound()
+      click(/two reeds/i)
+      // Nothing is counting yet, so there is nothing to pause.
+      const pause = () => host.getByRole('button', { name: /pause$/i }) as HTMLButtonElement
+      expect(pause().disabled).toBe(true)
+
+      click(/reveal first clue/i)
+      audioSince()
+      click(/pause$/i)
+      expect(audioSince()).toEqual([`pause music${CLUE_SET_SECONDS}.mp3`])
+      expect(player.getByText('paused')).toBeDefined()
+      const next = host.getByRole('button', { name: /next clue/i }) as HTMLButtonElement
+      expect(next.disabled).toBe(true)
+
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(player.getByText(formatClock(CLUE_SET_SECONDS))).toBeDefined()
+
+      // T is the same button.
+      fireEvent.keyDown(window, { key: 't' })
+      expect(audioSince()).toEqual([`play music${CLUE_SET_SECONDS}.mp3`])
+      act(() => {
+        vi.advanceTimersByTime(2100)
+      })
+      expect(player.getByText(formatClock(CLUE_SET_SECONDS - 2))).toBeDefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not replay a track that had already ended when the match was paused', () => {
+    const ended = vi.spyOn(window.HTMLMediaElement.prototype, 'ended', 'get').mockReturnValue(true)
+    try {
+      renderMatch({ game: musicGame() })
+      click(/start the match/i)
+      startRound()
+      click(/two reeds/i)
+      click(/reveal first clue/i)
+      click(/pause$/i)
+      audioSince()
+      click(/resume$/i)
+      expect(audioSince()).toEqual([])
+    } finally {
+      ended.mockRestore()
+    }
+  })
+
   it('cuts the music on a buzz, and marks the board filling up', () => {
     renderMatch()
     click(/start the match/i)

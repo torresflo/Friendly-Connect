@@ -52,6 +52,8 @@ export type RejectReason =
   | 'locked-out'
   /** A buzz already landed - possibly the other team's, by milliseconds. */
   | 'someone-buzzed'
+  /** The host has paused the match. */
+  | 'paused'
   /** Wrong phase, frozen wall, setup, final. */
   | 'not-now'
 
@@ -210,6 +212,7 @@ export function parseHostMessage(raw: unknown): HostMessage | null {
         'out-of-time',
         'locked-out',
         'someone-buzzed',
+        'paused',
         'not-now',
       ]
       if (typeof raw.nonce !== 'number') return null

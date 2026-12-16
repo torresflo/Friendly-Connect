@@ -100,6 +100,8 @@ export function resolveIntent(
   slot: Slot,
   message: DeviceMessage,
 ): IntentOutcome {
+  if (state.paused && message.t !== 'hello') return reject('paused')
+
   switch (message.t) {
     case 'buzz':
       return resolveBuzz(state, slot)

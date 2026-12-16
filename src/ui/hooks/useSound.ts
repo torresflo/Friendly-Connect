@@ -16,7 +16,8 @@ import { soundFile, type SoundId } from '@/assets/manifest'
  * leaving one running is never mistaken for the other.
  *
  * Muting pauses a track rather than forgetting it: the hook remembers what the
- * caller last asked for, so unmuting picks it back up where it was.
+ * caller last asked for, so unmuting picks it back up where it was. Pausing the
+ * match is the same thing to this hook.
  */
 
 const cache = new Map<string, HTMLAudioElement>()
@@ -103,9 +104,10 @@ function useTrack(muted: boolean, cached: boolean): TrackApi {
 
   useEffect(() => {
     // The track survives the mute, so unmuting does not need the round to
-    // restart before there is sound again.
+    // restart before there is sound again. One that had already played to its
+    // end stays ended: `play()` would take it from the top.
     if (muted) current.current?.pause()
-    else if (wanted.current) start(current.current)
+    else if (wanted.current && !current.current?.ended) start(current.current)
   }, [muted])
 
   // Never leave a track playing after the screen using it unmounts.

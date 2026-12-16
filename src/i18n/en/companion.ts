@@ -38,6 +38,7 @@ export const companion = {
   'device.reject.outOfTime': "Time's up",
   'device.reject.lockedOut': "You're out on this one",
   'device.reject.someoneBuzzed': 'Too late',
+  'device.reject.paused': 'Paused',
   'device.reject.notNow': 'Not right now',
   'device.reconnecting': 'Trying to reconnect',
 

@@ -51,7 +51,10 @@ export function PlayerScreen({
    * mounted to ask for a track.
    */
   const [started, setStarted] = useState(false)
-  const sound = useSound(link.muted)
+  /* A pause holds the sound the way a mute does: a bed is as long as its clock,
+     so it has to stop and pick up again with it. */
+  const paused = link.state?.paused ?? false
+  const sound = useSound(link.muted || paused)
 
   /*
    * The only key this window binds. The host cannot put another window into
@@ -147,21 +150,21 @@ export function PlayerScreen({
         {state.clueSet && state.clueSet.stage.kind !== 'picking' && (
           <Countdown
             seconds={state.clueSet.secondsLeft}
-            running={state.clueSet.running}
+            running={state.clueSet.running && !paused}
             total={state.settings.clueSetSeconds}
           />
         )}
         {state.wall && state.wall.stage !== 'picking' && (
           <Countdown
             seconds={state.wall.secondsLeft}
-            running={state.wall.running}
+            running={state.wall.running && !paused}
             total={state.settings.wallSeconds}
           />
         )}
         {state.vowels && (
           <Countdown
             seconds={state.vowels.secondsLeft}
-            running={state.vowels.running}
+            running={state.vowels.running && !paused}
             total={state.settings.missingVowelsSeconds}
           />
         )}

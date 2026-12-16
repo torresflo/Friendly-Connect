@@ -153,8 +153,8 @@ export function Setup({
         {t('setup.keys.reveal')} · <span className="key">C</span> {t('setup.keys.correct')} ·{' '}
         <span className="key">X</span> {t('setup.keys.wrong')} ·{' '}
         <span className="key">A</span>/<span className="key">L</span> {t('setup.keys.buzzers')} ·{' '}
-        <span className="key">P</span> {t('setup.keys.player')} · <span className="key">M</span>{' '}
-        {t('setup.keys.mute')} · <span className="key">H</span> {t('setup.keys.hide')} ·{' '}
+        <span className="key">P</span> {t('setup.keys.player')} · <span className="key">T</span>{' '}
+        {t('setup.keys.pause')} · <span className="key">M</span> {t('setup.keys.mute')} · <span className="key">H</span> {t('setup.keys.hide')} ·{' '}
         <span className="key">D</span> {t('setup.keys.test')}
       </p>
     </div>

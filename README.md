@@ -107,6 +107,7 @@ Done! The library opens with a sample game ready to play.
 | `A` / `L` | Team A / Team B buzzer |
 | `F` | Full screen |
 | `H` | Hide the host bar for a clean projection |
+| `T` | Pause / resume the clock, for emergencies |
 | `M` | Mute |
 | `Esc` | Back to the library |
 

@@ -59,6 +59,8 @@ export type DeviceWallView = {
   /** A counter. Any change means a wrong attempt: shake and vibrate. */
   shakeToken: number
   frozen: boolean
+  /** The host has paused the match: nothing can be tapped until it resumes. */
+  paused: boolean
   solvedCount: number
   secondsLeft: number
   running: boolean
@@ -148,6 +150,12 @@ function clueSetBuzzer(clueSet: ClueSetState, slot: Slot, total: number): Device
   return { ...base, armed: true, reason: null }
 }
 
+/** A pause shuts the buzzer whatever the round says, and is the reason given. */
+function heldBuzzer(state: MatchState, buzzer: DeviceBuzzerView): DeviceBuzzerView {
+  if (!state.paused) return buzzer
+  return { ...buzzer, armed: false, running: false, reason: t('device.reject.paused') }
+}
+
 /** Round 4. Either team may buzz, until one of them does. */
 function vowelsBuzzer(vowels: VowelsState, slot: Slot, total: number): DeviceBuzzerView {
   const lockedOut = vowels.lockedOut.includes(slot)
@@ -223,7 +231,12 @@ export function tileFromAlias(wall: WallRoundState, alias: string): string | nul
   return wall.tiles[Number(alias)]?.id ?? null
 }
 
-function wallView(wall: WallRoundState, slot: Slot, total: number): DeviceWallView {
+function wallView(
+  wall: WallRoundState,
+  slot: Slot,
+  total: number,
+  paused: boolean,
+): DeviceWallView {
   // Locked rows first, in the order the team resolved them, then the loose
   // tiles in board order. `row` carries the colour; the groupId - the answer
   // key - is absent from the type AND from the ids, which encode it.
@@ -247,9 +260,10 @@ function wallView(wall: WallRoundState, slot: Slot, total: number): DeviceWallVi
     lives: livesLeft(wall),
     shakeToken: wall.shakeToken,
     frozen: wall.frozen,
+    paused,
     solvedCount: wall.solved.length,
     secondsLeft: wall.secondsLeft,
-    running: wall.running,
+    running: wall.running && !paused,
     totalSeconds: total,
   }
 }
@@ -289,7 +303,10 @@ export function deviceView(state: MatchState, slot: Slot): DeviceView {
   }
 
   if ((phase === 'connections' || phase === 'sequences') && state.clueSet) {
-    const buzzer = clueSetBuzzer(state.clueSet, slot, settings.clueSetSeconds)
+    const buzzer = heldBuzzer(
+      state,
+      clueSetBuzzer(state.clueSet, slot, settings.clueSetSeconds),
+    )
     const stage = state.clueSet.stage
     // The wake lock follows who is on the hook, which the bonus flips.
     const yourTurn =
@@ -300,7 +317,10 @@ export function deviceView(state: MatchState, slot: Slot): DeviceView {
   }
 
   if (phase === 'missingVowels' && state.vowels) {
-    const buzzer = vowelsBuzzer(state.vowels, slot, settings.missingVowelsSeconds)
+    const buzzer = heldBuzzer(
+      state,
+      vowelsBuzzer(state.vowels, slot, settings.missingVowelsSeconds),
+    )
     const yourTurn =
       state.vowels.stage === 'playing'
         ? !state.vowels.lockedOut.includes(slot)
@@ -319,7 +339,7 @@ export function deviceView(state: MatchState, slot: Slot): DeviceView {
   }
 
   if (phase === 'wall' && state.wall) {
-    const wall = wallView(state.wall, slot, settings.wallSeconds)
+    const wall = wallView(state.wall, slot, settings.wallSeconds, state.paused)
     // Once the wall stops - solved, or out of time or lives - the host is
     // working the board and the phone's copy is stale, so even its owner is
     // put back to watching.

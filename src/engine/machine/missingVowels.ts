@@ -10,7 +10,8 @@ import type { MatchAction, TeamIndex, VowelsState } from './types'
  *
  * The clock is the round. Once the host starts it, it never stops again - not
  * for a buzz, not for a category card, not while an answer is on screen. The
- * only thing that ends it is running out or playing every clue.
+ * only thing that ends it is running out or playing every clue. (The host's
+ * emergency pause is not the round's business: `match.ts` holds every action.)
  *
  * A correct answer scores a point. A wrong one loses a point and hands the
  * clue straight to the other team, who answer on the spot without buzzing.

@@ -106,7 +106,7 @@ export function HostWall({ state, dispatch, onHover }: HostRoundProps) {
               className={styles.wallTile}
               data-group={(groupsById.get(tile.groupId)?.index ?? 0) + 1}
               data-selected={wall.selected.includes(tile.id) || undefined}
-              disabled={wall.stage !== 'solving' || wall.frozen}
+              disabled={wall.stage !== 'solving' || wall.frozen || state.paused}
               /* No `team` on the action: the engine reads that as the host,
                  who is always allowed. Only a phone has to name itself. */
               onClick={() => dispatch({ type: 'SELECT_TILE', tileId: tile.id })}

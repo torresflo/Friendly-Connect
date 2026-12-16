@@ -28,6 +28,13 @@ export function signed(points: number): string {
 }
 
 export function controlsFor(state: MatchState, dispatch: Dispatch): HostControl[] {
+  const controls = roundControls(state, dispatch)
+  // The engine refuses all of these during a pause. They stay where they are,
+  // greyed, so the bar is the same bar when the match resumes.
+  return state.paused ? controls.map((control) => ({ ...control, disabled: true })) : controls
+}
+
+function roundControls(state: MatchState, dispatch: Dispatch): HostControl[] {
   switch (state.phase) {
     case 'intro':
       return introControls(state, dispatch)

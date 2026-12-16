@@ -215,7 +215,7 @@ export function ClueSetRound({ state, sound, hover }: RoundProps) {
                   <ClueTimer
                     seconds={clueSet.secondsLeft}
                     total={state.settings.clueSetSeconds}
-                    running={clueSet.running}
+                    running={clueSet.running && !state.paused}
                     points={timerPoints}
                   />
                 )}

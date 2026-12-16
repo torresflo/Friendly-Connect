@@ -40,6 +40,7 @@ export const companion = {
   'device.reject.outOfTime': 'Temps écoulé',
   'device.reject.lockedOut': 'Vous êtes éliminés sur celle-ci',
   'device.reject.someoneBuzzed': 'Trop tard',
+  'device.reject.paused': 'En pause',
   'device.reject.notNow': 'Pas maintenant',
   'device.reconnecting': 'Tentative de reconnexion',
 

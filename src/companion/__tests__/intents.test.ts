@@ -114,6 +114,14 @@ describe('buzzing', () => {
     })
   })
 
+  it('says the match is paused when it is', () => {
+    const paused = run(revealing(), [{ type: 'SET_PAUSED', paused: true }])
+    expect(resolveIntent(paused, 0, { t: 'buzz', nonce: 1 })).toEqual({
+      kind: 'reject',
+      reason: 'paused',
+    })
+  })
+
   it('refuses a buzz before the match starts', () => {
     expect(resolveIntent(initMatch(game), 0, { t: 'buzz', nonce: 1 })).toEqual({
       kind: 'reject',
@@ -272,6 +280,9 @@ describe('agreement with the engine', () => {
       ])],
       ['wall solving', atWall()],
       ['wall part solved', solved],
+      ['question paused', run(revealing(), [{ type: 'SET_PAUSED', paused: true }])],
+      ['wall paused', run(atWall(), [{ type: 'SET_PAUSED', paused: true }])],
+      ['vowels paused', run(vowelsPlaying(), [{ type: 'SET_PAUSED', paused: true }])],
       ['vowels category', run(started(), [{ type: 'GO_TO_ROUND', round: 'missingVowels' }])],
       ['vowels playing', vowelsPlaying()],
       ['vowels buzzed', run(vowelsPlaying(), [{ type: 'BUZZ', team: 0 }])],

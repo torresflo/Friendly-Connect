@@ -217,6 +217,21 @@ describe('the buzzer', () => {
     expect(deviceView(out, 0).buzzer).toMatchObject({ armed: false, reason: "Time's up" })
   })
 
+  it('closes the buzzer and stops the clock while the match is paused', () => {
+    const paused = run(started(), [
+      { type: 'PICK_GLYPH', glyph: 'two-reeds' },
+      { type: 'REVEAL_NEXT' },
+      { type: 'SET_PAUSED', paused: true },
+    ])
+    expect(deviceView(paused, 0).buzzer).toMatchObject({
+      armed: false,
+      running: false,
+      reason: 'Paused',
+    })
+    const wall = run(atWall(), [{ type: 'SET_PAUSED', paused: true }])
+    expect(deviceView(wall, 0).wall).toMatchObject({ paused: true, running: false })
+  })
+
   it('closes both buzzers once one has landed, and says who has it', () => {
     const buzzed = run(started(), [
       { type: 'PICK_GLYPH', glyph: 'two-reeds' },

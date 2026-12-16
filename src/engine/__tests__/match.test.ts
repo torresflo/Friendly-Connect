@@ -53,6 +53,78 @@ describe('match setup', () => {
   })
 })
 
+describe('the emergency pause', () => {
+  const revealing = () =>
+    run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }, { type: 'REVEAL_NEXT' }, { type: 'TICK' }])
+  const solving = () =>
+    run(start(), [
+      { type: 'SET_TEST_MODE', enabled: true },
+      { type: 'GO_TO_ROUND', round: 'wall' },
+      { type: 'PICK_WALL', glyph: 'lion' },
+      { type: 'REVEAL_WALL' },
+    ])
+  const vowels = () =>
+    run(start(), [
+      { type: 'SET_TEST_MODE', enabled: true },
+      { type: 'GO_TO_ROUND', round: 'missingVowels' },
+      { type: 'START_CATEGORY' },
+    ])
+
+  for (const [name, live] of [
+    ['a question', revealing],
+    ['the wall', solving],
+    ['Missing Vowels', vowels],
+  ] as const) {
+    it(`holds ${name} as it was, and gives it back`, () => {
+      const before = live()
+      const paused = matchReducer(before, { type: 'SET_PAUSED', paused: true })
+      expect(paused).toEqual({ ...before, paused: true })
+
+      const tileId = before.wall?.tiles[0]?.id ?? 'none'
+      const held = run(paused, [
+        { type: 'TICK' },
+        { type: 'REVEAL_NEXT' },
+        { type: 'BUZZ', team: 0 },
+        { type: 'WRONG' },
+        { type: 'SELECT_TILE', tileId },
+        { type: 'NEXT_CLUE' },
+        { type: 'NEXT_ROUND' },
+      ])
+      expect(held).toEqual(paused)
+
+      const resumed = matchReducer(held, { type: 'SET_PAUSED', paused: false })
+      expect(resumed).toEqual(before)
+      expect(matchReducer(resumed, { type: 'TICK' })).not.toEqual(before)
+    })
+  }
+
+  it('has nothing to pause while no clock is on', () => {
+    const picked = run(start(), [{ type: 'PICK_GLYPH', glyph: 'lion' }])
+    const buzzed = run(revealing(), [{ type: 'BUZZ', team: 0 }])
+    for (const state of [initMatch(game), start(), picked, buzzed]) {
+      expect(matchReducer(state, { type: 'SET_PAUSED', paused: true }).paused).toBe(false)
+    }
+  })
+
+  it('still lets the host correct a score', () => {
+    const state = run(revealing(), [
+      { type: 'SET_PAUSED', paused: true },
+      { type: 'ADJUST_SCORE', team: 1, delta: 1 },
+    ])
+    expect(state.teams[1].score).toBe(1)
+    expect(state.paused).toBe(true)
+  })
+
+  it('does not follow the host into another round', () => {
+    const state = run(solving(), [
+      { type: 'SET_PAUSED', paused: true },
+      { type: 'GO_TO_ROUND', round: 'missingVowels' },
+    ])
+    expect(state.phase).toBe('missingVowels')
+    expect(state.paused).toBe(false)
+  })
+})
+
 describe('clue-set scoring', () => {
   it('awards 5 points for an answer after one clue', () => {
     const state = run(start(), [
