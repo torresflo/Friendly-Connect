@@ -1,0 +1,16 @@
+# LF everywhere, in the repository and in the working tree, whatever the
+# machine's core.autocrlf says.
+* text=auto eol=lf
+
+# Binary assets: never touch line endings, never diff as text.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.mp3  binary
+*.wav  binary
+*.ogg  binary
+*.woff binary
+*.woff2 binary
